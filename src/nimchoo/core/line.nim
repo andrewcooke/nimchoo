@@ -555,7 +555,7 @@ func figureAt*(figure, where: Line): Line =
   figure & @[span(at)] & where
 
 func dotted*(parts: varargs[Line]): Line =
-  ## Figures written as one, with no spaces: "4h55m·5h57m", "+160m·3cat", the dots in `hide`.  (Not a comma, which is in
+  ## Figures written as one, with no spaces: "4h55m·5h57m", "+160m·3C", the dots in `hide`.  (Not a comma, which is in
   ## the numbers themselves.)
   for k, p in parts:
     if k > 0:

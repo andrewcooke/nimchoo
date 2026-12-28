@@ -1,8 +1,8 @@
 ## Bests: each ride's fastest stretch over set distances and up each category of climb, ranked.
 ##
 ## **The targets** (`targets.nim`, written once): 10, 25, 50, 75, 100 and 150 km of the ride's distance, and the gains
-## from which a climb is of each category (`altitude/rules`: +80, +160, +320, +640 and +800 m, for 4cat, 3cat, 2cat,
-## 1cat and Hcat).  **A ride's best over a distance** is the stretch of it that covers it in the least time, stops
+## from which a climb is of each category (`altitude/rules`: +80, +160, +320, +640 and +800 m, for 4C, 3C, 2C,
+## 1C and HC).  **A ride's best over a distance** is the stretch of it that covers it in the least time, stops
 ## included (`windows.nim`: two pointers over the running total, the end interpolated so that it covers the target
 ## exactly).  The distance is the ride's running distance, as the import stored it (`ride/finish.runningDistance`).
 ## **Its best over a gain** is its fastest climb of that height (`gains.nim`), by the rules and in the altitude that the
@@ -26,7 +26,7 @@
 ## command, as they are fixed, and no map of their own: that of the ride on the cursor's row shows where it was.
 ##
 ## **A value of the activities** (`besttime.nim`, to `subject/values`), of one item, the target: `nch activities
-## --best-time 50km ..1h40m`, `--sort best-time:+640m` or `best-time:1cat` (the fastest first), and a column of each
+## --best-time 50km ..1h40m`, `--sort best-time:+640m` or `best-time:1C` (the fastest first), and a column of each
 ## ride's best.
 
 import ../../../core/[extension, manifest]

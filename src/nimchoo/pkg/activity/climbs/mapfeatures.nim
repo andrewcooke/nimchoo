@@ -16,7 +16,7 @@ type Climb* = object
   geometry*: string ## GeoJSON text of the climb's line (with heights)
 
 func facts(c: Climb): string =
-  ## What the popup says under the name: "3.2km, +350m·2cat, 7.1%".
+  ## What the popup says under the name: "3.2km, +350m·2C, 7.1%".
   $km(c.lengthM) & ", " & climbedAs(c.gainM).plainText & ", " &
     $written(quGradient, c.gradient)
 

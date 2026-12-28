@@ -25,7 +25,7 @@ suite "climbs features":
     check f["properties"]["length_m"].getInt == 16710 and
       f["properties"]["gain_m"].getInt == 1211
     check f["properties"]["gradient"].getFloat == 7.2
-    check f["properties"]["facts"].getStr == "16.7km, +1,211m·Hcat, 7.2%"
+    check f["properties"]["facts"].getStr == "16.7km, +1,211m·HC, 7.2%"
     check f["properties"].len == 7 # (kind, id, name, length, gain, gradient, facts)
     let none = parseJson(
       climbFeature(

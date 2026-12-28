@@ -79,7 +79,7 @@
 ## than a heading with the unit, and the same rule for a number whose unit varies (a duration, a size).  A list or a
 ## range carries its unit once, after the last number (`68,83,94,105,121%`, `115..130bpm`, `164bpm..`); `ruled` refuses
 ## a heading with a unit after a slash (`distance/km`).  Figures written as one have a dot between them, with no spaces
-## (`4h55m·5h57m`, `+160m·3cat`: `line.dotted`), as commas are in the numbers; the greatest of a kind is marked
+## (`4h55m·5h57m`, `+160m·3C`: `line.dotted`), as commas are in the numbers; the greatest of a kind is marked
 ## `⌈49.7kmh` (`line.greatest`).  What a person types is read back by `units.parseDistance` (`1.5km`, `100m`) and
 ## `parseTimeSpan` (`60s`, `2h30m`), which want the unit and a finite number above zero (`Distance` in metres,
 ## `TimeSpan` in seconds; `m` is metres in a distance and minutes in a duration: the option's kind says which).  A range

@@ -9,7 +9,7 @@ suite "climbs: saying a climb":
   test "the cells, to be lined up":
     check climbCells(san).mapIt(it.markupOf) ==
       @[
-        "Cerro San Luis₄", "0.5<unit km>", "+89<unit m><hide ·>4<unit cat>",
+        "Cerro San Luis₄", "0.5<unit km>", "+89<unit m><hide ·>4<unit C>",
         "17.8<unit %>",
       ]
   test "a big one, and one with no category (the gain alone)":
@@ -18,7 +18,7 @@ suite "climbs: saying a climb":
     )
       .mapIt(it.markupOf) ==
       @[
-        "Farellones₁", "16.7<unit km>", "+1,211<unit m><hide ·>H<unit cat>",
+        "Farellones₁", "16.7<unit km>", "+1,211<unit m><hide ·>H<unit C>",
         "7.2<unit %>",
       ]
     check climbCells(

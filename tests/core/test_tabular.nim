@@ -355,8 +355,8 @@ suite "tables: columns of numbers":
     check numberColumns(@[]).len == 0
   test "numbers that are each followed by what qualifies them line up; some of them alone do not":
     let rows = @[
-      @[plain("+1,047m·Hcat"), plain("+80m·4cat"), plain("a·b")],
-      @[plain("+80m·4cat"), plain("10km"), plain("c·d")],
+      @[plain("+1,047m·HC"), plain("+80m·4C"), plain("a·b")],
+      @[plain("+80m·4C"), plain("10km"), plain("c·d")],
     ]
     check numberColumns(rows) == @[0]
     check numberColumns(

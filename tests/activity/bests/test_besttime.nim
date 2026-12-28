@@ -31,9 +31,9 @@ suite "bests: the value best-time of the activities":
       s.close()
     check item.find(s, "10KM") == int64(ord(tg10km))
     check item.find(s, "+640m") == int64(ord(tgCat1))
-    check item.find(s, "3cat") == int64(ord(tgCat3))
+    check item.find(s, "3C") == int64(ord(tgCat3))
     check item.find(s, "HC") == int64(ord(tgCatHC))
-    for shown in ["+160m·3cat", "+160m,3cat", "3"]:
+    for shown in ["+160m·3C", "+160m,3C", "3"]:
       expect StoreError:
         discard item.find(s, shown)
     try:
@@ -41,7 +41,7 @@ suite "bests: the value best-time of the activities":
       check false
     except StoreError as e:
       check "'12km' is not a target" in e.msg and "10km, 25km" in e.msg and
-        "+800m, 4cat" in e.msg
+        "+800m, 4C" in e.msg
 
   test "the figure is the ride's best over the target, and only that target's":
     let s = fresh("rows")

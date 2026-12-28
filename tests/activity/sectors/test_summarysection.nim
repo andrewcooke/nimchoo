@@ -60,7 +60,7 @@ suite "sectors: the efforts of a ride in the summary":
     let row = ps[1].grid.rows[0].cells
     check row.mapIt(it.text) ==
       @[
-        "Cuesta", "1.5km", "+120m·4cat", "8.0%", "1m20s@67.5kmh", "1/3", "1/3", "1/3",
+        "Cuesta", "1.5km", "+120m·4C", "8.0%", "1m20s@67.5kmh", "1/3", "1/3", "1/3",
         "1/3",
       ]
     check row[5].styles == @["gold"] and row[8].styles == @["gold"]

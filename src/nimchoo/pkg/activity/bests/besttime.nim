@@ -13,7 +13,7 @@ import ./targets
 {.push raises: [].}
 
 proc oneTarget(st: Session, text: string): int64 {.nimcall, raises: [StoreError].} =
-  ## The target the text names (case ignored: "10km", "+160m", "3cat"); an error that lists them if it names none.
+  ## The target the text names (case ignored: "10km", "+160m", "3C"); an error that lists them if it names none.
   let target = targetNamed(text)
   if target.isNone:
     raiseStore(
@@ -39,7 +39,7 @@ func bestTimeValue(): Value =
     item: some(
       ItemOf(
         metavar: "TARGET",
-        help: ~"one target: a distance ({targetNames()[0]}, ...) a height gained (+80m, ...) or the category of climb of that height (4cat, ...: `nch` shows which)",
+        help: ~"one target: a distance ({targetNames()[0]}, ...) a height gained (+80m, ...) or the category of climb of that height (4C, ...: `nch` shows which)",
         completion: Completion(kind: ckWords, words: targetNames()),
         find: oneTarget,
         rows: bestOf,

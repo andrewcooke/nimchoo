@@ -26,7 +26,7 @@ suite "climbs frames: the climbs":
     let j = parseFile(frameFile(w.cache, "climbs"))
     check kinds(j) == @["climb"]
     let c = j["features"][0]["properties"]
-    check c["name"].getStr == "Cerro" and c["facts"].getStr.contains("+90m·4cat, ") and
+    check c["name"].getStr == "Cerro" and c["facts"].getStr.contains("+90m·4C, ") and
       c["gain_m"].getInt == 90
   test "the climbs follow the data as they are: a rename, a gain (and so a category), a retiring":
     let w = world(dir, "live")
@@ -35,7 +35,7 @@ suite "climbs frames: the climbs":
     let path = frameFile(w.cache, "climbs")
     for (sql, expected) in [
       ("update sector set name = 'Renamed'", "Renamed"),
-      ("update climb set gain_m = 900", "Hcat"),
+      ("update climb set gain_m = 900", "HC"),
     ]:
       let s =
         openSession(w.db, allFragments, access = allAccess, extensions = extensions)

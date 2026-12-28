@@ -417,6 +417,9 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The unit of a category is `C` (2026-12-28, the author): `4C`, `3C`, `2C`, `1C` and `HC`, in place of `4cat` ... `Hcat`, which
+took room in every table.  `HC` is no longer a spelling of its own.  A temperature's unit is `°C`, so they are not confused.
+
 The efforts are a column of every table of climbs and of segments (2026-12-28, the author's wish): of the window's, where
 the climbs had no count and the segments their rides (the same number for 393 of 413), and of `nch climbs` and `nch
 segments`, where `attempts` was the same count under another name (and shown twice when sorted by it).  A table has the

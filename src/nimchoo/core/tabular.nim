@@ -51,7 +51,7 @@ func rowIndent*(drawing: Drawing): Line =
   else:
     @[]
 
-const units = ["kmh", "km", "m", "%", "bpm", "W", "s", "d", "h", "cat"]
+const units = ["kmh", "km", "m", "%", "bpm", "W", "s", "d", "h", "C"]
   ## the units a number may carry: in its cell ("63.7km"), never in its heading ("distance/km")
 
 func unitInHeading*(heading: string): bool =
@@ -150,7 +150,7 @@ func isNumber*(text: string): bool =
 func numberColumns*(rows: seq[seq[Line]]): seq[int] =
   ## The columns whose cells are all numbers (an empty cell or a dash, nothing recorded, aside; one at least), to be
   ## aligned to the right.  (A column with nothing recorded in it says nothing of what it holds: text or numbers.)  A
-  ## number may be followed by what qualifies it (`line.dotted`, "+160m·3cat"; "29m53s@25.0kmh") if every one is: the
+  ## number may be followed by what qualifies it (`line.dotted`, "+160m·3C"; "29m53s@25.0kmh") if every one is: the
   ## numbers then line up.
   if rows.len == 0:
     return

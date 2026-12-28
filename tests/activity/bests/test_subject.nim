@@ -16,7 +16,7 @@ let picking = extensions.get(subjectPoint).filterIt(it.name == bestsName)[0].pic
 let page = extensions.get(summarySectionPoint).filterIt(it.subject == bestsName)[0]
 
 proc world(name: string): (Session, seq[ActivityId]) =
-  ## Three rides with a best over 10km (at 10, 12 and 8 m/s), the last with one of 3cat too, the first selected.
+  ## Three rides with a best over 10km (at 10, 12 and 8 m/s), the last with one of 3C too, the first selected.
   let s = fresh(name)
   let recent = getTime().toUnix - 30 * 86400
   var rides: seq[ActivityId]
@@ -39,7 +39,7 @@ suite "bests: the targets as a subject":
       s.close()
     let all = picking.all(s)
     check all.mapIt(it.label) ==
-      @["10km (13m53s@43.2kmh, 3 rides)", "+160m·3cat (50m00s, 1 ride)"]
+      @["10km (13m53s@43.2kmh, 3 rides)", "+160m·3C (50m00s, 1 ride)"]
     check all.allIt(it.start.isNone)
     check picking.selection(s).mapIt(it.id) == @[tg10km.thingId]
 

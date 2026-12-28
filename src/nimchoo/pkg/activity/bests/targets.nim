@@ -79,7 +79,7 @@ func label*(t: Target): string =
     "+" & $int(t.amountM) & "m"
 
 func shown*(t: Target): Line =
-  ## As shown: "10km" for a distance, and a gain with the category of a climb of that height, "+160m·3cat".
+  ## As shown: "10km" for a distance, and a gain with the category of a climb of that height, "+160m·3C".
   case t.measure
   of msDistance:
     lineOf(Amount(t.label))
@@ -105,7 +105,7 @@ func category(t: Target): Option[Category] =
     some(r.category)
 
 func targetNames*(): seq[string] =
-  ## What a target may be typed as, each of them: the labels, then the categories of the gains ("3cat" is "+160m").
+  ## What a target may be typed as, each of them: the labels, then the categories of the gains ("3C" is "+160m").
   for t in Target:
     result.add t.label
   for t in Target:
@@ -113,7 +113,7 @@ func targetNames*(): seq[string] =
       result.add $t.category.get
 
 func targetNamed*(text: string): Option[Target] =
-  ## The target the text names, case ignored: by its label, or its category ("3cat", "HC"); none if it names none.
+  ## The target the text names, case ignored: by its label, or its category ("3C", "HC"); none if it names none.
   let category = categoryNamed(text)
   for t in Target:
     if cmpIgnoreCase(t.label, text) == 0 or category.isSome and category == t.category:

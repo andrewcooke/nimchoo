@@ -26,7 +26,7 @@ proc takeCategories(
   fine
 
 func addCategoryUnit(value, unit: string): Option[string] =
-  ## "3cat" for "3": the unit after the number of a category; none for anything else.
+  ## "3C" for "3": the unit after the number of a category; none for anything else.
   if categoryNamed(value & unit).isSome:
     some(value & unit)
   else:

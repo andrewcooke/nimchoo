@@ -121,7 +121,7 @@ suite "climbs params: criteria":
     let p = parseArgs(
       @[
         "--names", "Farellones", "62", "--ridden", "--from", "-33.42,-70.63",
-        "--radius", "5km", "--categories", "hc", "1CAT", "--select",
+        "--radius", "5km", "--categories", "hc", "1c", "--select",
       ]
     )
     check p.problem == ""
@@ -148,13 +148,13 @@ suite "climbs params: criteria":
     for bad in ["-1km", "nan", "3mi", "infkm"]:
       check parseArgs(@["--near", "0,0", "--radius", bad]).problem.contains("radius")
 
-  test "a category is typed as it is written, or HC; with no unit it is the question, cat added":
-    let q = parseArgs(@["--categories", "3", "Hcat", "1", "--ridden"])
+  test "a category is typed as it is written; with no unit it is the question, C added":
+    let q = parseArgs(@["--categories", "3", "HC", "1", "--ridden"])
     check q.kind == pkUnit and
-      q.fix.args == @["--categories", "3cat", "Hcat", "1cat", "--ridden"]
-    for bad in ["5", "5cat", "+160m", "cat", "3cats"]:
+      q.fix.args == @["--categories", "3C", "HC", "1C", "--ridden"]
+    for bad in ["5", "5C", "+160m", "C", "3cat"]:
       check parseArgs(@["--categories", bad]).problem.contains(
-        "is not a category (they are Hcat 1cat 2cat 3cat 4cat)"
+        "is not a category (they are HC 1C 2C 3C 4C)"
       )
 
   test "--all --radius is refused, and --radius alone":
@@ -169,7 +169,7 @@ suite "climbs params: criteria":
   test "--also adds the climbs selection to what is found, --within searches only it":
     let a = parseArgs(@["--ridden", "--also"]).params.list
     check a.search == Search(kind: seFound, among: amEvery, also: true)
-    let w = parseArgs(@["--categories", "1cat", "--within", "--select"]).params.list
+    let w = parseArgs(@["--categories", "1C", "--within", "--select"]).params.list
     check w.search == Search(kind: seFound, select: true, among: amSelection)
     check parseArgs(@["--ridden", "--also", "--select"]).problem == ""
     check parseArgs(@["--also"]).problem == "`--also` goes with criteria"

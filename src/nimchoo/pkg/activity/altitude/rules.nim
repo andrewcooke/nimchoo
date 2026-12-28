@@ -25,15 +25,14 @@ const
   leastGains*: array[Category, float] = [80.0, 160.0, 320.0, 640.0, 800.0]
     ## metres: the gain from which a climb is of each category, as strava has them
   numbers: array[Category, string] = ["4", "3", "2", "1", "H"]
-  categoryUnit* = "cat"
-    ## what follows the number of a category, as `km` does a distance's
+  categoryUnit* = "C" ## what follows the number of a category, as `km` does a distance's
 
 func `$`*(c: Category): string =
-  ## "3cat", "Hcat": as it is typed and written.
+  ## "3C", "HC": as it is typed and written.
   numbers[c] & categoryUnit
 
 func lineOf*(c: Category): Line =
-  ## "3cat" as shown, its unit in `unit`.
+  ## "3C" as shown, its unit in `unit`.
   ~"{numbers[c]}<unit {categoryUnit}>"
 
 func categoryFor*(gain: float): Option[Category] =
@@ -43,7 +42,7 @@ func categoryFor*(gain: float): Option[Category] =
       result = some(c)
 
 func climbedAs*(gain: float): Line =
-  ## "+160m·3cat": the gain of a climb (metres) and its category, if it is of one.
+  ## "+160m·3C": the gain of a climb (metres) and its category, if it is of one.
   let category = categoryFor(gain)
   if category.isSome:
     dotted(lineOf(climbed(gain)), lineOf(category.get))
@@ -51,9 +50,7 @@ func climbedAs*(gain: float): Line =
     lineOf(climbed(gain))
 
 func categoryNamed*(text: string): Option[Category] =
-  ## The category the text names, case ignored: as it is written ("3cat", "Hcat"), or "HC".
-  if cmpIgnoreCase(text, "HC") == 0:
-    return some(catHC)
+  ## The category the text names, case ignored: as it is written ("3C", "HC").
   for c in Category:
     if cmpIgnoreCase(text, $c) == 0:
       return some(c)
