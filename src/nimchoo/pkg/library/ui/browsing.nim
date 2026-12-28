@@ -13,7 +13,7 @@ type
   Kept* = object ## what the window keeps from text to text
     sought*: string ## the last text searched for, which `/` and Enter looks for again
     inset*: Option[char]
-      ## the key of the picture shown over every text that has it, until it is pressed again (`inset`)
+      ## the key of the picture shown over every text that has it, until it is pressed again, or `q` (`inset`)
 
   Browsing* = object
     view*: View
@@ -103,8 +103,10 @@ proc drawnIn*(w: Wanted, room: Room): Shown =
   if w.thing.isSome:
     result.picture = some(w.inset.draw(w.thing.get, w.behind, box.columns, box.rows))
 
-func help(b: Browsing): Help =
-  b.view.showing.helpOf(b.around, b.search.isSome)
+func help(b: Browsing, room: Room): Help =
+  result = b.view.showing.helpOf(b.around, b.search.isSome)
+  if b.pictured(room).isSome:
+    result.here.incl hrInset
 
 func page*(b: Browsing, picture: Option[Shown], room: Room): seq[Drawn] =
   ## The page, with the picture that is wanted there (`pictured`; none if none is).
@@ -121,7 +123,7 @@ func page*(b: Browsing, picture: Option[Shown], room: Room): seq[Drawn] =
   if b.said.isSome:
     result[^1] = b.said.get.asDrawn(room.drawing).truncated(room.columns)
   if b.keys.isSome:
-    result = result.helped(b.help, b.keys.get, room)
+    result = result.helped(b.help(room), b.keys.get, room)
 
 func leaves(b: Browsing, m: Move): bool =
   ## Whether the move is to another text, and there is one that way.
@@ -156,7 +158,7 @@ func pressed*(was: Browsing, key: Key, room: Room): Next =
   b.said = none(Line)
   let ends = key.kind == kkEnded or (key.kind == kkChar and key.c == '\x03')
   if b.keys.isSome and not ends: # (any other key is the box's, `q` too)
-    b.keys = b.keys.get.helpMoved(moveOf(key).linesDown(room), b.help, room)
+    b.keys = b.keys.get.helpMoved(moveOf(key).linesDown(room), b.help(room), room)
     return Next(kind: nxStay, state: b)
   if b.search.isSome and b.search.get.typing:
     let after = b.search.get.keyed(b.view, key, b.kept.sought, room)
@@ -179,6 +181,10 @@ func pressed*(was: Browsing, key: Key, room: Room): Next =
     b.view.showing.folded,
     room,
   )
+  if m == mvQuit and not ends and b.pictured(room).isSome:
+    # (what is over the page goes first, as the box of keys)
+    b.kept.inset = none(char)
+    return Next(kind: nxStay, state: b)
   if m == mvBack and b.search.isNone and b.around.path.len == 0:
     m = mvQuit
   if b.leaves(m) or m == mvBack and b.search.isNone:

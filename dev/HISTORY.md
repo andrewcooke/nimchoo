@@ -417,6 +417,9 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+`q` hides the small map if there is one over the page, and only then quits (2026-12-28, the author), as it closes the box of
+keys.  Ctrl-C quits at once, and Esc goes back with the map left as it is, on from page to page.
+
 The unit of a category is `C` (2026-12-28, the author): `4C`, `3C`, `2C`, `1C` and `HC`, in place of `4cat` ... `Hcat`, which
 took room in every table.  `HC` is no longer a spelling of its own.  A temperature's unit is `°C`, so they are not confused.
 

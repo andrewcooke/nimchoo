@@ -53,6 +53,7 @@ type
     hrBack ## opened from another text
     hrSearch ## a search
     hrOverview ## a picture that is moved from its overview
+    hrInset ## a picture over the page (`inset`), which `q` hides before it quits
 
   Part* = enum ## the keys that go together, in the order they are listed
     ptMove
@@ -232,6 +233,7 @@ const windowKeys*: seq[Binding] = @[
   binding(ptLook, "Esc", "end the search", back, needs = {hrSearch}),
   binding(ptLook, "Esc ⌫", "back", back, needs = {hrBack}, without = {hrSearch}),
   binding(ptLook, "?", "the keys", @[(ch('?'), mvKeys)]),
+  binding(ptLook, "q", "hide the picture", quit, needs = {hrInset}),
   binding(ptLook, "q", "quit", quit, needs = {hrSearch}),
   binding(ptLook, "q", "quit", quit, needs = {hrBack}, without = {hrSearch}),
   binding(ptLook, "q Esc", "quit", quit & back, without = {hrBack, hrSearch}),

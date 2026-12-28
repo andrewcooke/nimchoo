@@ -118,6 +118,17 @@ suite "browsing: over the page":
     check opened(around, kept = b.kept).pictured(r).isSome
     check opened(Around(), kept = b.kept).pictured(r).isNone # (it has none)
     check b.after("m").pictured(r).isNone
+    # (`q` hides it, and then quits; the end of the input quits at once; Esc is as it was)
+    check b.after("?").shows("hide the picture") and
+      not opened(around).after("?").shows("hide the picture")
+    let hidden = b.after("q")
+    check hidden.pictured(r).isNone and hidden.view.cursor == b.view.cursor
+    check hidden.left(key('q')) == some(mvQuit)
+    check b.left(key('\x03')) == some(mvQuit) and
+      b.left(Key(kind: kkEnded)) == some(mvQuit)
+    check b.left(key('\e')) == some(mvQuit)
+    check opened(Around(), kept = b.kept).left(key('q')) == some(mvQuit)
+      # (asked for, but there is none over this text)
     let small: Room = (12, 5)
     check opened(around, small).after("m", small).kept.inset.isNone
 
