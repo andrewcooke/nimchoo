@@ -15,7 +15,7 @@
 ## or `Cerro San Luis4`.  In `nch climbs` (`command.nim`: the command of every kind of sector,
 ## `sectors/kindcommand.nim`, with what the climbs have of their own) the summary follows: the best of the selected
 ## rides, then in each period (`ranks`: all time and the last twelve months, then up to that best and the twelve months
-## before it) the best and that one's place (`3/12`, with its medal), and the attempts, worked out when asked for and
+## before it) the best and that one's place (`3/12`, with its medal), worked out from the attempts when asked for and
 ## never stored (each attempt is in a climb's summary).  The selection chooses the climbs, never the attempts.  The
 ## climbs' own criteria are their categories and their near copies (`params.nim`, `copies.nim`: `--duplicates`, listed
 ## together, and the `ACTION` `--distinct`); `--all --delete` is theirs too.  **The climb's values** (`climbvalues.nim`,

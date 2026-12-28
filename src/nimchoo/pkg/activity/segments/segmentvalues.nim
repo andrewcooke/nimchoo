@@ -1,7 +1,8 @@
 ## The segment's figures, as values of the subject `segments` (`subject/values`): its length, how often it was ridden,
 ## and by how many rides, each SQL over the segment's rows `s` (`sector`) and `c` (`segment`).  Each gives a range
 ## option (`--rides 10..`) and a key of `--sort` of `nch segments`.  The length is in every segment's description
-## (`sectorkind.nim`), so it is `shown`: the listing adds a column for the others when they are used.
+## (`sectorkind.nim`), the efforts are always a column beside it (`sectors/listing.besideOf`), and the rides, which are
+## nearly always as many, one when they are used.
 
 import ../../../core/[extension, markup]
 import ../../resource/db/sqltext
@@ -33,11 +34,11 @@ func effortsValue(): Value =
     help: ~"how often it was ridden (by everyone; a ride along it twice counts twice)",
     first: ~"the most efforts first",
     total: toSum,
-    shown: false,
+    shown: true,
     sql: sqlOf("(select count(*) from effort e where e.sector_id = s.id)"),
   )
 
-func ridesValue*(): Value =
+func ridesValue(): Value =
   ## How many rides went along it, which is what makes a segment: its default order.
   Value(
     subject: "segments",

@@ -417,6 +417,11 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The efforts are a column of every table of climbs and of segments (2026-12-28, the author's wish): of the window's, where
+the climbs had no count and the segments their rides (the same number for 393 of 413), and of `nch climbs` and `nch
+segments`, where `attempts` was the same count under another name (and shown twice when sorted by it).  A table has the
+description of a sector and then the values marked `shown` that it lacks, so that the two tables cannot differ.
+
 The page of a climb or a segment smooths only the part of each ride that is on it (2026-12-27): it smoothed the heights
 of the whole of every ride there, for a few kilometres of each.  1.8 s to open the most ridden is now 0.4 s, and the
 pages are the same (a height depends on the 1.2 km either side, which are still read).  Set aside: the same sum done

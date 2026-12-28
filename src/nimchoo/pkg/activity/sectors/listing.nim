@@ -57,6 +57,11 @@ proc figuresOf*(
         byId[id] = x.get
     result.add byId
 
+func besideOf*(k: SectorKind, values: seq[Value]): seq[Value] =
+  ## Those of the values that need a column of their own beside the description of a sector of the kind, which has the
+  ## others.
+  values.filterIt(it.name notin k.headings)
+
 func figureCell*(v: Value, x: Option[float]): Line =
   ## A figure of the value, as a table of sectors writes it.
   lineOf(
@@ -124,21 +129,21 @@ proc summaryLines*(
   ## A table of the sectors of the kind (`core/tabular.nim`), each as the kind describes it, then how the user did on
   ## it:
   ##
-  ##     climb            cat  length  gain  gradient  best selected       all                rank  12m  rank  ...  attempts
-  ##     Cerro San Luis₄  4    0.5km   +89m  17.8%     9m41s 2020-08-14    8m25s 2019-03-02   3/4   -    -     ...         4
+  ##     climb            length  gain       gradient  efforts  best selected       all                rank  12m  rank  ...
+  ##     Cerro San Luis₄  0.5km   +89m·4cat  17.8%           4  9m41s 2020-08-14    8m25s 2019-03-02   3/4   -    -     ...
   ##
   ## the best of the attempts on the selected rides, with its date, then for each period (`shownPeriods`: all time and
   ## the last twelve months, then up to the selected best and the twelve months before it) the best attempt with its
-  ## date and where the selected best ranks there (`periodsOf`, with its medal), then how many attempts there are.  A
-  ## sector in the selection of its kind is a row in the selection's colour, as everywhere (the rides' columns say they
-  ## are the selected rides' by their headings).  The values `extra` (those used that the description lacks: the
-  ## efforts) follow the description, a column each (the rows' `figures`).  `groups` (each row's group: near copies)
-  ## shades every other group, not every other row (`tabular.ruledRows`).  The table is unlined, as a result listed is.
+  ## date and where the selected best ranks there (`periodsOf`, with its medal).  A sector in the selection of its kind
+  ## is a row in the selection's colour, as everywhere (the rides' columns say they are the selected rides' by their
+  ## headings).  The values `extra` (`besideOf`: how many efforts there are) follow the description, a column each (the
+  ## rows' `figures`).  `groups` (each row's group: near copies) shades every other group, not every other row
+  ## (`tabular.ruledRows`).  The table is unlined, as a result listed is.
   var header = (k.headings & extra.mapIt(it.name)).mapIt(plain(it))
   header.add plain("best selected")
   for p in shownPeriods:
     header.add @[plain($p), plain("rank")]
-  header.add @[plain("attempts"), plain("")]
+  header.add plain("")
   var cells: seq[seq[Line]]
   for s in rows:
     var tail: seq[Line]
@@ -158,7 +163,6 @@ proc summaryLines*(
         )
         .get(plain(notRecorded))
       tail.add placeCell(b.place)
-    tail.add plain($s.attempts.len)
     var figures: seq[Line]
     for k, v in extra:
       figures.add figureCell(v, s.figures[k])

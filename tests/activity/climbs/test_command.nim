@@ -163,7 +163,7 @@ suite "nch climbs: the values":
     )
     check search("--length", "previous~1%").ids.len == 1
 
-  test "a value used that the description lacks is a column (the efforts), with its total":
+  test "the efforts, which the description lacks, are always a column, once, with their total":
     let s = fresh("command-columns")
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0))
     addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0))
@@ -175,15 +175,15 @@ suite "nch climbs: the values":
     defer:
       st.close()
     let values = climbValues(st)
-    let extra = columnsOf(values, @["efforts"]).filterIt(not it.shown)
+    let columns = columnsOf(values, newSeq[string]())
+    let extra = climbKind.besideOf(columns)
     check extra.mapIt(it.name) == @["efforts"]
+    check climbKind.besideOf(columnsOf(values, @["efforts", "gain"])).len == 1
     let ids = foundClimbs(st, climbCriteria()).ids
     let lines = summaryLines(
       climbKind, summaries(st, climbKind, ids, extra), utc(), 200, getTime(), extra
     ).linesOf
     check lines[0].plainText.contains("gradient  efforts  ")
     check unlinedCells(lines[1].plainText)[4] == "2" # (after the description)
-    check totalsText(st, climbKind, columnsOf(values, @["efforts"]), ids).plainText ==
-      "; efforts 2"
-    check totalsText(st, climbKind, columnsOf(values, newSeq[string]()), ids).len == 0
+    check totalsText(st, climbKind, columns, ids).plainText == "; efforts 2"
       # (gain, length, gradient: no total)

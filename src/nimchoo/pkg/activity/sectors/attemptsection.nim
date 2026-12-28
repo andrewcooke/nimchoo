@@ -54,11 +54,11 @@ proc allSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].}
   ## The sectors of the kind (but the retired), in the kind's own order, as its command lists them.
   sectorPicks(st, k, liveOf(st, k))
 
-proc sectorTable*(
-    st: Session, k: SectorKind, extra: seq[Value] = @[]
-): Listed {.raises: [StoreError].} =
+proc sectorTable*(st: Session, k: SectorKind): Listed {.raises: [StoreError].} =
   ## Those of `allSectors` as a table: each as its kind describes it (as in a ride's efforts), then its figure of each
-  ## of the values `extra` (as the kind's command lists them).
+  ## of the values always shown beside that (as the kind's command lists them).
+  let values = valuesOf(st.extensions.get(valuePoint), k.name)
+  let extra = k.besideOf(values.filterIt(it.shown))
   let ids = liveOf(st, k)
   let figures = figuresOf(st, k, extra, ids)
   result.grid = grid(k.headings & extra.mapIt(it.name))

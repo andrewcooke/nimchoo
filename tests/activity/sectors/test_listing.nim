@@ -66,21 +66,20 @@ suite "listing: the lines":
       summaryLines(climbKind, rows, zone = utc(), room = 120, now = now).linesOf
     let table = lines.texts
     check table.len == 2 # (the headings, the climb)
-    check table[0].startsWith("climb") and table[0].endsWith("attempts")
+    check table[0].startsWith("climb")
     var at = 0
-    for h in ["best selected", "all", "12m", "..all", "..12m", "attempts"]:
+    for h in ["best selected", "all", "12m", "..all", "..12m"]:
       check table[0].find(h, at) > at
       at = table[0].find(h, at)
     # the selected ride is the slower of the two (1970-01-12); of all time and of the twelve months up to `now`, the
-    # best is the faster (1970-02-04) and the selected is second; up to the selected one there is only it.  The number
-    # of attempts is last.
+    # best is the faster (1970-02-04) and the selected is second; up to the selected one there is only it.
     check table[1].startsWith(notYetNamed)
     let cells = unlinedCells(table[1])
-    check cells[^9 .. ^1] ==
-      @[cells[^9], "2/2", cells[^7], "2/2", cells[^5], "1/1", cells[^3], "1/1", "2"]
-    check cells[^9].endsWith("1970-02-04") and cells[^7].endsWith("1970-02-04")
-    check cells[^5].endsWith("1970-01-12") and cells[^3].endsWith("1970-01-12")
-    check cells[^10].endsWith("1970-01-12") # (the best selected)
+    check cells[^8 .. ^1] ==
+      @[cells[^8], "2/2", cells[^6], "2/2", cells[^4], "1/1", cells[^2], "1/1"]
+    check cells[^8].endsWith("1970-02-04") and cells[^6].endsWith("1970-02-04")
+    check cells[^4].endsWith("1970-01-12") and cells[^2].endsWith("1970-01-12")
+    check cells[^9].endsWith("1970-01-12") # (the best selected)
     # (the climb is not in the climbs selection: nothing is in its colour, the headings neither)
     check lines.allIt(it.unfilled.allIt(styleName"select" notin it.styles))
 
@@ -115,10 +114,10 @@ suite "listing: the lines":
         climbKind, summaries(s, climbKind, ridden(s)), utc(), 120, fromUnix(34_000_000)
       ).linesOf[1].text
     let cells = unlinedCells(later)
-    check cells[^6] == "-"
+    check cells[^5] == "-"
       # (no rank in the twelve months up to 1971-01-28: the selected ride is older)
-    check cells[^7].endsWith("1970-02-04") # (the best of the two rides of those months)
-    check cells[^8] == "2/3" # (of all time, still)
+    check cells[^6].endsWith("1970-02-04") # (the best of the two rides of those months)
+    check cells[^7] == "2/3" # (of all time, still)
 
   test "no selected ride on the climb (found by --names): dashes in the selection's columns":
     let s = world("lines-none-selected")
@@ -134,9 +133,8 @@ suite "listing: the lines":
     ).linesOf.texts
     # (no best selected, so no ranks, and nothing up to it; the bests of all time and of the twelve months stand)
     let cells = unlinedCells(table[1])
-    check cells[^10 .. ^1] ==
-      @["-", cells[^9], "-", cells[^7], "-", "-", "-", "-", "-", "2"]
-    check cells[^9].endsWith("1970-02-04") and cells[^7].endsWith("1970-02-04")
+    check cells[^9 .. ^1] == @["-", cells[^8], "-", cells[^6], "-", "-", "-", "-", "-"]
+    check cells[^8].endsWith("1970-02-04") and cells[^6].endsWith("1970-02-04")
   test "a climb you never rode: dashes":
     let s = world("lines-never")
     defer:
@@ -145,6 +143,4 @@ suite "listing: the lines":
     let table = summaryLines(
       climbKind, summaries(s, climbKind, ridden(s)), utc(), 120, now
     ).linesOf.texts
-    check table[1].endsWith("0") and unlinedCells(table[1])[^4 .. ^2] == @[
-      "-", "-", "-"
-    ]
+    check unlinedCells(table[1])[^9 .. ^1] == newSeqWith(9, "-")

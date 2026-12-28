@@ -18,7 +18,7 @@ proc all(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   allSectors(st, segmentKind)
 
 proc table(st: Session): Listed {.nimcall, raises: [StoreError].} =
-  sectorTable(st, segmentKind, @[ridesValue()])
+  sectorTable(st, segmentKind)
 
 proc rank(
     st: Session, ids: seq[int64], order: Sorting

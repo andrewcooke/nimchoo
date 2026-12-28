@@ -255,7 +255,7 @@ proc listed[E](
       g.show(osOut, ~"no {k.one} meets the criteria")
       return exitOk
   let columns = columnsOf(values, used)
-  let extra = columns.filterIt(not it.shown) # (the description has the others)
+  let extra = k.besideOf(columns)
   let rows = summaries(st, k, ids, extra)
   let natural =
     summaryLines(k, rows, local(), g.room(osOut).boundless, getTime(), extra, groups)

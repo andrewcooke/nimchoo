@@ -4,7 +4,7 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[sort, subjects, values]
 import nimchoo/pkg/activity/climbs/[climbvalues, sectorkind]
-import nimchoo/pkg/activity/sectors/[attemptsection, chosen, kinds, sorting]
+import nimchoo/pkg/activity/sectors/[attemptsection, chosen, kinds, listing, sorting]
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[climbrows, pieces, userdata]
@@ -86,6 +86,15 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
       let subject = subjects.filterIt(it.name == k.name)[0]
       for (heading, key) in k.sortedBy:
         check heading in k.headings
+      # (and so does each value beside them, the efforts first of all: in the table of the window as in the command's)
+      let shown = valuesOf(values, k.name).filterIt(it.shown)
+      let (s, _) = world("columns-" & k.name)
+      let table = sectorTable(s, k)
+      s.close()
+      check k.besideOf(shown).mapIt(it.name) == @["efforts"]
+      check table.grid.headings.mapIt(it.text) == k.headings & @["efforts"]
+      check table.sortedBy == k.sortedBy & @[("efforts", "efforts")]
+      for (heading, key) in k.sortedBy:
         check sortingOf(subject.pick.get.sorts.keys(values), @[key]).isSome
     let activities = subjects.filterIt(it.name == "activities")[0]
     check sortingOf(activities.pick.get.sorts.keys(values), @["start"]).isSome

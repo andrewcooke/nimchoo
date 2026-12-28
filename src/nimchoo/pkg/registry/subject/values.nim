@@ -85,10 +85,10 @@ const valuePoint* = extensionPoint(Value, "subject/values")
 
 func totalText*(v: Value, x: float, covered, rows: int): Line =
   ## A total on the last line of a list: the figure with its unit, after the value's name unless it is a column always
-  ## shown (`58,144.3km`, `ascent +718,642m`, `max speed 62.1kmh`), and how many of the `rows` it is of when some have
-  ## no figure (`ascent +718,642m (of 1,118)`).
+  ## shown whose unit says what it is (`58,144.3km`, `ascent +718,642m`, `efforts 1,234`), and how many of the
+  ## `rows` it is of when some have no figure (`ascent +718,642m (of 1,118)`).
   result = lineOf(written(v.quantity, x))
-  if not v.shown:
+  if not v.shown or v.quantity == quCount:
     result = plain(v.name.replace('-', ' ') & " ") & result
   if covered < rows:
     result.add span(" (of " & count(covered) & ")")
