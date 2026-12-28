@@ -53,14 +53,21 @@
           i.input.addEventListener('change', () => changed(c));
         }
       },
-      // a box for each of the things the page is of ({ label, shown }), all or none of them, and only the one whose name is
-      // clicked on; how many are ticked is the panel's first line.  `most`: with more things than that there is no `all`
+      // a box for each of the things the page is of ({ label, shown }), and only the one whose name is clicked on; how many
+      // are ticked is the panel's first line.  With three or more, a box beside the heading is for all of them (a dash: some
+      // are ticked); with more than `most` it only unticks
       things(name, things, changed, most = Infinity) {
         const { s, h } = section(name);
         const list = make('div', s, { className: 'long' });
         const inputs = new Map();
+        const every = things.length > 2 ? document.createElement('input') : null;
         const count = () => {
           const n = things.filter((t) => t.shown).length;
+          if (every) {
+            every.checked = n === things.length;
+            every.indeterminate = n > 0 && n < things.length;
+            every.disabled = n === 0 && things.length > most;
+          }
           this.title(things.length === 1 && n === 1 ? things[0].label : n + ' of ' + things.length + ' ' + name);
         };
         const tick = (on) => {
@@ -68,17 +75,18 @@
           count();
           changed();
         };
-        const button = (parent, text, title, on) => make('button', parent, { type: 'button', textContent: text, title })
-          .addEventListener('click', () => tick(on));
-        if (things.length > 1) {
-          if (things.length <= most) button(h, 'all', 'tick every one', () => true);
-          button(h, 'none', 'tick none', () => false);
+        if (every) {
+          Object.assign(every, { type: 'checkbox', title: things.length > most ? 'none' : 'all or none' });
+          every.setAttribute('aria-label', 'all ' + name);
+          every.addEventListener('change', () => { const on = every.checked && things.length <= most; tick(() => on); });
+          h.prepend(every);
         }
         for (const t of things) {
           const i = item(list, 'checkbox', '', t.label, '', t.shown);
           inputs.set(t, i.input);
           i.input.setAttribute('aria-label', t.label);
-          button(i.row, t.label, 'only this one', (other) => other === t);
+          make('button', i.row, { type: 'button', textContent: t.label, title: 'only this one' })
+            .addEventListener('click', () => tick((other) => other === t));
           i.input.addEventListener('change', () => tick((o) => (o === t ? i.input.checked : o.shown)));
         }
         count();

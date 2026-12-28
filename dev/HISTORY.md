@@ -426,8 +426,9 @@ heat 30, 132 and 838 ms; efforts 0.4, 1.5 and 6.2 s (they are for looking at a f
 
 The plot has the whole window (2026-12-28, the author: the page was ugly): its boxes, the frames, the x axis and the rides,
 are in a panel over it at the top right, which folds to a line (`3 of 12 activities`); the browser remembers if it is
-folded.  Beside a box for each ride there are `all` and `none`, and a click on a ride's name shows only that one.  There
-is no `all` of more than 50, as each ride is fetched for itself, a frame at a time.  One legend serves every panel, and a
+folded.  There is a box for each ride, and one
+for all or none of them (the author, in place of two buttons) if there are three or more; a click on a ride's name shows
+only that one.  Of more than 50 that box only unticks, as each ride is fetched for itself, a frame at a time.  One legend serves every panel, and a
 frame's description shows when the pointer is on its name.  The panel is `web/controls.js`, made for the map too.
 
 `M` is gone (2026-12-28, the author: the small map, `m`, is good enough), and all there was only for it: `?thing=N`
