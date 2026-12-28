@@ -9,7 +9,7 @@ import ../../view/summary/sections
 {.push raises: [].}
 
 type DrawMap* = proc(
-  st: Session, id: int64, behind: Behind, columns, rows: int
+  st: Session, id: int64, behind: Behind, wider: float, columns, rows: int
 ): Picture {.nimcall, raises: [StoreError].}
 
 func mapInset*(subject: string, tables: seq[string], draw: DrawMap): SummaryInset =

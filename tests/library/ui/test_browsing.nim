@@ -1,6 +1,6 @@
 ## A text in the window, key by key (`ui/browsing`), as the terminal would send them.
 
-import std/[options, sequtils, strutils, unittest]
+import std/[math, options, sequtils, strutils, unittest]
 import nimchoo/core/[keys, line, markup, tabular]
 import nimchoo/pkg/library/ui/[bindings, browsing, inset, laidout, pages, window]
 import ../../support/rooms
@@ -106,7 +106,7 @@ suite "browsing: over the page":
       key: 'm',
       does: "a small map",
       page: some(Thing(subject: "activities", id: 9)),
-      draw: proc(t: Thing, behind: Behind, columns, rows: int): Picture =
+      draw: proc(t: Thing, behind: Behind, wider: float, columns, rows: int): Picture =
         inc drawn
         saying(~"here"),
     )
@@ -131,6 +131,43 @@ suite "browsing: over the page":
       # (asked for, but there is none over this text)
     let small: Room = (12, 5)
     check opened(around, small).after("m", small).kept.inset.isNone
+
+  test "Z makes the picture wider and z closer again, not closer than its own; its own again if hidden, or of another":
+    var last = 0.0
+    let map = Inset(
+      name: "map",
+      key: 'm',
+      does: "a small map",
+      subjects: @["climbs"],
+      draw: proc(t: Thing, behind: Behind, wider: float, columns, rows: int): Picture =
+        last = wider
+        saying(~"here"),
+    )
+    proc wide(b: Browsing): float =
+      discard b.pictured(r).get.drawnIn(r)
+      last.round(3)
+
+    let b =
+      opened(Around(insets: @[map])).after("m").pressed(Key(kind: kkDown), r).state
+    check b.pictured(r).get.thing == some(Thing(subject: "climbs", id: 1))
+    check b.wide == 1.0 and b.after("z").wide == 1.0
+    check b.after("Z").wide == 1.414 and b.after("ZZ").wide == 2.0
+    check b.after("ZZz").wide == 1.414
+    check b.after("Z".repeat(30)).wide == 16.0
+    check b.after("Z".repeat(30) & "z").wide < 16.0
+    check not b.after("Z").pictured(r).get.isSame(b.pictured(r).get)
+      # (it is drawn again)
+    check b.after("Z?q").wide == 1.414
+    check b.after("Zmm").wide == 1.0 and b.after("Zqm").wide == 1.0
+    let other = b.after("Z").pressed(Key(kind: kkDown), r).state
+    check other.pictured(r).get.thing == some(Thing(subject: "climbs", id: 2))
+    check other.wide == 1.0
+    check opened(Around(insets: @[map]), kept = b.after("Z").kept)
+      .pressed(Key(kind: kkDown), r).state.wide == 1.0
+    # (with no picture the keys do nothing, and are not listed)
+    let bare = opened(Around(insets: @[map]))
+    check bare.after("Zm").pressed(Key(kind: kkDown), r).state.wide == 1.0
+    check b.after("?").shows("wider") and not bare.after("?").shows("wider")
 
 suite "browsing: a search":
   test "Esc ends the search before it goes back; what was searched for is kept for the next text":

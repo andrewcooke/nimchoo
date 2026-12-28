@@ -41,11 +41,11 @@ type SummaryInset* = object
   context*: string
     ## the subject of what it has behind the thing ("activities"), of which a page that lists some says which
     ## (`laidout.Behind`)
-  draw*: proc(st: Session, id: int64, behind: Behind, columns, rows: int): Picture {.
-    nimcall, raises: [StoreError]
-  .}
-    ## read what it shows of the thing `id`, and draw it in so many columns and rows, or say why it cannot be
-    ## (`inset.saying`)
+  draw*: proc(
+    st: Session, id: int64, behind: Behind, wider: float, columns, rows: int
+  ): Picture {.nimcall, raises: [StoreError].}
+    ## read what it shows of the thing `id`, `wider` than its own by that factor, and draw it in so many columns and
+    ## rows, or say why it cannot be (`inset.saying`)
 
 const summaryInsetPoint* = extensionPoint(SummaryInset, "summary/insets")
   ## The pictures the packages that know a subject offer to show over a thing's page.

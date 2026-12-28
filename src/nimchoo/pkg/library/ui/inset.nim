@@ -28,10 +28,11 @@ type
     subjects*: seq[string] ## those whose things it can draw
     context*: string
       ## the subject of what is behind the thing ("activities"): those of it the text lists, if it does (`Behind`)
-    draw*: proc(t: Thing, behind: Behind, columns, rows: int): Picture {.
+    draw*: proc(t: Thing, behind: Behind, wider: float, columns, rows: int): Picture {.
       closure, raises: []
     .}
-      ## the picture of the thing, in so many columns and rows, or what to say in its place (`saying`)
+      ## the picture of the thing, `wider` than its own (1.0) by that factor, in so many columns and rows, or what to
+      ## say in its place (`saying`)
 
   Pointed* = object ## what the cursor's row says to a picture
     thing*: Option[Thing] ## what the row shows, if its table says

@@ -54,7 +54,7 @@ suite "smallmap: over the pages":
     defer:
       s.close()
     let id = s.db.scalar(int64, "select min(id) from activity")
-    let picture = inset("activities").draw(s, id, none(seq[int64]), columns, rows)
+    let picture = inset("activities").draw(s, id, none(seq[int64]), 1.0, columns, rows)
     let whole = picture(none(About))
     check whole.lines.len == rows and whole.lines.allIt(it.width == columns)
     check whole.inStyle("em").len > 0 and whole.inStyle("hide").len == 0
@@ -86,7 +86,7 @@ suite "smallmap: over the pages":
     let id = s.db.scalar(int64, "select min(id) from activity")
     s.db.execute("delete from series where activity_id = :id", id = id)
     let p =
-      inset("activities").draw(s, id, none(seq[int64]), columns, rows)(none(About))
+      inset("activities").draw(s, id, none(seq[int64]), 1.0, columns, rows)(none(About))
     check p.lines.mapIt(it.text) == @["no positions in the file"]
 
   test "a climb: itself, over every ride of the user there, not another's; on an effort, over its ride too":
@@ -100,7 +100,7 @@ suite "smallmap: over the pages":
     )
     s.db.climbOfLast(120.0, 4.0)
     proc drawn(): Pictured =
-      inset("climbs").draw(s, 1, none(seq[int64]), columns, rows)(none(About))
+      inset("climbs").draw(s, 1, none(seq[int64]), 1.0, columns, rows)(none(About))
 
     let both = drawn()
     check both.inStyle("em").len > 0 and both.inStyle("place") == "Town"
@@ -110,7 +110,7 @@ suite "smallmap: over the pages":
       """insert into effort(sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m)
          select 1, min(id), 1000100, 1000400, 300, 1000 from activity"""
     )
-    let picture = inset("climbs").draw(s, 1, none(seq[int64]), columns, rows)
+    let picture = inset("climbs").draw(s, 1, none(seq[int64]), 1.0, columns, rows)
     check picture(some(stretch(1, 5, 6))) == both # (no effort then)
     let effort = picture(some(stretch(1, 1_000_100, 1_000_400)))
     check effort.marked # (named in the box's edge)
@@ -124,6 +124,35 @@ suite "smallmap: over the pages":
     )
     check drawn().inStyle("ctxt").len in 1 ..< both.inStyle("ctxt").len
 
+  test "wider, what the map is of is smaller, and all of it still there, for every subject that has one":
+    let s = world("inset-wider")
+    defer:
+      s.close()
+    for kind in ["climb", "segment"]:
+      s.db.execute(
+        "insert into sector(length_m, name, route) values (3000, 'Road', GeomFromText(:route, 4326))",
+        route =
+          "LINESTRING Z(" & $(1000 * metre) & " 0 100, " & $(4000 * metre) & " 0 220)",
+      )
+      if kind == "climb":
+        s.db.climbOfLast(120.0, 4.0)
+      else:
+        s.db.execute(
+          "insert into segment(sector_id, path) select max(id), 'a path' from sector"
+        )
+    for (subject, id) in {"activities": 1'i64, "climbs": 1, "segments": 2}:
+      checkpoint subject
+      proc size(wider: float): int =
+        let drawn = inset(subject).draw(s, id, none(seq[int64]), wider, columns, rows)(
+            none(About)
+          )
+        check drawn.inStyle("start").len > 0 and drawn.inStyle("finish").len > 0
+        plain(drawn.inStyle("em")).width
+
+      let (own, twice) = (size(1.0), size(2.0))
+      check twice > 0 and abs(own - 2 * twice) <= 4
+        # (in characters, less those under the discs)
+
   test "over the rides that the page says, if it does: none, or some":
     let s = world("inset-behind")
     defer:
@@ -136,7 +165,7 @@ suite "smallmap: over the pages":
     s.db.climbOfLast(120.0, 4.0)
     let ids = s.db.query(int64, "select id from activity order by id")
     proc roads(behind: Behind): int =
-      let drawn = inset("climbs").draw(s, 1, behind, columns, rows)(none(About))
+      let drawn = inset("climbs").draw(s, 1, behind, 1.0, columns, rows)(none(About))
       check drawn.inStyle("em").len > 0 and drawn.inStyle("place") == "Town"
       drawn.inStyle("ctxt").len
 

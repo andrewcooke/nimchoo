@@ -417,6 +417,11 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The small map can be wider (2026-12-28, the author, to see what is round it): `Z`, by √2 a step, up to 16 times, and `z`
+back; its own size again when it is hidden, or of another thing.  Not closer than its own: about the middle, four steps in
+would show nothing of 20% of the rides, and six of 64% (a loop is empty in the middle), so that would want keys to move it, or
+to follow the row the cursor is on.
+
 The efforts are a column of the climbs and segments on a ride's page too (2026-12-28), though its places say them (`14/59`):
 the author wants to sort by them.  The three tables take what is beside a description from one place (`besideShown`).
 

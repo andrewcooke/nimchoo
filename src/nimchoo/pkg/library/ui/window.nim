@@ -185,8 +185,8 @@ func moved*(p: Position, m: Move, t: Folded, room: Room, slide = 0): Position =
     left += sideways
   of mvStay, mvNext, mvPrevious, mvFirst, mvLast, mvHeaderNext, mvHeaderPrevious,
       mvEnter, mvBack, mvSectionLess, mvSectionMore, mvShowLess, mvShowMore, mvKeys,
-      mvSearch, mvMatchNext, mvMatchPrevious, mvQuit, mvCellUp, mvCellDown, mvCellLeft,
-      mvCellRight:
+      mvWider, mvCloser, mvSearch, mvMatchNext, mvMatchPrevious, mvQuit, mvCellUp,
+      mvCellDown, mvCellLeft, mvCellRight:
     discard
   let slid = p.slidTo(slide, left)
   Position(
@@ -244,7 +244,7 @@ func linesDown*(m: Move, room: Room): int =
   of mvStay, mvCellLeft, mvCellRight, mvTop, mvEnd, mvLeft, mvRight, mvNext, mvPrevious,
       mvFirst, mvLast, mvHeaderNext, mvHeaderPrevious, mvEnter, mvBack, mvSectionLess,
       mvSectionMore, mvShowLess, mvShowMore, mvSearch, mvMatchNext, mvMatchPrevious,
-      mvKeys, mvQuit:
+      mvKeys, mvWider, mvCloser, mvQuit:
     0
 
 func inSight(t: Folded, p: Position, room: Room): seq[int] =
@@ -844,7 +844,7 @@ func stepped*(v: View, m: Move, room: Room): View =
     of mvSectionLess, mvSectionMore, mvShowLess, mvShowMore:
       v.refolded(m, room)
     of mvStay, mvLineUp, mvLineDown, mvPageUp, mvPageDown, mvPageOrNext, mvTop, mvEnd,
-        mvLeft, mvRight, mvNext, mvPrevious, mvFirst, mvLast, mvKeys, mvQuit, mvBack,
-        mvSearch, mvMatchNext, mvMatchPrevious:
+        mvLeft, mvRight, mvNext, mvPrevious, mvFirst, mvLast, mvKeys, mvWider, mvCloser,
+        mvQuit, mvBack, mvSearch, mvMatchNext, mvMatchPrevious:
       v.scrolled(m, room)
   after.pointed(room)

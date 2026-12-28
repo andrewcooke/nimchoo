@@ -4,7 +4,7 @@ import nimchoo/pkg/library/ui/[bindings, keyhelp]
 import ../../support/rooms
 
 const
-  every = Help(here: {hrPages, hrSections, hrNames, hrSorts, hrBack})
+  every = Help(here: {hrPages, hrSections, hrNames, hrSorts, hrBack, hrInset})
   bare = Help()
 
 func textOf(h: Help): string =

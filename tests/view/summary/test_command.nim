@@ -172,7 +172,7 @@ suite "nch: the subjects and their things":
       check rows[0].thingOf(on(some(row))) == some(row)
       check rows[0].thingOf(on(some(Thing(subject: "tags", id: 1)))).isNone
       check rows[0].thingOf(on(none(Thing))).isNone
-      check rows[0].draw(row, none(seq[int64]), 60, 12)(none(About)).lines.len > 0
+      check rows[0].draw(row, none(seq[int64]), 1.0, 60, 12)(none(About)).lines.len > 0
 
 suite "nch: what is shown":
   test "each selected activity (the newest first), its title, then its sections in full":

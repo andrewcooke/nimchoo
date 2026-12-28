@@ -156,7 +156,7 @@ suite "what reads the work of the tasks says what it reads":
       check ids.len > 0 # (there is one to draw)
       startRecording()
       st.reading:
-        discard i.draw(st, ids[0], some(@[1'i64]), 60, 12)
+        discard i.draw(st, ids[0], some(@[1'i64]), 1.0, 60, 12)
       let undeclared = undeclared(stopRecording(), i.tables).filterIt(
           it notin ["SpatialIndex", "geometry_columns"]
         ) # (SpatiaLite's own, by which it looks up a place)

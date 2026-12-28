@@ -42,6 +42,8 @@ type
     mvMatchNext
       ## the cursor to the next place the text searched for is in (`n`, while there is a search)
     mvMatchPrevious
+    mvWider ## the picture over the page shows more round what it is of (`Z`)
+    mvCloser ## and less again (`z`)
     mvKeys ## the keys, in a box over the page (`keyhelp`), until another closes it
     mvQuit
 
@@ -53,7 +55,8 @@ type
     hrBack ## opened from another text
     hrSearch ## a search
     hrOverview ## a picture that is moved from its overview
-    hrInset ## a picture over the page (`inset`), which `q` hides before it quits
+    hrInset
+      ## a picture over the page (`inset`), which `q` hides before it quits, and `Z` widens
 
   Part* = enum ## the keys that go together, in the order they are listed
     ptMove
@@ -233,6 +236,13 @@ const windowKeys*: seq[Binding] = @[
   binding(ptLook, "Esc", "end the search", back, needs = {hrSearch}),
   binding(ptLook, "Esc ⌫", "back", back, needs = {hrBack}, without = {hrSearch}),
   binding(ptLook, "?", "the keys", @[(ch('?'), mvKeys)]),
+  binding(
+    ptLook,
+    "Z z",
+    "the picture wider, closer again",
+    @[(ch('Z'), mvWider), (ch('z'), mvCloser)],
+    needs = {hrInset},
+  ),
   binding(ptLook, "q", "hide the picture", quit, needs = {hrInset}),
   binding(ptLook, "q", "quit", quit, needs = {hrSearch}),
   binding(ptLook, "q", "quit", quit, needs = {hrBack}, without = {hrSearch}),

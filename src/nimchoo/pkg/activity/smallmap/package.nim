@@ -16,6 +16,9 @@
 ## are the selected rides', and with `=` every ride's, listed or not, as above.  The page of a ride lists none, and has
 ## every ride's.
 ##
+## **It can be wider** (`Z`, `z`: `ui/browsing`), a step of √2 at a time round the same middle, and never closer than
+## its own size, so that what it is of is always in sight.
+##
 ## **The discs** are where the route starts (`start`, green) and finishes (`finish`, red), or the part of a ride that
 ## the cursor's row is about; the green alone, if they are in one place.  Of a heart-rate zone, which is in many parts,
 ## they are the ride's, and what was mostly in it is in its colour (`about.mostIn`).

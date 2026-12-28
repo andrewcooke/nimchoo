@@ -17,12 +17,12 @@ const times = 3.0
   ## the map is so many times as large as the sector: one alone could be anywhere
 
 proc draw(
-    st: Session, id: int64, behind: Behind, columns, rows: int
+    st: Session, id: int64, behind: Behind, wider: float, columns, rows: int
 ): Picture {.nimcall, raises: [StoreError].} =
   let path = readRoute(st, id)
   let route: seq[Way] =
     @[toSeq(0 ..< path.len).mapIt((lon: path.lon[it], lat: path.lat[it]))]
-  let area = areaRound(route, times, columns, rows)
+  let area = areaRound(route, times * wider, columns, rows)
   let rides = st.ridesIn(area, behind)
   let back = area.backdrop(st.namesIn(area), route, rides.values.toSeq)
   let sector = area.brightOf(route)
