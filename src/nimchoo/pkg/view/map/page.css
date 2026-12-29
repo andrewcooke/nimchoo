@@ -8,6 +8,7 @@ body { display: flex; }
 .plot { position: relative; flex: 1; min-height: 0; border-top: 1px solid #dddddd; }
 .plot canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .plot select { position: absolute; left: 56px; top: 4px; font: inherit; }
+.plot .cursor { position: absolute; top: 6px; bottom: 18px; width: 1px; background: #222222; pointer-events: none; }
 .plot .said { position: absolute; right: 12px; top: 4px; padding: 0 4px; background: rgba(255, 255, 255, 0.85); pointer-events: none; }
 #map { height: 100%; outline: none; }
 /* the streets are the background: little colour, little contrast (what is drawn on them is not changed) */

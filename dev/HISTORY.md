@@ -437,11 +437,12 @@ sight stays so for the first ride.  So a value has one figure for all of a stop:
 is then the distance.
 
 Gradient on the plots (2026-12-29): over 100m of the ride's altitude, the author's choice after seeing it beside the
-slope over 10m, the least there is.  At 139 places on the climb to Farellones 11 rides differ by 2.6% (sd) over 10m,
-1.9% over 100m and 1.4% over 300m, where the road itself varies by 4%; over 10m the errors reach -206% and 130%, which
-squash the scale.  Only the mouse on the list picks a ride out (the author): on the map or a plot what is drawn changed
-with every move.  A value that nothing selected has is not offered.  `?` lists the keys, as in the window; the keys of
-the page are made from the same list.
+slope over 10m, the least there is.  At 139 places on the climb to Farellones 11 rides differ by 2.2% (sd) over 10m,
+1.4% over 100m, 0.8% over 300m and 0.6% over 500m, where the road itself varies by 3.2 to 3.7%; over 10m the errors
+reach -206% and 130%, which squash the scale.  Only the mouse on the list picks a ride out (the author): on the map or a
+plot what is drawn changed with every move.  A value that nothing selected has is not offered.  `?` lists the keys, as
+in the window; the keys of the page are made from the same list.  Then (the author) a second, over 500m, for the shape
+of a climb without its ramps: a choice of its own, not a setting.  The mouse on a plot is a line on both.
 
 Compared at a place (2026-12-29), the third step: a click on a route is a place and a direction (the way most of the
 passes there go, the first's if as many go another), and the plots are drawn from where each ride passes it, within 50m;

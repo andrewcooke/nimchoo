@@ -42,6 +42,7 @@ type
       ## are fetched so too
     case kind*: LineKind
     of lnValue:
+      title*: string ## what the page lists it as ("heart rate")
       summary*: Line ## one line, markup (`~"..."`)
       unit*: string ## of its values; "s" is written as a time
       shown*: bool ## one of those plotted until others are chosen

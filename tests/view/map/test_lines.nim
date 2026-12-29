@@ -2,6 +2,7 @@ import std/[math, sequtils, unittest]
 import nimchoo/core/extension
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
+import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/view/map/[frames, lines]
 from nimchoo/registry import extensions
 
@@ -67,6 +68,8 @@ suite "map lines: those of the program":
       checkpoint subject
       let mine = all.filterIt(it.subject == subject)
       check mine.countIt(it.kind == lnDistance) == 1
+      check mine.allIt(isWord(it.name)) # (else the page cannot ask for it)
+      check mine.allIt(it.kind != lnValue or it.title.len > 0)
       check mine.filterIt(it.kind == lnPath).mapIt(it.name) == @[pathName]
       check mine.countIt(it.kind == lnValue and it.shown) == 2
       check mine.countIt(

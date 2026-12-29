@@ -120,6 +120,7 @@ proc renderPage*(
   for l in lines:
     values.add %*{
       "name": l.name,
+      "title": l.title,
       "summary": l.summary.text,
       "unit": l.unit,
       "shown": l.shown,

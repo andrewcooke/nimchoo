@@ -105,7 +105,7 @@
       const names = () => {
         choice.replaceChildren();
         for (const l of lines) make('option', choice, isDistance(l) ? { value: l.name, textContent: 'distance (km)', title: 'the distance ridden' }
-          : { value: l.name, textContent: l.unit === 's' ? l.name : l.name + ' (' + l.unit + ')', title: l.summary });
+          : { value: l.name, textContent: l.unit === 's' ? l.title : l.title + ' (' + l.unit + ')', title: l.summary });
         if (p) choice.value = p.line.name;
       };
       let p = null;
@@ -114,7 +114,8 @@
       const canvas = make('canvas', box, {});
       const asked = before && Array.isArray(before.values) ? named(before.values[k]) : undefined;
       const usual = lines.filter((l) => l.shown).concat(lines);
-      p = { box, canvas, said, names, line: asked || usual[k] || usual[0], data: null, y: null };
+      const cursor = make('div', box, { className: 'cursor', hidden: true });
+      p = { box, canvas, said, cursor, names, line: asked || usual[k] || usual[0], data: null, y: null };
       choice.value = p.line.name;
       choice.setAttribute('aria-label', 'what plot ' + (k + 1) + ' shows');
       choice.addEventListener('change', () => { p.line = named(choice.value); load(p); });
@@ -226,7 +227,15 @@
       const box = p.canvas.getBoundingClientRect(), [a, b] = span();
       return { x: a + (e.clientX - box.left - left) / (box.width - left - right) * (b - a), y: e.clientY - box.top, width: box.width - left - right };
     };
-    const whereAt = (x) => (thing, from) => kmAt(thing, x + alongAt(thing, from)); // the distances of the things at x
+    // the mouse is at x (null: it has left): a line there on every plot, and the distances of the things
+    function pointer(x) {
+      const [a, b] = span(), seen = x !== null && x >= a && x <= b;
+      for (const p of all) {
+        p.cursor.hidden = !seen;
+        if (seen) p.cursor.style.left = left + (x - a) / (b - a) * (p.canvas.clientWidth - left - right) + 'px';
+      }
+      at(x === null ? null : (thing, from) => kmAt(thing, x + alongAt(thing, from)));
+    }
     function look(a, b) {                                         // the x from a to b, within what there is
       const wide = Math.min(b - a, full[1] - full[0]);
       const from = Math.max(full[0], Math.min(a, full[1] - wide));
@@ -247,7 +256,7 @@
         const m = mouse(p, e).x, [a, b] = span();
         const k = Math.max(least() / (b - a), Math.pow(1.002, e.deltaY * (e.deltaMode === 1 ? 30 : 1)));
         look(m - (m - a) * k, m + (b - m) * k);
-        at(whereAt(mouse(p, e).x));
+        pointer(mouse(p, e).x);
       }, { passive: false });
       p.canvas.addEventListener('dblclick', () => { zoom = null; redraw(); });
       p.canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, span: span() }; p.canvas.setPointerCapture(e.pointerId); });
@@ -259,14 +268,13 @@
         if (drag) {
           const by = (drag.x - e.clientX) / m.width * (drag.span[1] - drag.span[0]);
           look(drag.span[0] + by, drag.span[1] + by);
-          return at(whereAt(mouse(p, e).x));
+          return pointer(mouse(p, e).x);
         }
-        const where = whereAt(m.x);
-        at(where);
+        pointer(m.x);
         if (!p.y) return;
         let best = null, far = near;
         for (const r of p.data.rows) for (const from of starts(r.thing)) {
-          const v = drawnAt(p, r, where(r.thing, from), from);
+          const v = drawnAt(p, r, kmAt(r.thing, m.x + alongAt(r.thing, from)), from);
           if (Number.isNaN(v)) continue;
           const d = Math.abs(p.y(v) - m.y);
           if (d < far) { far = d; best = { r, v }; }
@@ -274,7 +282,7 @@
         const unit = unitOf(p.drawnLine);
         p.said.textContent = best ? (inTime ? seconds(m.x) : m.x.toFixed(1) + 'km') + '  ' + (unit === 's' ? seconds(best.v) : unit === 'km' ? best.v.toFixed(2) + unit : best.v + unit) + '  ' + best.r.thing.label : '';
       });
-      p.canvas.addEventListener('pointerleave', () => { at(null); if (p.data && p.data.rows.length) p.said.textContent = ''; });
+      p.canvas.addEventListener('pointerleave', () => { pointer(null); if (p.data && p.data.rows.length) p.said.textContent = ''; });
       new ResizeObserver(redraw).observe(p.canvas);
     }
     return {
@@ -304,7 +312,7 @@
           for (const p of all) p.names();
           measure();
           if (zoom) look(zoom[0], Math.max(zoom[1], zoom[0] + least())); else redraw();
-          at(null);
+          pointer(null);
         }, (e) => { for (const p of all) p.said.textContent = 'could not load the time: ' + e; });
       },
       pick(t) { if (t !== picked) { picked = t; redraw(); } },

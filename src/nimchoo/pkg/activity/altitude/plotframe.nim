@@ -4,7 +4,7 @@
 ## (`altitudeLines`), to see what the blend keeps and what it drops.
 
 import std/options
-import ../../../core/[errors, extension, ids, markup]
+import ../../../core/[errors, extension, ids, line, markup]
 import ../../spine/series/stored as series
 import ../../spine/user/session
 import ../../view/map/lines
@@ -14,7 +14,6 @@ import ./[blend, profile, stored]
 {.push raises: [].}
 
 const
-  gradientOverM = 100 ## metres
   terrainSeries = "terrain" ## the height of the ground under the ride, faint beside it
   altitudeLines = @[
     LineStyle(series: deviceSeries, opacity: recordedOpacity, alone: true),
@@ -53,16 +52,32 @@ proc altitudeLine(
   if layers.isSome:
     result = flatPoints(layers.get.ride)
 
-proc gradientLine(
-    st: Session, thing: int64
-): seq[LinePoint] {.nimcall, raises: [StoreError].} =
-  ## The gradient of the ride's altitude, over `gradientOverM`.
-  let id = ActivityId(thing)
+proc gradientPoints(
+    st: Session, id: ActivityId, lengthM: float
+): seq[LinePoint] {.raises: [StoreError].} =
+  ## The gradient of the ride's altitude, over a length.
   let profiles = rideProfiles(st.db, id, readTrack(st.db, id))
   if profiles.isSome:
     for p in profiles.get:
-      for i, g in p.gradients(float(gradientOverM)):
+      for i, g in p.gradients(lengthM):
         result.add (int64(p.t[i]), g)
+
+template gradientMaker(overM: static float): MakeLine =
+  # (a template, as a {.nimcall.} proc cannot hold the length)
+  proc(st: Session, thing: int64): seq[LinePoint] {.nimcall, raises: [StoreError].} =
+    gradientPoints(st, ActivityId(thing), overM)
+
+func gradientLine(name, title: string, about: Line, make: MakeLine): MapLine =
+  MapLine(
+    subject: "activities",
+    kind: lnValue,
+    name: name,
+    title: title,
+    summary: about,
+    unit: "%",
+    tables: @["activity", "ride_break", "series", "terrain"],
+    make: make,
+  )
 
 proc contributions*(): seq[Contribution] =
   ## The altitude, offered to the plot of an activity.
@@ -89,6 +104,7 @@ proc contributions*(): seq[Contribution] =
         subject: "activities",
         kind: lnValue,
         name: "altitude",
+        title: "altitude",
         summary:
           ~"the altitude of each activity: the device's and the terrain's blended",
         unit: "m",
@@ -98,14 +114,20 @@ proc contributions*(): seq[Contribution] =
     ),
     contribute(
       mapLinePoint,
-      MapLine(
-        subject: "activities",
-        kind: lnValue,
-        name: "gradient",
-        summary: ~"the gradient of each activity, over {gradientOverM}m of its altitude",
-        unit: "%",
-        tables: @["activity", "ride_break", "series", "terrain"],
-        make: gradientLine,
+      gradientLine(
+        "gradient100m",
+        "gradient 100m",
+        ~"the gradient of each activity, over 100m of its altitude: the ramps",
+        gradientMaker(100.0),
+      ),
+    ),
+    contribute(
+      mapLinePoint,
+      gradientLine(
+        "gradient500m",
+        "gradient 500m",
+        ~"the gradient of each activity, over 500m of its altitude: the climbs",
+        gradientMaker(500.0),
       ),
     ),
   ]
