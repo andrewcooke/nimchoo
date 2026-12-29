@@ -197,6 +197,23 @@ proc makeAsked(
       ,
     )
 
+proc valuesHad(g: Globals, c: Chosen): seq[MapLine] {.raises: [StoreError].} =
+  ## The values that any thing of the selection has, from the data as they are (work not yet done, a ride's terrain not
+  ## stored, is not started here: the page is not to wait for it).
+  let values = linesOf(g, c.subject.name, lnValue)
+  if values.len == 0:
+    return
+  let st = openSession(g)
+  defer:
+    st.close()
+  st.reading:
+    let things = thingsOf(st, c.subject, none(seq[int64]))
+    for l in values:
+      for id in things:
+        if l.make(st, id).anyIt(not it.value.isNaN):
+          result.add l
+          break
+
 proc makePage(g: Globals, c: Chosen, dir: string): Made =
   ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it
   ## shows).
@@ -205,11 +222,7 @@ proc makePage(g: Globals, c: Chosen, dir: string): Made =
     writeAtomic(
       path,
       pageHtml(
-        c.listed,
-        linesOf(g, c.subject.name, lnValue),
-        g.selectedPicks(c.subject),
-        c.subject.name,
-        g.theme,
+        c.listed, valuesHad(g, c), g.selectedPicks(c.subject), c.subject.name, g.theme
       ),
     )
     result = Made(paths: @[path])

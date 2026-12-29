@@ -14,7 +14,8 @@
 ## (`web`; `--file` makes the files only, and prints their paths).
 ##
 ## Under the map are two **plots**, each of a value chosen on the page along the distance of the things ticked, a line
-## a thing in its colour in the list, if the subject has such values (`map/lines`, `lines.nim`; drawn by `plots.js`).
+## a thing in its colour in the list, if the subject has such values (`map/lines`, `lines.nim`; drawn by `plots.js`);
+## those that nothing selected has are not offered.  `?` lists the keys, and what the mouse does.
 ## With the mouse on a plot a disc on the map is where each thing is at that distance.  A click on a route compares
 ## them at a **place** (`places.js`): the lines are then drawn from where each passes it, one for each time, the way
 ## most go (a triangle), or the other (`r`); a click away from the routes is no place again.  So on such a page nothing

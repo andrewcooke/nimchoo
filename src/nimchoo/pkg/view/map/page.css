@@ -29,6 +29,17 @@ body { display: flex; }
   font: 13px sans-serif;
   border-radius: 3px;
 }
+/* the keys (?), over the page */
+#keys {
+  position: fixed; z-index: 2000; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 20px 16px;
+  display: grid; grid-template-columns: auto auto; gap: 4px 16px;
+  background: #ffffff; color: #222222; font: 13px system-ui, sans-serif;
+  border: 1px solid #cccccc; border-radius: 4px; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+}
+#keys[hidden] { display: none; }
+#keys h2 { grid-column: 1 / -1; margin: 8px 0 0; font: bold 13px system-ui, sans-serif; color: #666666; }
+#keys kbd { font: inherit; font-weight: bold; }
+
 /* the place compared at: a triangle the way it is ridden */
 .place path { fill: #ffd43b; stroke: #222222; stroke-width: 1.5; stroke-linejoin: round; }
 

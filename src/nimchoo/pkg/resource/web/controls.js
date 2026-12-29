@@ -56,13 +56,12 @@
       },
       // a box for each of the things the page is of ({ label, shown }), and only the one whose name is clicked on; how many
       // are ticked is the panel's first line.  One with a `colour` has it beside its box.  `over(thing)`: the mouse is over it
-      // (null: over none); what this returns, `pick(thing)`, marks it (null: none).  With three or more, a box beside the heading is for all of them (a dash: some
-      // are ticked); with more than `most` it only unticks
+      // (null: over none).  With three or more, a box beside the heading is for all of them (a dash: some are ticked); with more
+      // than `most` it only unticks
       things(name, things, changed, { most = Infinity, over = () => {} } = {}) {
         const { s, h } = section(name);
         const list = make('div', s, { className: 'long' });
         const inputs = new Map();
-        const rows = new Map();
         const every = things.length > 2 ? document.createElement('input') : null;
         const count = () => {
           const n = things.filter((t) => t.shown).length;
@@ -87,7 +86,6 @@
         for (const t of things) {
           const i = item(list, 'checkbox', '', t.label, '', t.shown);
           inputs.set(t, i.input);
-          rows.set(t, i.row);
           if (t.colour) make('span', i.row, { className: 'colour' }).style.background = t.colour;
           i.row.addEventListener('mouseenter', () => over(t));
           i.row.addEventListener('mouseleave', () => over(null));
@@ -97,16 +95,6 @@
           i.input.addEventListener('change', () => tick((o) => (o === t ? i.input.checked : o.shown)));
         }
         count();
-        let picked = null;
-        return {
-          pick(t) {
-            if (picked) rows.get(picked).classList.remove('picked');
-            picked = t;
-            if (!t) return;
-            rows.get(t).classList.add('picked');
-            rows.get(t).scrollIntoView({ block: 'nearest' });
-          }
-        };
       }
     };
   }

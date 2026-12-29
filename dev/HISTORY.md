@@ -429,15 +429,25 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
-Compared at a place (2026-12-29), the third step: a click on a route is a place and a direction (the way most of the passes
-there go, the first's if as many go another), and the plots are drawn from where each ride passes it, within 50m and 60
-degrees; `r` is the other way.  A ride that passes twice has two lines.  The elapsed time is then from the place, as what
-differs between two rides is what they do from there.  With the mouse on a plot a disc on the map is where each ride is at
-that distance (the author's idea).  Both need where a ride is by distance, so the page is given the paths, simplified to 3m,
-each corner with its distance, and finds the passes itself: a click asks the server nothing.  (The alternative was a request
-for each click, by the cells of the routes, which would not have given the discs.)  Measured, 11 rides: 66 ms and 0.4MB;
-all 1,126: 2.3 s and 16MB, then 40 ms to find a place among them.  The popups of what is drawn went from this page, as a click
-is now a place.
+Gradient on the plots (2026-12-29): over 100m of the ride's altitude, the author's choice after seeing it beside the
+slope over 10m, the least there is.  At 139 places on the climb to Farellones 11 rides differ by 2.6% (sd) over 10m,
+1.9% over 100m and 1.4% over 300m, where the road itself varies by 4%; over 10m the errors reach -206% and 130%, which
+squash the scale.  Only the mouse on the list picks a ride out (the author): on the map or a plot what is drawn changed
+with every move.  A value that nothing selected has is not offered.  `?` lists the keys, as in the window; the keys of
+the page are made from the same list.
+
+Compared at a place (2026-12-29), the third step: a click on a route is a place and a direction (the way most of the
+passes there go, the first's if as many go another), and the plots are drawn from where each ride passes it, within 50m;
+`r` is the other way.  Which way a pass goes is told from where it is 200m before and after: by its direction there, the
+first version, the rides up and those down were mixed at the tip of a hairpin, where for a moment both have the same.  A
+ride that passes twice has two lines.  The elapsed time is then from the place, as what differs between two rides is
+what they do from there.  With the mouse on a plot a disc on the map is where each ride is at that distance (the
+author's idea).  Both need where a ride is by distance, so the page is given the paths, simplified to 3m, each corner
+with its distance, and finds the passes itself: a click asks the server nothing.  (The alternative was a request for
+each click, by the cells of the routes, which would not have given the discs.)  Measured, 11 rides: 66 ms and 0.4MB; all
+1,126: 2.3 s and 16MB, then 40 ms to find a place among them.  The popups of what is drawn went from this page, as a
+click is now a place.  Of the legs of a hairpin only the nearest passes the place.  Of 800 places on the road to
+Farellones 268 mixed the two ways, and now 4.
 
 Plots under the map (2026-12-29), the second step: two, each of a value chosen on it, along the distance ridden, a line a
 ride in its colour in the list, from the start of each.  The values are an extension point of the map (`map/lines`), not

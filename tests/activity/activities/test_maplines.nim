@@ -70,3 +70,7 @@ suite "activities: the lines of the map's plots":
     let path = file(pathName)
     check path.len == 1 and path[0].startsWith("1,")
     check path[0].count(',') mod 3 == 0 # (its number, then threes)
+    check command.run(g, @["activities", "--worker"]) == 0
+    let page = readFile(getEnv("NCH_CACHE") / "user" / "map-activities.html")
+    check page.contains("{\"name\":\"heartrate\"")
+    check not page.contains("{\"name\":\"power\"") # (the ride has none)

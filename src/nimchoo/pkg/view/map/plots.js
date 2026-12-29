@@ -2,10 +2,10 @@
   // a thing in its colour, from the start of each, or (`align`) one for each time it passes a place, all from there.  They
   // share the x axis: the wheel zooms it round the pointer, dragging moves it, a double click shows it all; y fits what is in
   // sight.  `request(name)` gives the lines of a value (a CSV: the
-  // distances in km, then a row a thing) for the things now ticked; `over(thing)` is called with the one the mouse is
-  // nearest (null: none), and `at(km)` with the distance the mouse is at, from the start or the place (null: it has left);
+  // distances in km, then a row a thing) for the things now ticked; `at(km)` is called with the distance the mouse is at, from
+  // the start or the place (null: it has left);
   // `before` is what `state()` gave when the page was left
-  function plots(parent, lines, things, request, over, at, before) {
+  function plots(parent, lines, things, request, at, before) {
     const make = (tag, into, props) => into.appendChild(Object.assign(document.createElement(tag), props));
     const byId = new Map(things.map((t) => [t.id, t]));
     const left = 52, right = 10, top = 6, bottom = 18;             // the margins of the drawing, in pixels
@@ -85,7 +85,14 @@
         p.said.textContent = data.rows.length ? '' : 'none has it';
         measure();
         redraw();
-      }, (e) => { if (p.line.name === name && got === from) p.said.textContent = 'could not load it: ' + e; });
+      }, (e) => {
+        from.delete(name);                                        // (so it is asked for again when next chosen)
+        if (p.line.name !== name || got !== from) return;
+        p.data = null;
+        measure();
+        redraw();
+        p.said.textContent = 'could not load it: ' + e;
+      });
     }
 
     function draw(p) {
@@ -197,11 +204,10 @@
           const d = Math.abs(p.y(v) - m.y);
           if (d < far) { far = d; best = { r, v }; }
         }
-        if ((best ? best.r.thing : null) !== picked) over(best ? best.r.thing : null);
         const unit = p.drawnLine.unit;
         p.said.textContent = best ? m.x.toFixed(1) + 'km  ' + (unit === 's' ? seconds(best.v) : best.v + unit) + '  ' + best.r.thing.label : '';
       });
-      p.canvas.addEventListener('pointerleave', () => { at(null); if (p.data && p.data.rows.length) p.said.textContent = ''; if (picked) over(null); });
+      p.canvas.addEventListener('pointerleave', () => { at(null); if (p.data && p.data.rows.length) p.said.textContent = ''; });
       new ResizeObserver(redraw).observe(p.canvas);
     }
     return {

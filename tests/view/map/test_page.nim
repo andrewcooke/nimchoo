@@ -95,6 +95,8 @@ suite "map page: the text":
       h.contains("<div id=\"plots\"></div>")
     check "{{" notin h
     check pageHtml("climbs").contains("const lines = [];")
+  test "it has a box for the keys, closed at first":
+    check pageHtml("t").contains("<div id=\"keys\" hidden></div>")
   test "the libraries a frame's drawing uses are loaded, with their hashes (the heat: Leaflet.heat)":
     let h = pageHtml("t")
     check h.contains(

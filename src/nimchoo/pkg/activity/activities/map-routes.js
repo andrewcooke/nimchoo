@@ -29,8 +29,7 @@
   const layer = L.geoJSON({ type: 'FeatureCollection', features: routes }, {
     style: { color: s.color, weight: s.weight, opacity: s.opacity },
     onEachFeature: (f, l) => {
-      const p = f.properties || {}, mine = ctx.thing('activities', p.id);
-      if (mine) { l.on('mouseover', () => ctx.over(mine)); l.on('mouseout', () => ctx.over(null)); }
+      const p = f.properties || {};
       l.bindTooltip(h.text(p.name || (p.start || '').slice(0, 10)), { sticky: true });
       h.popup(l, (p.name ? '<b>' + h.text(p.name) + '</b><br>' : '') + h.text(p.start || '') + '<br>' + h.text(p.sport || '') + ' ' +
                   (p.distance_m ? (p.distance_m / 1000).toFixed(1) + 'km' : ''));

@@ -18,6 +18,7 @@
 </div>
 <div id="plots"></div>
 </div>
+<div id="keys" hidden></div>
 <script src="{{leaflet-js}}" integrity="{{leaflet-js-hash}}" crossorigin=""></script>
 {{{scripts}}}
 <script>
@@ -177,14 +178,11 @@
     } catch (e) { /* (no storage: it just does not keep them) */ }
   }
   window.addEventListener('pagehide', keep);
-  // a thing of this page, if it is of the subject `of` (a map of climbs draws rides too, which are none of its things)
   const byId = new Map(things.map((t) => [t.id, t]));
-  const thing = (of, id) => (of === subject ? byId.get(id) : undefined);
-  // the thing the mouse is over, in the list, on the map or on a plot, is picked out in them all (null: none is)
-  let list = null;
+  // the thing the mouse is over in the list is picked out on the map and the plots (null: none is); not the one it is over
+  // there, as what is drawn would change with every move
   let under = null;                                               // the plots, if the subject has lines to plot
-  function over(t, row = true) {
-    if (row && list) list.pick(t);
+  function over(t) {
     for (const s of shownNow()) if (s.drawn && s.pick) s.pick(t);
     if (under) under.pick(t);
     picked = t;
@@ -270,7 +268,7 @@
     const s = of(drawn, f);
     if (s.drawn || !s.data) return;
     s.layers = [];
-    const ctx = { map, L, name: f.name, style: f.style, common, shared, helpers, thing, over,
+    const ctx = { map, L, name: f.name, style: f.style, common, shared, helpers,
                   add: (layer, z) => s.layers.push({ layer, z: z ?? 50, k: order++ }) };
     try { Object.assign(s, (f.drawer ? drawers[f.drawer] : generic)(s.data.features || [], ctx) || {}); s.drawn = true; }
     catch (e) { s.failed = f.name + ': ' + e; }
@@ -337,7 +335,7 @@
   });
   // (a moment after the last box, as several are often ticked one after another; the view stays if any of it is in sight)
   let waiting = null;
-  if (things.length) list = boxes.things(subject, things, () => {
+  if (things.length) boxes.things(subject, things, () => {
     round++;
     asked = new Map();
     clearTimeout(waiting);
@@ -348,10 +346,10 @@
         if (done && bounds.isValid() && !map.getBounds().intersects(bounds)) map.fitBounds(bounds);
       });
     }, 200);
-  }, { over: (t) => over(t, false) });
+  }, { over });
 
   if (lines.length && things.length) {
-    under = plots(document.getElementById('plots'), lines, things, (name) => request(name).then((got) => got.response.text()), over,
+    under = plots(document.getElementById('plots'), lines, things, (name) => request(name).then((got) => got.response.text()),
       (km) => { cursorKm = km; showDiscs(); }, before.plots);
     under.load();
     loadPaths();
@@ -359,11 +357,37 @@
       const reachM = Math.max(passM, onPlace * metresPerPixel(map.getZoom(), e.latlng.lat));
       comparedAt(placeNear([...paths.values()], e.latlng.lat, e.latlng.lng, reachM), false);
     });
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'r' || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT' || !passes || !others) return;
-      comparedAt(reversed(place), true);
-    });
   }
+
+  // --- the keys, and what the mouse does: listed in a box by `?`, until any key or a click closes it (as in the window of `nch`).
+  // Those with a `run` are the keys of the page; `plots`: only where there are some
+  const keys = [
+    { part: 'map', key: 'click a route', does: 'compare the ' + subject + ' there', plots: true },
+    { part: 'map', key: 'click elsewhere', does: 'from their starts again', plots: true },
+    { part: 'map', key: 'r', does: 'compare them the other way', plots: true, run() { if (passes && others) comparedAt(reversed(place), true); } },
+    { part: 'map', key: 'wheel, drag', does: 'zoom, move' },
+    { part: 'plots', key: 'mouse over', does: 'where each is, on the map', plots: true },
+    { part: 'plots', key: 'wheel, drag', does: 'zoom, move along', plots: true },
+    { part: 'plots', key: 'double click', does: 'the whole distance', plots: true },
+    { part: 'list', key: 'mouse over', does: 'pick it out' },
+    { part: 'list', key: 'click a name', does: 'only that one' },
+    { part: 'page', key: 'Ctrl-R', does: 'the selection as it is now' },
+    { part: 'page', key: '?', does: 'the keys', run() { help.hidden = false; } }
+  ].filter((k) => under || !k.plots);
+  const help = document.getElementById('keys');
+  for (const part of new Set(keys.map((k) => k.part))) {
+    help.append(Object.assign(document.createElement('h2'), { textContent: part }));
+    for (const k of keys) if (k.part === part) help.append(
+      Object.assign(document.createElement('kbd'), { textContent: k.key }), Object.assign(document.createElement('span'), { textContent: k.does }));
+  }
+  document.addEventListener('pointerdown', () => { help.hidden = true; }, true);
+  document.addEventListener('keydown', (e) => {
+    if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+    if (!help.hidden) { help.hidden = true; if (e.key === '?' || e.key === 'Escape') return; }
+    const k = keys.find((one) => one.run && one.key === e.key);
+    if (!k || e.ctrlKey || e.metaKey || e.altKey || (e.target.tagName === 'SELECT' && e.key !== '?')) return; // (a letter chooses in a list)
+    k.run();
+  });
 
   // (the view first: a drawing may ask the map where it is)
   const view = Array.isArray(before.view) && before.view.length === 3 && before.view.every(Number.isFinite) ? before.view : [0, 0, 2];
