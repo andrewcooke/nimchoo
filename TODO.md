@@ -32,6 +32,14 @@ coloured by the order of the selection (`nch activities --sort KEY
   Routes ask the page for their ride's colour by subject and id, as
   the climbs' map draws rides too, whose ids are not its things'.
 
+* the page follows the selection (the author's wish; this way of doing
+  it is proposed, not agreed).  Reloading gives the new selection and
+  keeps what was set on the page wherever it still means something,
+  else its default, saying so.  What is kept is known by what it is
+  (when a ride started, a position), never by id, as a rebuild changes
+  those.  Then following by itself is only the page noticing a change
+  and doing the same: the last step.
+
 Steps, each of use without the next (the author said go for the
 first; no code written yet):
 
@@ -42,5 +50,6 @@ first; no code written yet):
    passes on a copy of the database.
 4. sectors.
 5. `x`.
+6. the page notices a new selection by itself.
 
 Later: `--sort climb-heart-rate:CLIMB` (as `climb-time:CLIMB`).
