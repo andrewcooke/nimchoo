@@ -429,6 +429,13 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+Along the time (2026-12-29): `x` on the page puts the plots along the time since the start or the place, stops included,
+as that is what the elapsed time is and a disc is then where the ride was, standing still at a stop.  The page works it
+out from the elapsed time at each step of distance, which it has already: the server gives nothing new, and what is in
+sight stays so for the first ride.  So a value has one figure for all of a stop: its fall while standing is not drawn
+(that would need the values by time, a second form of every line).  The elapsed time, which along itself says nothing,
+is then the distance.
+
 Gradient on the plots (2026-12-29): over 100m of the ride's altitude, the author's choice after seeing it beside the
 slope over 10m, the least there is.  At 139 places on the climb to Farellones 11 rides differ by 2.6% (sd) over 10m,
 1.9% over 100m and 1.4% over 300m, where the road itself varies by 4%; over 10m the errors reach -206% and 130%, which

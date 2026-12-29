@@ -17,7 +17,7 @@ coloured by the order of the selection (`nch activities --sort KEY
   within about 50m, in the most popular direction (the first ride's if
   equal), marked by a triangle.
 * `r` reverses the direction, if any ride went the other way; `x`
-  changes between distance and time.
+  changes between distance and time, stops included.
 * sectors (agreed): a click says
   where, on any road, the middle of a climb too; if it is on a
   selected climb or segment the extent is marked on the plots.
@@ -39,11 +39,10 @@ coloured by the order of the selection (`nch activities --sort KEY
   and doing the same: the last step.
 
 Steps, each of use without the next (1, the map and the list, 2,
-the plots aligned at the start, and 3, a click on a road, the triangle,
-`r` and the discs, are done):
+the plots aligned at the start, 3, a click on a road, the triangle,
+`r` and the discs, and 5, `x`, are done):
 
 4. sectors.
-5. `x`.
 6. the page notices a new selection by itself: it asks the server about
    once a second, only while its tab is visible, and only the selection
    counts (an import must not keep redrawing it).

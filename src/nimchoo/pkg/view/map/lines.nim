@@ -59,6 +59,8 @@ const mapLinePoint* = extensionPoint(MapLine, "map/lines")
 const
   pathName* = "path"
     ## the name of the positions, for every subject (the page asks for it)
+  timeName* = "elapsed"
+    ## the name of the time since a thing started, a value every subject with lines has (the plots may be along it)
   finestKm* = 0.01 ## the finest step, about what is ridden between two readings
   mostValues* = 400_000
     ## of all the lines together, about 2MB: with more the step is wider

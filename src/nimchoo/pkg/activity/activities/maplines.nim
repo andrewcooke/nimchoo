@@ -117,7 +117,7 @@ proc contributions*(): seq[Contribution] =
       subject: "activities",
       tables: readTables,
       kind: lnValue,
-      name: "elapsed",
+      name: timeName,
       summary: ~"the time since each activity started, stops included (from the place, where they are compared at one)",
       unit: "s",
       shown: true,

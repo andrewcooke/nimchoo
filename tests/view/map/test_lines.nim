@@ -69,6 +69,9 @@ suite "map lines: those of the program":
       check mine.countIt(it.kind == lnDistance) == 1
       check mine.filterIt(it.kind == lnPath).mapIt(it.name) == @[pathName]
       check mine.countIt(it.kind == lnValue and it.shown) == 2
+      check mine.countIt(
+        it.kind == lnValue and it.name == timeName and it.unit == "s" and it.fromPlace
+      ) == 1
       let names =
         mine.mapIt(it.name) &
         extensions.get(mapFramePoint).filterIt(it.subject == subject).mapIt(it.name)
