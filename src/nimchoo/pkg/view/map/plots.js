@@ -1,16 +1,20 @@
   // the plots under the map (map/lines.nim): each of one value, chosen on it, along the distance of the things ticked, a line
-  // a thing in its colour, from the start of each.  They share the x axis: the wheel zooms it round the pointer, dragging
-  // moves it, a double click shows it all; y fits what is in sight.  `request(name)` gives the lines of a value (a CSV: the
+  // a thing in its colour, from the start of each, or (`align`) one for each time it passes a place, all from there.  They
+  // share the x axis: the wheel zooms it round the pointer, dragging moves it, a double click shows it all; y fits what is in
+  // sight.  `request(name)` gives the lines of a value (a CSV: the
   // distances in km, then a row a thing) for the things now ticked; `over(thing)` is called with the one the mouse is
-  // nearest (null: none); `before` is what `state()` gave when the page was left
-  function plots(parent, lines, things, request, over, before) {
+  // nearest (null: none), and `at(km)` with the distance the mouse is at, from the start or the place (null: it has left);
+  // `before` is what `state()` gave when the page was left
+  function plots(parent, lines, things, request, over, at, before) {
     const make = (tag, into, props) => into.appendChild(Object.assign(document.createElement(tag), props));
     const byId = new Map(things.map((t) => [t.id, t]));
     const left = 52, right = 10, top = 6, bottom = 18;             // the margins of the drawing, in pixels
     const near = 12;                                              // how close to a line the mouse is on it, in pixels
     const named = (name) => lines.find((l) => l.name === name);
     let got = new Map();                                          // the name of a value -> its lines, asked for once
-    let full = 1;                                                 // the longest distance there is
+    const placedKm = 10;                                          // how much is in sight round a place, at first
+    let full = [0, 1];                                            // the distances there are, from the start or the place
+    let passes = null;                                            // where each thing passes the place (a Map to distances); null: no place
     let zoom = before && Array.isArray(before.zoom) && before.zoom.length === 2 && before.zoom.every(Number.isFinite) &&
       before.zoom[1] > before.zoom[0] ? before.zoom : null;       // the distances in sight (null: all)
     let picked = null;
@@ -40,7 +44,20 @@
         thing: byId.get(Number(r[0])), values: Float64Array.from(r.slice(1), (v) => (v === '' ? NaN : Number(v)))
       })).filter((r) => r.thing) };
     }
-    const span = () => zoom || [0, full];
+    const span = () => zoom || full;
+    const starts = (thing) => (passes ? passes.get(thing) || [] : [0]);
+    // a value of the lines `data` at distance `km` of a thing, and what it is drawn as from the place at distance `from`
+    const valueAt = (data, r, km) => { const v = r.values[Math.round(km / data.step)]; return v === undefined ? NaN : v; };
+    const baseOf = (p, r, from) => (passes && p.drawnLine.fromPlace ? valueAt(p.data, r, from) : 0);
+    function measure() {
+      let low = 0, high = 0.1;
+      for (const p of all) for (const r of p.data ? p.data.rows : []) for (const from of starts(r.thing)) {
+        low = Math.min(low, -from);
+        high = Math.max(high, (r.values.length - 1) * p.data.step - from);
+      }
+      full = [low, high];
+      if (zoom && (zoom[0] >= high || zoom[1] <= low)) zoom = null;
+    }
 
     const all = [0, 1].map((k) => {
       const box = make('div', parent, { className: 'plot' });
@@ -66,8 +83,7 @@
         p.data = data;
         p.drawnLine = p.line;
         p.said.textContent = data.rows.length ? '' : 'none has it';
-        full = Math.max(0.1, ...all.flatMap((q) => (q.data ? q.data.rows.map((r) => (r.values.length - 1) * q.data.step) : [])));
-        if (zoom && zoom[0] >= full) zoom = null;
+        measure();
         redraw();
       }, (e) => { if (p.line.name === name && got === from) p.said.textContent = 'could not load it: ' + e; });
     }
@@ -84,19 +100,20 @@
       const [a, b] = span(), step = p.data.step, unit = p.drawnLine.unit;
       // (as many values to a point as there are to a pixel, their mean; the groups stay the same as the view moves)
       const group = Math.max(1, Math.floor((b - a) / step / (w - left - right)));
-      const first = Math.max(0, Math.floor(a / step / group) - 1);
       let low = Infinity, high = -Infinity;
-      const paths = p.data.rows.map((r) => {
-        const path = [], last = Math.min(Math.ceil((r.values.length - 1) / group), Math.ceil(b / step / group) + 1);
+      const paths = p.data.rows.flatMap((r) => starts(r.thing).map((from) => {
+        const path = [], base = baseOf(p, r, from);
+        const first = Math.max(0, Math.floor((a + from) / step / group) - 1);
+        const last = Math.min(Math.ceil((r.values.length - 1) / group), Math.ceil((b + from) / step / group) + 1);
         for (let g = first; g <= last; g++) {
           let sum = 0, n = 0;
           for (let i = g * group; i < (g + 1) * group && i < r.values.length; i++) if (!Number.isNaN(r.values[i])) { sum += r.values[i]; n++; }
-          const x = (g * group + (group - 1) / 2) * step, v = n ? sum / n : NaN;
+          const x = (g * group + (group - 1) / 2) * step - from, v = n ? sum / n - base : NaN;
           path.push([x, v]);
-          if (n && x >= a && x <= b) { low = Math.min(low, v); high = Math.max(high, v); }
+          if (!Number.isNaN(v) && x >= a && x <= b) { low = Math.min(low, v); high = Math.max(high, v); }
         }
         return { thing: r.thing, path };
-      });
+      }));
       if (low > high) return;
       const pad = (high - low) * 0.05 || 1;
       low -= pad; high += pad;
@@ -113,6 +130,7 @@
       c.textAlign = 'center'; c.textBaseline = 'top';
       const along = ticks(a, b, (w - left - right) / 80, 'km');
       along.forEach((t, i) => { rule(x(t.at), top, x(t.at), h - bottom); c.fillText(t.text + (i === along.length - 1 ? 'km' : ''), Math.min(x(t.at), w - 14), h - bottom + 4); });
+      if (passes && a <= 0 && b >= 0) { c.strokeStyle = '#888'; rule(x(0), top, x(0), h - bottom); }
       c.save();
       c.beginPath(); c.rect(left, top, w - left - right, h - top - bottom); c.clip();
       c.lineJoin = 'round';
@@ -131,7 +149,7 @@
       c.lineWidth = 1.3;
       c.globalAlpha = mine ? 0.15 : Math.max(0.25, Math.min(0.9, 20 / paths.length));
       for (const q of paths) if (!(mine && q.thing === picked)) stroke(q);
-      if (mine) { c.globalAlpha = 1; c.lineWidth = 2.5; stroke(paths.find((q) => q.thing === picked)); }
+      if (mine) { c.globalAlpha = 1; c.lineWidth = 2.5; paths.filter((q) => q.thing === picked).forEach(stroke); }
       c.restore();
     }
     // (once a frame, however often it is asked for)
@@ -139,23 +157,24 @@
       if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; all.forEach(draw); });
     }
 
-    const at = (p, e) => {                                        // the distance under the mouse
+    const mouse = (p, e) => {                                        // the distance under the mouse
       const box = p.canvas.getBoundingClientRect(), [a, b] = span();
       return { x: a + (e.clientX - box.left - left) / (box.width - left - right) * (b - a), y: e.clientY - box.top, width: box.width - left - right };
     };
     function look(a, b) {                                         // the distances a to b, within what there is
-      const wide = Math.min(b - a, full);
-      const from = Math.max(0, Math.min(a, full - wide));
-      zoom = wide >= full ? null : [from, from + wide];
+      const wide = Math.min(b - a, full[1] - full[0]);
+      const from = Math.max(full[0], Math.min(a, full[1] - wide));
+      zoom = wide >= full[1] - full[0] ? null : [from, from + wide];
       redraw();
     }
     let drag = null;
     for (const p of all) {
       p.canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
-        const m = at(p, e).x, [a, b] = span();
+        const m = mouse(p, e).x, [a, b] = span();
         const k = Math.max(0.1 / (b - a), Math.pow(1.002, e.deltaY * (e.deltaMode === 1 ? 30 : 1)));
         look(m - (m - a) * k, m + (b - m) * k);
+        at(mouse(p, e).x);
       }, { passive: false });
       p.canvas.addEventListener('dblclick', () => { zoom = null; redraw(); });
       p.canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, span: span() }; p.canvas.setPointerCapture(e.pointerId); });
@@ -163,30 +182,40 @@
       p.canvas.addEventListener('pointerup', drop);
       p.canvas.addEventListener('pointercancel', drop);
       p.canvas.addEventListener('pointermove', (e) => {
-        const m = at(p, e);
+        const m = mouse(p, e);
         if (drag) {
           const by = (drag.x - e.clientX) / m.width * (drag.span[1] - drag.span[0]);
-          return look(drag.span[0] + by, drag.span[1] + by);
+          look(drag.span[0] + by, drag.span[1] + by);
+          return at(mouse(p, e).x);
         }
+        at(m.x);
         if (!p.y) return;
         let best = null, far = near;
-        const i = Math.round(m.x / p.data.step);
-        for (const r of p.data.rows) {
-          const v = r.values[i];
-          if (v === undefined || Number.isNaN(v)) continue;
+        for (const r of p.data.rows) for (const from of starts(r.thing)) {
+          const v = valueAt(p.data, r, m.x + from) - baseOf(p, r, from);
+          if (Number.isNaN(v)) continue;
           const d = Math.abs(p.y(v) - m.y);
           if (d < far) { far = d; best = { r, v }; }
         }
         if ((best ? best.r.thing : null) !== picked) over(best ? best.r.thing : null);
         const unit = p.drawnLine.unit;
-        p.said.textContent = best ? (i * p.data.step).toFixed(1) + 'km  ' + (unit === 's' ? seconds(best.v) : best.v + unit) + '  ' + best.r.thing.label : '';
+        p.said.textContent = best ? m.x.toFixed(1) + 'km  ' + (unit === 's' ? seconds(best.v) : best.v + unit) + '  ' + best.r.thing.label : '';
       });
-      p.canvas.addEventListener('pointerleave', () => { if (p.data && p.data.rows.length) p.said.textContent = ''; if (picked) over(null); });
+      p.canvas.addEventListener('pointerleave', () => { at(null); if (p.data && p.data.rows.length) p.said.textContent = ''; if (picked) over(null); });
       new ResizeObserver(redraw).observe(p.canvas);
     }
     return {
       // the things ticked are others: what is drawn stays until their lines are there
       load() { got = new Map(); return Promise.all(all.map(load)); },
+      // draw from where each thing passes a place (a Map from things to distances; null: from the starts).  The place is in the
+      // middle, with as much round it as was in sight if that was not everything; `keep`: the view stays as it is
+      align(to, keep) {
+        const wide = zoom ? zoom[1] - zoom[0] : placedKm;
+        passes = to;
+        if (!keep || (!to && zoom && zoom[0] < 0)) zoom = null;
+        measure();
+        if (to && !keep) look(-wide / 2, wide / 2); else redraw();
+      },
       pick(t) { if (t !== picked) { picked = t; redraw(); } },
       state: () => ({ values: all.map((p) => p.line.name), zoom })
     };

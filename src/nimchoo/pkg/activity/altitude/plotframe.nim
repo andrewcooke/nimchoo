@@ -74,6 +74,7 @@ proc contributions*(): seq[Contribution] =
       mapLinePoint,
       MapLine(
         subject: "activities",
+        kind: lnValue,
         name: "altitude",
         summary:
           ~"the altitude of each activity: the device's and the terrain's blended",

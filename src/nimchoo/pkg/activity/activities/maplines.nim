@@ -4,6 +4,8 @@
 
 import ../../../core/[errors, extension, ids, markup]
 import ../../library/readings/readings
+import ../../library/ride/coord
+import ../../spine/series/stored
 import ../../spine/user/session
 import ../../view/map/lines
 import ./activityframes
@@ -54,19 +56,46 @@ proc makerOf(ch: Recorded): MakeLine =
   of rdDistance:
     lineMaker(rdDistance)
 
+proc path(
+    st: Session, thing: int64
+): seq[seq[Coord]] {.nimcall, raises: [StoreError].} =
+  readTrack(st.db, ActivityId(thing))
+
 proc contributions*(): seq[Contribution] =
-  ## Each reading, and the time.
+  ## The distance and the positions, each reading, and the time.
+  result.add contribute(
+    mapLinePoint,
+    MapLine(
+      subject: "activities",
+      tables: readTables,
+      name: "distance",
+      kind: lnDistance,
+      along: makerOf(rdDistance),
+    ),
+  )
+  result.add contribute(
+    mapLinePoint,
+    MapLine(
+      subject: "activities",
+      tables: readTables,
+      name: pathName,
+      kind: lnPath,
+      path: path,
+    ),
+  )
   for ch in Recorded:
+    if ch == rdDistance:
+      continue
     result.add contribute(
       mapLinePoint,
       MapLine(
         subject: "activities",
+        tables: readTables & (if ch == rdCadence: @["tagged"] else: @[]),
+        kind: lnValue,
         name: frameName(ch),
         summary: ~"the {ch.title} of each activity",
         unit: shownAs(ch).unit,
         shown: ch == rdHeartRate,
-        along: ch == rdDistance,
-        tables: readTables & (if ch == rdCadence: @["tagged"] else: @[]),
         make: makerOf(ch),
       ),
     )
@@ -74,10 +103,11 @@ proc contributions*(): seq[Contribution] =
     mapLinePoint,
     MapLine(
       subject: "activities",
+      tables: readTables & @["tagged"],
+      kind: lnValue,
       name: "steps",
       summary: ~"the steps a minute of each run or walk",
       unit: stepsUnit,
-      tables: readTables & @["tagged"],
       make: steps,
     ),
   )
@@ -85,11 +115,13 @@ proc contributions*(): seq[Contribution] =
     mapLinePoint,
     MapLine(
       subject: "activities",
+      tables: readTables,
+      kind: lnValue,
       name: "elapsed",
-      summary: ~"the time since each activity started, stops included",
+      summary: ~"the time since each activity started, stops included (from the place, where they are compared at one)",
       unit: "s",
       shown: true,
-      tables: readTables,
+      fromPlace: true,
       make: elapsed,
     ),
   )

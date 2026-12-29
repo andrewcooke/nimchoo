@@ -40,3 +40,16 @@ suite "geo: the route grid":
         check got.isSome and abs(got.get - exact) < 1e-9
       else:
         check got.isNone
+
+suite "geo: a line with fewer points":
+  test "the ends and the corners are kept, and what is within the tolerance of the line is not":
+    func line(points: varargs[(float, float)]): seq[XY] =
+      for (x, y) in points:
+        result.add XY(x: x, y: y)
+
+    check simplified(line((0.0, 0.0), (5.0, 2.0), (10.0, 0.0)), 3.0) == @[0, 2]
+    check simplified(line((0.0, 0.0), (5.0, 4.0), (10.0, 0.0)), 3.0) == @[0, 1, 2]
+    check simplified(line((0.0, 0.0), (50.0, 0.0), (0.0, 0.0)), 3.0) ==
+      @[0, 1, 2] # (out and back: the ends are one place)
+    check simplified(line((1.0, 1.0)), 3.0) == @[0]
+    check simplified(line(), 3.0).len == 0

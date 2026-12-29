@@ -132,6 +132,30 @@ func distanceWithin*(g: RouteGrid, p: XY, radiusM: float): Option[float] =
   else:
     none(float)
 
+func simplified*(line: openArray[XY], tolerance: float): seq[int] =
+  ## The points of a line to keep, in order (the first and the last among them), so that no other is further than
+  ## `tolerance` from the line through them (Douglas-Peucker).
+  if line.len == 0:
+    return
+  var keep = newSeq[bool](line.len)
+  keep[0] = true
+  keep[^1] = true
+  var spans = @[(0, line.high)]
+  while spans.len > 0:
+    let (a, b) = spans.pop
+    var (far, furthest) = (-1, tolerance)
+    for i in a + 1 ..< b:
+      let d = pointSegmentDistance(line[i], line[a], line[b])
+      if d > furthest:
+        (far, furthest) = (i, d)
+    if far >= 0:
+      keep[far] = true
+      spans.add (a, far)
+      spans.add (far, b)
+  for i, kept in keep:
+    if kept:
+      result.add i
+
 func length*(line: openArray[XY]): float =
   ## The length of a line in metres.
   for i in 0 ..< line.high:

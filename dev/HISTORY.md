@@ -429,6 +429,16 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+Compared at a place (2026-12-29), the third step: a click on a route is a place and a direction (the way most of the passes
+there go, the first's if as many go another), and the plots are drawn from where each ride passes it, within 50m and 60
+degrees; `r` is the other way.  A ride that passes twice has two lines.  The elapsed time is then from the place, as what
+differs between two rides is what they do from there.  With the mouse on a plot a disc on the map is where each ride is at
+that distance (the author's idea).  Both need where a ride is by distance, so the page is given the paths, simplified to 3m,
+each corner with its distance, and finds the passes itself: a click asks the server nothing.  (The alternative was a request
+for each click, by the cells of the routes, which would not have given the discs.)  Measured, 11 rides: 66 ms and 0.4MB;
+all 1,126: 2.3 s and 16MB, then 40 ms to find a place among them.  The popups of what is drawn went from this page, as a click
+is now a place.
+
 Plots under the map (2026-12-29), the second step: two, each of a value chosen on it, along the distance ridden, a line a
 ride in its colour in the list, from the start of each.  The values are an extension point of the map (`map/lines`), not
 the frames of `nch plot activity`, which are over time and of one ride: what a package gives is the values of a ride at

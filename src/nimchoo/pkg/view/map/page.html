@@ -23,6 +23,7 @@
 <script>
 {{{fetch-frame}}}
 {{{controls}}}
+{{{places}}}
 {{{plots}}}
   const caption = document.getElementById('caption');
   const cursor = document.getElementById('cursor');
@@ -124,13 +125,16 @@
   }
 
   const counted = (n, things) => n + ' ' + (n === 1 ? things.replace(/s$/, '') : things);   // "1 route", "2 routes"
-  const helpers = { counted, metresPerDegree, text, metresPerPixel, rgb, mix, offsetPath, smoothPath, simplifyPath, densifyPath };
+  // a popup on what is drawn, where a click on the map says nothing else (with plots it chooses the place they are compared at)
+  const popup = (layer, html) => { if (!lines.length) layer.bindPopup(html); };
+  const helpers = { counted, popup, metresPerDegree, text, metresPerPixel, rgb, mix, offsetPath, smoothPath, simplifyPath, densifyPath };
 
   // --- the frames: what is common to them (map-style.json), and each with its file, its own style and the name of its drawing
   const common = {{{style}}};
   const frames = {{{frames}}};
   const subject = {{{subject}}};
   const things = {{{picks}}};                                     // what is selected ({ id, start, label }), a box each
+  const lines = {{{lines}}};                                      // the values that can be plotted (map/lines.nim)
   const drawers = {};
 {{{drawers}}}
   // the drawing of a frame that ships none: lines, polygons and points from its style alone, every property in a popup
@@ -142,7 +146,7 @@
       pointToLayer: (f, at) => L.circleMarker(at, Object.assign({ radius: s.radius ?? 5 }, look)),
       onEachFeature: (f, l) => {
         const p = f.properties || {};
-        l.bindPopup(Object.keys(p).map((k) => text(k) + ': ' + text(String(p[k]))).join('<br>'));
+        popup(l, Object.keys(p).map((k) => text(k) + ': ' + text(String(p[k]))).join('<br>'));
       }
     });
     ctx.add(layer, 50);
@@ -156,7 +160,8 @@
   // (so what is underneath does not depend on the order the frames were shown in).
   const shared = {};
   // what is kept when the page is loaded again (in this tab: `sessionStorage`), as the selection may be another then: which
-  // things are not ticked, new ones being ticked (and all, if none would be), where the map is, and what is plotted
+  // things are not ticked, new ones being ticked (and all, if none would be), where the map is, what is plotted, and
+  // the place compared at
   const kept = 'nch-map' + location.pathname;
   let before = {};
   try { before = JSON.parse(sessionStorage.getItem(kept) || '{}') || {}; } catch (e) { /* (no storage: the defaults) */ }
@@ -168,7 +173,7 @@
     const c = map.getCenter();
     try {
       sessionStorage.setItem(kept, JSON.stringify(
-        { off: things.filter((t) => !t.shown).map((t) => t.id), view: [c.lat, c.lng, map.getZoom()], plots: under && under.state() }));
+        { off: things.filter((t) => !t.shown).map((t) => t.id), view: [c.lat, c.lng, map.getZoom()], plots: under && under.state(), place }));
     } catch (e) { /* (no storage: it just does not keep them) */ }
   }
   window.addEventListener('pagehide', keep);
@@ -182,6 +187,65 @@
     if (row && list) list.pick(t);
     for (const s of shownNow()) if (s.drawn && s.pick) s.pick(t);
     if (under) under.pick(t);
+    picked = t;
+    showDiscs();
+  }
+
+  // --- the place the things are compared at: a click on a route is where, and the way most go there; the plots are drawn from
+  // it, and a triangle marks it.  `r` is the other way, if any go it; a click away from every route is no place again.  The
+  // place is kept while nothing ticked passes it (the plots are then from the starts).  With the mouse on a plot, a disc is
+  // where each thing is at that distance
+  const onPlace = 12;                                             // how near a route a click is on it, in pixels
+  let place = before.place && ['lat', 'lon', 'east', 'north'].every((k) => Number.isFinite(before.place[k])) ? before.place : null;
+  let paths = new Map();                                          // of the things ticked, in their order
+  let passes = null;                                              // where each passes the place, if any does
+  let others = false;                                             // whether any goes the other way
+  let picked = null;
+  let cursorKm = null;                                            // the distance the mouse is at, on a plot
+  let placeNote = '';
+  map.createPane('discs').style.pointerEvents = 'none';
+  map.getPane('discs').style.zIndex = 620;                       // (over what is drawn, and the triangle)
+  const discsOn = L.canvas({ pane: 'discs' });
+  const discs = L.layerGroup().addTo(map);
+  const mark = L.layerGroup().addTo(map);
+  const back = (p) => ({ ...p, east: -p.east, north: -p.north });
+  function comparedAt(p, keepView) {
+    place = p;
+    const found = new Map();
+    if (p) for (const [t, path] of paths) { const kms = passing(path, p); if (kms.length) found.set(t, kms); }
+    others = !!p && [...paths.values()].some((path) => passing(path, back(p)).length);
+    passes = found.size ? found : null;
+    under.align(passes, keepView);
+    mark.clearLayers();
+    if (passes) mark.addLayer(L.marker([p.lat, p.lon], { interactive: false, keyboard: false, icon: L.divIcon({
+      className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path d="M0,-12 L8,9 L0,5 L-8,9 Z" transform="rotate(' +
+        (Math.atan2(p.east, p.north) * 180 / Math.PI).toFixed(1) + ')"/></svg>' }) }));
+    placeNote = !passes ? '' : 'compared at \u25b2: ' + found.size + ' of ' + counted(paths.size, subject) + (others ? ' (r: the other way)' : '');
+    say();
+    showDiscs();
+  }
+  function showDiscs() {
+    discs.clearLayers();
+    if (cursorKm === null) return;
+    const all = [];
+    for (const [t, path] of paths) for (const from of passes ? passes.get(t) || [] : [0]) {
+      const p = pointAt(path, cursorKm + from);
+      if (p) all.push([t, p]);
+    }
+    all.sort((a, b) => (a[0] === picked) - (b[0] === picked));    // (the one picked out on top)
+    for (const [t, p] of all) discs.addLayer(L.circleMarker([p.lat, p.lon], {
+      pane: 'discs', renderer: discsOn, interactive: false, radius: t === picked ? 9 : 6, color: '#ffffff', weight: 2, fillColor: t.colour || '#475569', fillOpacity: 1 }));
+  }
+  function loadPaths() {
+    const mine = {};
+    loadPaths.last = mine;
+    const none = !things.some((t) => t.shown);
+    return (none ? Promise.resolve('') : request('path').then((got) => got.response.text())).then((csv) => {
+      if (loadPaths.last !== mine) return;
+      const got = pathsOf(csv, byId);
+      paths = new Map(things.filter((t) => got.has(t)).map((t) => [t, got.get(t)]));
+      comparedAt(place, true);
+    }, (e) => { if (loadPaths.last === mine) { placeNote = 'could not load the paths: ' + e; say(); } });
   }
   let drawn = new Map();                                          // the name of a frame -> what became of it: those on the map
   let asked = drawn;                                              // those of the things now ticked (another, until they are drawn)
@@ -219,12 +283,18 @@
     const now = shownNow();
     now.filter((s) => s.drawn).flatMap((s) => s.layers).sort((a, b) => a.z - b.z || a.k - b.k).forEach((l) => l.layer.addTo(map));
     updateShown();
+    say();
+  }
+  // what is on the map, in words
+  function say() {
+    const now = shownNow();
     const failed = now.filter((s) => s.failed).map((s) => s.failed);
     const nothing = things.length && !things.some((t) => t.shown) ? ['tick one of the ' + subject + ' to draw it'] : [];
     caption.textContent = nothing.concat(now.filter((s) => s.caption).map((s) => s.caption)).join(', ') +
       (failed.length ? ' (could not load: ' + failed.join('; ') + ')' : '');
     // what the shown frames said of their data, each on a line of its own under the caption
     const warned = [...new Set(now.flatMap((s) => s.warnings || []))];
+    if (placeNote) caption.append(Object.assign(document.createElement('div'), { textContent: placeNote }));
     caption.append(...warned.map((w) => Object.assign(document.createElement('div'), { className: 'warning', textContent: w })));
   }
   // where the frames shown are: the bounds of those of the lowest rank that have any
@@ -272,7 +342,7 @@
     asked = new Map();
     clearTimeout(waiting);
     waiting = setTimeout(() => {
-      if (under) under.load();
+      if (under) { under.load(); loadPaths(); }
       show().then((done) => {
         const bounds = extent();
         if (done && bounds.isValid() && !map.getBounds().intersects(bounds)) map.fitBounds(bounds);
@@ -280,10 +350,19 @@
     }, 200);
   }, { over: (t) => over(t, false) });
 
-  const lines = {{{lines}}};
   if (lines.length && things.length) {
-    under = plots(document.getElementById('plots'), lines, things, (name) => request(name).then((got) => got.response.text()), over, before.plots);
+    under = plots(document.getElementById('plots'), lines, things, (name) => request(name).then((got) => got.response.text()), over,
+      (km) => { cursorKm = km; showDiscs(); }, before.plots);
     under.load();
+    loadPaths();
+    map.on('click', (e) => {
+      const reachM = Math.max(passM, onPlace * metresPerPixel(map.getZoom(), e.latlng.lat));
+      comparedAt(placeNear([...paths.values()], e.latlng.lat, e.latlng.lng, reachM), false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'r' || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT' || !passes || !others) return;
+      comparedAt(back(place), true);
+    });
   }
 
   // (the view first: a drawing may ask the map where it is)

@@ -22,6 +22,7 @@ import ./[frames, lines]
 const pageTemplate* = staticRead("page.html")
 const templateBundle* = Bundle(name: "templates/map.html", data: pageTemplate)
 const cssBundle* = Bundle(name: "templates/map.css", data: staticRead("page.css"))
+const placesJs = staticRead("places.js") ## the places along the paths (`{{{places}}}`)
 const plotsJs = staticRead("plots.js") ## the plots under the map (`{{{plots}}}`)
 const styleBundle* =
   Bundle(name: "templates/map-style.json", data: staticRead("page-style.json"))
@@ -118,7 +119,11 @@ proc renderPage*(
   var values = newJArray()
   for l in lines:
     values.add %*{
-      "name": l.name, "summary": l.summary.text, "unit": l.unit, "shown": l.shown
+      "name": l.name,
+      "summary": l.summary.text,
+      "unit": l.unit,
+      "shown": l.shown,
+      "fromPlace": l.fromPlace,
     }
   var code = ""
   for (name, js) in drawers:
@@ -140,6 +145,7 @@ proc renderPage*(
           ("subject", text(scriptJson($(%name)))),
           ("picks", text(scriptJson(picksJson(picks)))),
           ("lines", text(scriptJson($values))),
+          ("places", text(placesJs)),
           ("plots", text(plotsJs)),
           ("colours", text($(%colours))),
         ]

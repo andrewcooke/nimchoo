@@ -13,8 +13,12 @@
 ## at first: with some ticked every frame is made again of those (`&things=12.15`).  The page is served on localhost
 ## (`web`; `--file` makes the files only, and prints their paths).
 ##
-## Under the map are two **plots**, each of a value chosen on the page along the distance of the things ticked, a line a
-## thing in its colour in the list (`map/lines`, `lines.nim`; drawn by `plots.js`), if the subject has such values.
+## Under the map are two **plots**, each of a value chosen on the page along the distance of the things ticked, a line
+## a thing in its colour in the list, if the subject has such values (`map/lines`, `lines.nim`; drawn by `plots.js`).
+## With the mouse on a plot a disc on the map is where each thing is at that distance.  A click on a route compares
+## them at a **place** (`places.js`): the lines are then drawn from where each passes it, one for each time, the way
+## most go (a triangle), or the other (`r`); a click away from the routes is no place again.  So on such a page nothing
+## drawn on the map has a popup (`helpers.popup`).
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
 ## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script,
@@ -35,8 +39,8 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 
 const package* = Package(
   depends: @[
-    "args", "atomic", "cache", "db", "hashing", "subject", "templating", "ui", "upkeep",
-    "user", "web",
+    "args", "atomic", "cache", "db", "geo", "hashing", "ride", "subject", "templating",
+    "ui", "upkeep", "user", "web",
   ],
   commands: @[
     CommandDecl(

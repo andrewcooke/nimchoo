@@ -15,10 +15,12 @@
       const p = f.properties || {}, c = f.geometry.coordinates;
       const facts = h.text(p.name || '') + ' (' + h.text(p.sector || '') + ')<br>' + h.text(p.start || '') + ' to ' + h.text(p.finish || '') + '<br>' +
                     h.text(p.elapsed || '') + '; started ' + h.text(p.started || '') + ' into the ride (activity ' + p.activity + ')';
-      l.bindPopup(facts);
+      h.popup(l, facts);
       if (c.length > 0) {
-        const dot = (xy, colour, what) => dots.push(L.circleMarker([xy[1], xy[0]], { radius: s.radius, color: colour, fillColor: colour, fillOpacity: 1, weight: 1 })
-                                                     .bindPopup(what + ' of the effort<br>' + facts));
+        const dot = (xy, colour, what) => {
+          dots.push(L.circleMarker([xy[1], xy[0]], { radius: s.radius, color: colour, fillColor: colour, fillOpacity: 1, weight: 1 }));
+          h.popup(dots[dots.length - 1], what + ' of the effort<br>' + facts);
+        };
         dot(c[0], s.start, 'start');
         dot(c[c.length - 1], s.finish, 'finish');
       }

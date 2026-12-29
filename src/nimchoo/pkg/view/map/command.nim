@@ -122,37 +122,80 @@ proc makeFrames(
       ),
   )
 
-proc linesOf(g: Globals, subject: string): seq[MapLine] =
-  ## The values that can be plotted of the things of the subject.
-  g.extensions.get(mapLinePoint).filterIt(it.subject == subject and not it.along)
+proc linesOf(g: Globals, subject: string, kind: LineKind): seq[MapLine] =
+  ## What the plots know of the things of the subject: the values, or (one of each, if there are values) the distance
+  ## and the path.
+  g.extensions.get(mapLinePoint).filterIt(it.subject == subject and it.kind == kind)
 
-proc makeLine(
-    g: Globals, c: Chosen, line: MapLine, ticked: Option[seq[int64]], dir: string
+proc makeLines(
+    g: Globals,
+    c: Chosen,
+    name: string,
+    tables: seq[string],
+    ticked: Option[seq[int64]],
+    dir: string,
+    text:
+      proc(st: Session, things: seq[int64]): string {.closure, raises: [StoreError].},
 ): Made =
-  ## Make the file of one value of the things along their distance, for a plot of the page (`lines.linesCsv`); a thing
-  ## with no distance, or not the value, has no row.
-  let along =
-    g.extensions.get(mapLinePoint).filterIt(it.subject == c.subject.name and it.along)
-  doAssert along.len == 1, "the lines of a subject have one distance: " & c.subject.name
+  ## Make a file for the plots of the page, of the things ticked.
   makeFrameFiles(
     g,
     commandName,
     dir,
-    @[line],
-    proc(st: Session, l: MapLine): seq[Line] {.raises: [StoreError].} =
-      upkept(g, st, commandName, l.tables & along[0].tables),
-    proc(st: Session, l: MapLine): Written {.raises: [StoreError].} =
-      var made: seq[(int64, seq[float])]
-      for id in thingsOf(st, c.subject, ticked):
-        let values = sampled(along[0].make(st, id), l.make(st, id))
-        if values.anyIt(not it.isNaN):
-          made.add (id, values)
+    @[name],
+    proc(st: Session, name: string): seq[Line] {.raises: [StoreError].} =
+      upkept(g, st, commandName, tables),
+    proc(st: Session, name: string): Written {.raises: [StoreError].} =
       Written(
-        stem: fileStem(c.subject.name, some(l.name), ticked),
+        stem: fileStem(c.subject.name, some(name), ticked),
         kind: ufCsv,
-        text: linesCsv(made),
+        text: text(st, thingsOf(st, c.subject, ticked)),
       ),
   )
+
+proc makeAsked(
+    g: Globals, c: Chosen, name: string, ticked: Option[seq[int64]], dir: string
+): Option[Made] =
+  ## Make what the plots of the page ask for by `name`, if it is theirs: a value along the distance (`linesCsv`), or
+  ## the paths (a row a thing: its number, then its `corners`).  A thing that has none has no row.
+  let distances = linesOf(g, c.subject.name, lnDistance)
+  if distances.len == 0:
+    return
+  let distance = distances[0]
+  let values = linesOf(g, c.subject.name, lnValue).filterIt(it.name == name)
+  if values.len > 0:
+    let l = values[0]
+    return some makeLines(
+      g,
+      c,
+      name,
+      l.tables & distance.tables,
+      ticked,
+      dir,
+      proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
+        var made: seq[(int64, seq[float])]
+        for id in things:
+          let sample = sampled(distance.along(st, id), l.make(st, id))
+          if sample.anyIt(not it.isNaN):
+            made.add (id, sample)
+        linesCsv(made),
+    )
+  if name == pathName:
+    let path = linesOf(g, c.subject.name, lnPath)[0]
+    return some makeLines(
+      g,
+      c,
+      name,
+      path.tables & distance.tables,
+      ticked,
+      dir,
+      proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
+        for id in things:
+          let row = corners(distance.along(st, id), path.path(st, id))
+          if row.len > 0:
+            result.add($id & "," & row & "\n")
+      ,
+    )
 
 proc makePage(g: Globals, c: Chosen, dir: string): Made =
   ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it
@@ -163,7 +206,7 @@ proc makePage(g: Globals, c: Chosen, dir: string): Made =
       path,
       pageHtml(
         c.listed,
-        linesOf(g, c.subject.name),
+        linesOf(g, c.subject.name, lnValue),
         g.selectedPicks(c.subject),
         c.subject.name,
         g.theme,
@@ -207,10 +250,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       page: proc(dir: string): Made =
         makePage(g, c, dir),
       frame: proc(name, dir: string): Made =
-        # the data of one frame, or of one line of the plots, which the page fetches
-        for l in linesOf(g, c.subject.name):
-          if l.name == name:
-            return makeLine(g, c, l, p.things, dir)
+        # the data of one frame, or of the plots, which the page fetches
+        let made = makeAsked(g, c, name, p.things, dir)
+        if made.isSome:
+          return made.get
         let one = chooseFrames(c.listed, c.subject.name, @[name], "a map")
         if one.kind != pkOk:
           return

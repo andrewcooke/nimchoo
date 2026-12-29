@@ -1,5 +1,7 @@
 import std/[math, sequtils, unittest]
 import nimchoo/core/extension
+import nimchoo/pkg/library/ride/coord
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/view/map/[frames, lines]
 from nimchoo/registry import extensions
 
@@ -40,15 +42,33 @@ suite "map lines: values along the distance":
       "thing,0.00,0.01,0.02\n7,1,,2.3\n3,143\n"
     check linesCsv([]) == "thing\n"
 
+func at(t: int, lat, lon: float): Coord =
+  Coord(t: UnixTime(t), lat: lat, lon: lon)
+
+suite "map lines: the path":
+  test "it is the corners, each with its distance, and three empty places where it breaks":
+    let along = ride(0.0, 0.1, 0.2, 0.3)
+    check corners(along, @[@[at(0, 0, 0), at(10, 0, 0.001), at(20, 0, 0.002)]]) ==
+      "0.000,0.00000,0.00000,0.200,0.00000,0.00200" # (the middle one is no corner)
+    check corners(along, @[@[at(0, 0, 0), at(10, 0.001, 0.001), at(20, 0, 0.002)]]) ==
+      "0.000,0.00000,0.00000,0.100,0.00100,0.00100,0.200,0.00000,0.00200"
+    check corners(along, @[@[at(5, 0, 0)], @[at(25, 0, 1)]]) ==
+      "0.050,0.00000,0.00000,,,,0.250,0.00000,1.00000"
+  test "positions outside the distances are left out; with none left there is nothing":
+    check corners(ride(0.0, 0.1), @[@[at(-5, 9, 9)], @[at(0, 0, 0), at(99, 9, 9)]]) ==
+      "0.000,0.00000,0.00000"
+    check corners([], @[@[at(0, 0, 0)]]) == "" and corners(ride(0.0, 0.1), @[]) == ""
+
 suite "map lines: those of the program":
-  test "a subject with lines has one distance, and at least two are shown; no line has the name of a frame":
+  test "a subject with lines has one distance and one path, and two values shown at first; no line has the name of a frame":
     let all = extensions.get(mapLinePoint)
     check all.len > 0
     for subject in all.mapIt(it.subject).deduplicate:
       checkpoint subject
       let mine = all.filterIt(it.subject == subject)
-      check mine.countIt(it.along) == 1
-      check mine.countIt(it.shown) == 2
+      check mine.countIt(it.kind == lnDistance) == 1
+      check mine.filterIt(it.kind == lnPath).mapIt(it.name) == @[pathName]
+      check mine.countIt(it.kind == lnValue and it.shown) == 2
       let names =
         mine.mapIt(it.name) &
         extensions.get(mapFramePoint).filterIt(it.subject == subject).mapIt(it.name)

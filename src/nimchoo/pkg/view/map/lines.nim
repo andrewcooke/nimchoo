@@ -1,12 +1,17 @@
-## The values of the things on a map along their distance: what its plots draw, a line a thing (a ride).  Contributed
-## by the packages that know them (`map/lines`), as readings at instants (the heart rate, the altitude ...); one of
-## those of a subject is its distance (`along`), by which the others are put at places.  They are given to the page at
-## even steps of distance (`sampled`), each the mean of the readings nearest it, so that a line is as long as its ride
-## and not as its time, and the lines of many rides are not more than a page can draw (`stepsFor`).  Pure, but for the
-## point.
+## The values of the things on a map along their distance: what its plots draw, a line a thing (a ride).  Contributed by
+## the packages that know them (`map/lines`), as readings at instants (the heart rate, the altitude ...); a subject that
+## has any has its distance too, by which they are put at places, and its positions (`LineKind`).
+##
+## The values are given to the page at even steps of distance (`sampled`), each the mean of the readings nearest it, so
+## that a line is as long as its ride and not as its time, and the lines of many rides are not more than a page can
+## draw (`stepsFor`).  The positions are the corners of the path, simplified, each with its distance (`corners`), from
+## which the page finds, without asking again, where a thing is at a distance and at what distances it passes a place.
+## Pure, but for the point.
 
-import std/[math, strutils]
+import std/[math, options, strutils]
 import ../../../core/[errors, extension, line]
+import ../../library/geo/geo
+import ../../library/ride/coord
 import ../../spine/user/session
 
 {.push raises: [].}
@@ -19,27 +24,63 @@ type
     proc(st: Session, thing: int64): seq[LinePoint] {.nimcall, raises: [StoreError].}
     ## The values of one thing, in time order, from the data as they are now; none if it has none.
 
+  MakePath* =
+    proc(st: Session, thing: int64): seq[seq[Coord]] {.nimcall, raises: [StoreError].}
+    ## The positions of one thing in time order, in pieces: from one to the next it was not recorded, or carried.
+
+  LineKind* = enum
+    lnValue ## a value, to plot
+    lnDistance ## the distance in km, which the values are plotted along
+    lnPath ## the positions
+
   MapLine* = object
     subject*: string ## the subject whose things have it ("activities")
-    name*: string
-      ## what it is chosen by on the page ("heartrate"); unlike any of the subject's frames, as both are fetched by name
-    summary*: Line ## one line, markup (`~"..."`)
-    unit*: string ## of its values; "s" is written as a time
-    shown*: bool ## one of those plotted until others are chosen
-    along*: bool
-      ## the distance, in km: what the others are plotted along, itself not plotted
     tables*: seq[string]
       ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date first
-    make*: MakeLine
+    name*: string
+      ## what the page fetches it by, and a value is chosen by ("heartrate"); unlike any of the subject's frames, which
+      ## are fetched so too
+    case kind*: LineKind
+    of lnValue:
+      summary*: Line ## one line, markup (`~"..."`)
+      unit*: string ## of its values; "s" is written as a time
+      shown*: bool ## one of those plotted until others are chosen
+      fromPlace*: bool
+        ## it only grows (the time): where the things are compared at a place, drawn from its value there
+      make*: MakeLine
+    of lnDistance:
+      along*: MakeLine
+    of lnPath:
+      path*: MakePath
 
 const mapLinePoint* = extensionPoint(MapLine, "map/lines")
   ## The values the packages that know a subject offer the plots of its map.
 
 const
+  pathName* = "path"
+    ## the name of the positions, for every subject (the page asks for it)
   finestKm* = 0.01 ## the finest step, about what is ridden between two readings
   mostValues* = 400_000
     ## of all the lines together, about 2MB: with more the step is wider
   widestGapKm = 0.1 ## a gap no wider than this is drawn across
+  cornerM = 3.0 ## how far, in metres, a simplified path may be from the positions
+
+type Along = object ## the distances of a thing, read at instants in time order
+  points: seq[LinePoint]
+  k: int ## the last point at or before the instant read
+
+func at(a: var Along, t: int64): Option[float] =
+  ## The distance at an instant, between the two readings either side; none before the first and after the last.
+  if a.points.len == 0 or t < a.points[0].t or t > a.points[^1].t:
+    return
+  while a.k + 1 < a.points.len and a.points[a.k + 1].t <= t:
+    inc a.k
+  var d = a.points[a.k].value
+  if a.k + 1 < a.points.len:
+    let next = a.points[a.k + 1]
+    d += (next.value - d) * float(t - a.points[a.k].t) / float(next.t - a.points[a.k].t)
+  if not d.isNaN:
+    result = some(d)
 
 func sampled*(along, values: openArray[LinePoint]): seq[float] =
   ## The values at every `finestKm` of the distance `along` (from 0 to its end): each the mean of those nearest it, or
@@ -50,20 +91,14 @@ func sampled*(along, values: openArray[LinePoint]): seq[float] =
   let steps = max(0, int(round(along[^1].value / finestKm)))
   var sums = newSeq[float](steps + 1)
   var counts = newSeq[int](steps + 1)
-  var k = 0
+  var distance = Along(points: @along)
   for (t, v) in values:
-    if v.isNaN or t < along[0].t or t > along[^1].t:
+    if v.isNaN:
       continue
-    while k + 1 < along.len and along[k + 1].t <= t:
-      inc k
-    var d = along[k].value
-    if k + 1 < along.len and along[k + 1].t > along[k].t:
-      d +=
-        (along[k + 1].value - d) * float(t - along[k].t) /
-        float(along[k + 1].t - along[k].t)
-    if d.isNaN:
+    let d = distance.at(t)
+    if d.isNone:
       continue
-    let at = clamp(int(round(d / finestKm)), 0, steps)
+    let at = clamp(int(round(d.get / finestKm)), 0, steps)
     sums[at] += v
     inc counts[at]
   var last = -1 # the last step with a value
@@ -77,6 +112,31 @@ func sampled*(along, values: openArray[LinePoint]): seq[float] =
         result[j] =
           result[last] + (result[i] - result[last]) * float(j - last) / float(i - last)
     last = i
+
+func corners*(along: openArray[LinePoint], path: seq[seq[Coord]]): string =
+  ## The path as text: the distance (km, to a metre), the latitude and the longitude of each corner, all joined by
+  ## commas; between two pieces, three empty.  Positions before the first distance or after the last are left out.
+  var distance = Along(points: @along)
+  for piece in path:
+    var places: seq[tuple[km: float, c: Coord]]
+    for c in piece:
+      let d = distance.at(int64(c.t))
+      if d.isSome:
+        places.add (d.get, c)
+    if places.len == 0:
+      continue
+    let flat = projection(places[0].c.lon, places[0].c.lat)
+    var xy: seq[XY]
+    for p in places:
+      xy.add flat.project(p.c.lon, p.c.lat)
+    if result.len > 0:
+      result.add ",,,"
+    for i in simplified(xy, cornerM):
+      let (km, c) = places[i]
+      if result.len > 0:
+        result.add ","
+      result.add formatFloat(km, ffDecimal, 3) & "," & formatFloat(c.lat, ffDecimal, 5) &
+        "," & formatFloat(c.lon, ffDecimal, 5)
 
 func coarsened*(values: openArray[float], times: int): seq[float] =
   ## The values at steps `times` as wide: each the mean of those nearest it (NaN if there are none).

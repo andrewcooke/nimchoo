@@ -8,7 +8,7 @@
   const gates = features.filter((f) => (f.properties || {}).kind === 'gate');
   const layer = L.geoJSON({ type: 'FeatureCollection', features: gates }, {
     style: (f) => ({ color: f.properties.end === 'start' ? s.start : s.finish, weight: s.weight, opacity: s.opacity }),
-    onEachFeature: (f, l) => l.bindPopup(h.text(f.properties.name || '') + ' (' + h.text(f.properties.sector || '') + ')<br>' +
+    onEachFeature: (f, l) => h.popup(l, h.text(f.properties.name || '') + ' (' + h.text(f.properties.sector || '') + ')<br>' +
                                          f.properties.end + ' gate'),
   });
   ctx.add(layer, 40);

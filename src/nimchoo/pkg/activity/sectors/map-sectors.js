@@ -79,7 +79,7 @@
     onEachFeature: (f, l) => {
       const p = f.properties || {};
       l.bindTooltip(h.text(p.name || ''), { sticky: true });
-      l.bindPopup('<b>' + h.text(p.name || '') + '</b><br>' + h.text(p.facts || ''));
+      h.popup(l, '<b>' + h.text(p.name || '') + '</b><br>' + h.text(p.facts || ''));
       placed.push([f, f.geometry.coordinates, l]);
     }
   });

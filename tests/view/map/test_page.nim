@@ -1,4 +1,4 @@
-import std/[json, os, sequtils, strutils, tables, unittest]
+import std/[json, options, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/[extension, theme]
 import nimchoo/pkg/library/templating/templating
 import nimchoo/pkg/library/ui/style
@@ -88,10 +88,11 @@ suite "map page: the text":
       "const colours = [\"#000000\",\"#FFFFFF\"];"
     )
   test "the values that can be plotted are listed; a subject with none has no plots":
-    let values = extensions.get(mapLinePoint).filterIt(not it.along)
+    let values = extensions.get(mapLinePoint).filterIt(it.kind == lnValue)
     let h = pageHtml(@[real("routes")], values, @[], "activities")
     check h.contains("const lines = [{\"name\":\"") and h.contains("\"unit\":\"bpm\"")
-    check h.contains("function plots(") and h.contains("<div id=\"plots\"></div>")
+    check h.contains("function plots(") and h.contains("function pathsOf(") and
+      h.contains("<div id=\"plots\"></div>")
     check "{{" notin h
     check pageHtml("climbs").contains("const lines = [];")
   test "the libraries a frame's drawing uses are loaded, with their hashes (the heat: Leaflet.heat)":
@@ -265,6 +266,11 @@ suite "map page: the drawings of the frames are files too":
       check false
     except TemplateError as e:
       check e.msg == "activities-map-routes.js has a closing script tag in it"
+  test "no drawing binds a popup of its own: on a page with plots a click is a place":
+    for f in extensions.get(mapFramePoint):
+      if f.script.isSome:
+        checkpoint f.name
+        check "bindPopup" notin f.script.get.data
   test "a drawing used by two frames is in the page once":
     let routes = real("routes")
     var again = routes

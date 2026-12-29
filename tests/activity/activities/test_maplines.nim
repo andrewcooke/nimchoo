@@ -26,11 +26,12 @@ suite "activities: the lines of the map's plots":
     let t0 = UnixTime(1000)
     s.db.putSeries(1, rdDistance, @[(t0, 0.0), (UnixTime(1010), 50.0)])
     s.db.putSeries(1, rdSpeed, @[(t0, 5.0), (UnixTime(1010), 10.0)])
-    check lineOf("distance").make(s, 1) == @[(1000'i64, 0.0), (1010'i64, 0.05)]
+    check lineOf("distance").along(s, 1) == @[(1000'i64, 0.0), (1010'i64, 0.05)]
     check lineOf("speed").make(s, 1).mapIt(it.value) == @[18.0, 36.0]
     check lineOf("elapsed").make(s, 1) == @[(1000'i64, 0.0), (1010'i64, 10.0)]
     check lineOf("altitude").make(s, 1).len == eastbound(5.0).len
     check lineOf("altitude").make(s, 2).len == 0 # (its terrain is not stored)
+    check lineOf(pathName).path(s, 1).mapIt(it.len) == @[eastbound(5.0).len]
     check lineOf("heartrate").make(s, 1).len == 0 # (it has none)
     check lineOf("elapsed").make(s, 2).len == 0
 
@@ -42,7 +43,13 @@ suite "activities: the lines of the map's plots":
     for l in extensions.get(mapLinePoint):
       checkpoint l.name
       startRecording()
-      discard l.make(s, 1)
+      case l.kind
+      of lnValue:
+        discard l.make(s, 1)
+      of lnDistance:
+        discard l.along(s, 1)
+      of lnPath:
+        discard l.path(s, 1)
       let read = stopRecording()
       check read.len > 0
       check undeclared(read, l.tables).len == 0
@@ -50,11 +57,16 @@ suite "activities: the lines of the map's plots":
     defer:
       useTestCache()
     let g = testGlobals(w.db)
-    check command.run(g, @["activities", "--worker", "--frame", "heartrate"]) == 0
-    var made: seq[string]
-    for path in walkDirRec(getEnv("NCH_CACHE")):
-      if path.endsWith("map-activities-heartrate.csv"):
-        made = readFile(path).strip.splitLines
+    proc file(name: string): seq[string] =
+      check command.run(g, @["activities", "--worker", "--frame", name]) == 0
+      for path in walkDirRec(getEnv("NCH_CACHE")):
+        if path.endsWith("map-activities-" & name & ".csv"):
+          result = readFile(path).strip.splitLines
+
+    let made = file("heartrate")
     check made.len == 2 # (the distances, and the ride)
     check made[0].startsWith("thing,0.00,0.01,") and made[1].startsWith("1,")
     check made[0].count(',') == made[1].count(',')
+    let path = file(pathName)
+    check path.len == 1 and path[0].startsWith("1,")
+    check path[0].count(',') mod 3 == 0 # (its number, then threes)
