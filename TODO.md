@@ -19,7 +19,7 @@ coloured by the order of the selection (`nch activities --sort KEY
   equal), marked by a triangle.
 * `r` reverses the direction, if any ride went the other way; `x`
   changes between distance and time.
-* sectors (proposed, the author has not answered yet): a click says
+* sectors (agreed): a click says
   where, on any road, the middle of a climb too; if it is on a
   selected climb or segment the extent is marked on the plots.
   Shift-click is the same place, but only the attempts on the sector
@@ -27,10 +27,13 @@ coloured by the order of the selection (`nch activities --sort KEY
   A click near a sector's start or finish snaps to it.  An activity is
   picked out in the list, not on the map.
 * the colours are a new style of the theme, a range, chosen for the
-  pages (which are light, and read no theme today).
+  pages (which are light, and read no theme today): `rank`, 0 the
+  first of the selection, read in the worker with `theme.lookOf`.
+  Routes ask the page for their ride's colour by subject and id, as
+  the climbs' map draws rides too, whose ids are not its things'.
 
-Steps, each of use without the next (none started; the author is to
-say go for the first):
+Steps, each of use without the next (the author said go for the
+first; no code written yet):
 
 1. the background quieter (a css filter on the tiles, almost grey); the list as a column, coloured, picking out
    a ride; routes coloured, to see.
