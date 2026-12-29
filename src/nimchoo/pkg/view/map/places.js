@@ -2,7 +2,8 @@
   // the corners of a thing's route in time order, each with its distance in km: { km, lat, lon }, NaN where it breaks
   const metresADegree = 111195;                                   // (of latitude, and of longitude at the equator)
   const passM = 50;                                               // a thing passes a place if it comes this near, in metres
-  const sameWay = 0.5;                                            // headings go the same way within 60 degrees (its cosine)
+  const legsKm = 0.5, legsM = 15;                                 // two passes within so much of the path, but so far apart, are legs of a hairpin
+  const roundKm = 0.2;                                            // which way a pass goes is told from where it is this far before and after
 
   // the paths in a file of them: a row a thing, its number and then distance, latitude, longitude, again and again
   function pathsOf(csv, byId) {
@@ -34,13 +35,20 @@
   }
 
   // the times a path comes within `reachM` metres of a place: the nearest point of each, { km, lat, lon, off (metres), east,
-  // north (the direction it goes there, of length 1; 0, 0 if it goes nowhere) }.  Going out of reach for less than 100m of the
-  // path is not another time
+  // north (the direction it goes there, of length 1; 0, 0 if it goes nowhere), before, after (where it is `roundKm` before and
+  // after, or as far as it goes) }.  Going out of reach for less than 100m of the path is not another time; and of the legs of a
+  // hairpin (not of a ride there and back, which are one road) only the nearest passes the place
   function passesOf(p, lat, lon, reachM) {
     const kx = metresADegree * Math.cos(lat * Math.PI / 180), ky = metresADegree;
     const found = [];
     let best = null, last = -Infinity;
-    const end = () => { if (best) found.push(best); best = null; };
+    const end = () => {
+      const other = found[found.length - 1];
+      const legs = best && other && best.km - other.km < legsKm && Math.hypot((best.lon - other.lon) * kx, (best.lat - other.lat) * ky) > legsM;
+      if (legs && best.off < other.off) found.pop();
+      if (best && !(legs && best.off >= other.off)) found.push(best);
+      best = null;
+    };
     for (let i = 0; i + 1 < p.km.length; i++) {
       const ax = (p.lon[i] - lon) * kx, ay = (p.lat[i] - lat) * ky, bx = (p.lon[i + 1] - lon) * kx, by = (p.lat[i + 1] - lat) * ky;
       if (Number.isNaN(ax) || Number.isNaN(bx)) continue;
@@ -60,14 +68,25 @@
       const x = (b.lon - a.lon) * kx, y = (b.lat - a.lat) * ky, d = Math.hypot(x, y);
       q.east = d > 0 ? x / d : 0;
       q.north = d > 0 ? y / d : 0;
+      const reached = (step) => { for (let n = 20; n > 0; n--) { const at = pointAt(p, q.km + step * n / 20); if (at) return at; } return q; };
+      q.before = reached(-roundKm);
+      q.after = reached(roundKm);
     }
     return found;
   }
 
-  const along = (a, b) => a.east * b.east + a.north * b.north;    // the cosine of the angle between two directions
+  // whether two passes of a place go the same way: they come from places nearer each other than each is to where the other goes,
+  // by far (as two straight roads within 60 degrees do; a road that crosses goes neither way).  Not by their direction at the
+  // place: at the tip of a hairpin those going up and those going down have the same
+  function sameWay(a, b) {
+    const kx = metresADegree * Math.cos(a.before.lat * Math.PI / 180), ky = metresADegree;
+    const far = (p, q) => Math.hypot((p.lon - q.lon) * kx, (p.lat - q.lat) * ky);
+    return far(a.before, b.before) + far(a.after, b.after) < 0.577 * (far(a.before, b.after) + far(a.after, b.before));
+  }
+  const reversed = (p) => ({ ...p, east: -p.east, north: -p.north, before: p.after, after: p.before });
 
   // the place on a path nearest to where the map was clicked (within `reachM`), and the direction most go there (the first's, if
-  // as many go another): { lat, lon, east, north }, or null
+  // as many go another): { lat, lon, east, north, before, after }, or null
   function placeNear(paths, lat, lon, reachM) {
     const nearest = (at, m) => paths.flatMap((p) => passesOf(p, at.lat, at.lon, m));
     const near = nearest({ lat, lon }, reachM).reduce((a, b) => (a && a.off <= b.off ? a : b), null);
@@ -75,11 +94,11 @@
     const all = nearest(near, passM);
     let most = null, votes = 0;
     for (const q of all) {
-      const n = all.filter((o) => along(o, q) > sameWay).length;
+      const n = all.filter((o) => sameWay(o, q)).length;
       if (n > votes) { most = q; votes = n; }
     }
-    return most ? { lat: near.lat, lon: near.lon, east: most.east, north: most.north } : null;
+    return most ? { lat: near.lat, lon: near.lon, east: most.east, north: most.north, before: most.before, after: most.after } : null;
   }
 
   // the distances at which a path passes a place in its direction
-  const passing = (p, place) => passesOf(p, place.lat, place.lon, passM).filter((q) => along(q, place) > sameWay).map((q) => q.km);
+  const passing = (p, place) => passesOf(p, place.lat, place.lon, passM).filter((q) => sameWay(q, place)).map((q) => q.km);

@@ -196,7 +196,8 @@
   // place is kept while nothing ticked passes it (the plots are then from the starts).  With the mouse on a plot, a disc is
   // where each thing is at that distance
   const onPlace = 12;                                             // how near a route a click is on it, in pixels
-  let place = before.place && ['lat', 'lon', 'east', 'north'].every((k) => Number.isFinite(before.place[k])) ? before.place : null;
+  const isAt = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon);
+  let place = isAt(before.place) && isAt(before.place.before) && isAt(before.place.after) ? before.place : null;
   let paths = new Map();                                          // of the things ticked, in their order
   let passes = null;                                              // where each passes the place, if any does
   let others = false;                                             // whether any goes the other way
@@ -208,12 +209,11 @@
   const discsOn = L.canvas({ pane: 'discs' });
   const discs = L.layerGroup().addTo(map);
   const mark = L.layerGroup().addTo(map);
-  const back = (p) => ({ ...p, east: -p.east, north: -p.north });
   function comparedAt(p, keepView) {
     place = p;
     const found = new Map();
     if (p) for (const [t, path] of paths) { const kms = passing(path, p); if (kms.length) found.set(t, kms); }
-    others = !!p && [...paths.values()].some((path) => passing(path, back(p)).length);
+    others = !!p && [...paths.values()].some((path) => passing(path, reversed(p)).length);
     passes = found.size ? found : null;
     under.align(passes, keepView);
     mark.clearLayers();
@@ -361,7 +361,7 @@
     });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'r' || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT' || !passes || !others) return;
-      comparedAt(back(place), true);
+      comparedAt(reversed(place), true);
     });
   }
 
