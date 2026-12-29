@@ -171,6 +171,21 @@
 * `ff`: a form column; more built-in models (by sport, by decay,
   Edwards' TRIMP); per-sport thresholds; power estimates.
 
+* **Heart rate that climbs falsely on descents** (to revisit when
+  looking at `ff`; what to do about it is open).  On 2017-12-08 it
+  climbed 8 times, once from 116 to 198, while freewheeling fast, and
+  fell on braking or pedalling: the strap, not the heart.  2017-12-05
+  and 2017-12-20 have it less, and of 148 rides of 2025 and 2026
+  without a cadence sensor one is doubtful (2026-07-29, 127 to 161).
+  The spike rule (`readings/believed`: 30 bpm from the median of the
+  15 s either side) misses it, as it climbs over a minute.  It is
+  found as a climb of 30 bpm or more to 130 or more, at over 25 km/h
+  with the cadence 0; downhill in place of the cadence finds the same
+  rides, but also some that may be real.  It gives 2017-12-08 an
+  impulse of 290 in place of about 252: fatigue 4% too high that day,
+  fitness 1%.  Ways: leave it; a rule; or ignoring the heart rate of
+  a stretch given by hand.
+
 * More climb features: the elevation profile and the lead/lag
   comparison (as plots of the climbs subject), the near-miss report,
   `exclude`, retiring many climbs; ranks among everyone's efforts in
