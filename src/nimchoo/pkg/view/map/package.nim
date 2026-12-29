@@ -13,6 +13,9 @@
 ## at first: with some ticked every frame is made again of those (`&things=12.15`).  The page is served on localhost
 ## (`web`; `--file` makes the files only, and prints their paths).
 ##
+## Under the map are two **plots**, each of a value chosen on the page along the distance of the things ticked, a line a
+## thing in its colour in the list (`map/lines`, `lines.nim`; drawn by `plots.js`), if the subject has such values.
+##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
 ## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script,
 ## which knows no frame: it fetches each frame's file, calls the frame's drawing, fits the view and offers the drawings
@@ -25,7 +28,7 @@
 import ../../../core/[extension, manifest]
 import ../../resource/web/request
 import ../../registry/subject/subjects
-import ./[command, frames, params]
+import ./[command, frames, lines, params]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[contribute(webPagePoint, pageOf(command.commandName, mapSpec(), isWord))]
@@ -50,7 +53,13 @@ const package* = Package(
       ptkPresentation,
       summary =
         "the frames of a map, contributed by the packages that manage a subject: a GeoJSON file of the subject and its style",
-    )
+    ),
+    pointDecl(
+      mapLinePoint,
+      ptkPresentation,
+      summary =
+        "the values of a subject's things along their distance (an activity's heart rate), for the plots under its map",
+    ),
   ],
   contributes: contributions,
 )

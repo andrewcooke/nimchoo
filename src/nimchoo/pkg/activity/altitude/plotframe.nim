@@ -1,10 +1,12 @@
-## The altitude of an activity on a plot (`plot/frames`, for the subject `activity`): the ride's altitude (`blend`: the
+## The altitude of an activity on a plot (`plot/frames`, for the subject `activity`) and, alone, on the plots of the map
+## (`map/lines`): the ride's altitude (`blend`: the
 ## device's and the terrain's blended), in its stretches of riding, and with one ride the two it is made from, faint
 ## (`altitudeLines`), to see what the blend keeps and what it drops.
 
 import std/options
 import ../../../core/[errors, extension, ids, markup]
 import ../../spine/user/session
+import ../../view/map/lines
 import ../../view/plot/frames
 import ./[blend, stored]
 
@@ -41,6 +43,14 @@ proc makeAltitude(
     if points.len > 0:
       result.series.add Series(name: name, points: points)
 
+proc altitudeLine(
+    st: Session, thing: int64
+): seq[LinePoint] {.nimcall, raises: [StoreError].} =
+  ## The ride's altitude, a break between its stretches.
+  let layers = rideLayers(st.db, ActivityId(thing))
+  if layers.isSome:
+    result = flatPoints(layers.get.ride)
+
 proc contributions*(): seq[Contribution] =
   ## The altitude, offered to the plot of an activity.
   @[
@@ -59,5 +69,17 @@ proc contributions*(): seq[Contribution] =
         axis: axActivity,
         makeActivity: makeAltitude,
       ),
-    )
+    ),
+    contribute(
+      mapLinePoint,
+      MapLine(
+        subject: "activities",
+        name: "altitude",
+        summary:
+          ~"the altitude of each activity: the device's and the terrain's blended",
+        unit: "m",
+        tables: @["activity", "ride_break", "series", "terrain"],
+        make: altitudeLine,
+      ),
+    ),
   ]

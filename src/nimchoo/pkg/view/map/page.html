@@ -10,16 +10,20 @@
 {{{controls-css}}}</style>
 </head>
 <body>
+<div id="left">
 <div id="picture">
 <div id="map"></div>
 <div id="caption">loading the map ...</div>
 <div id="cursor"></div>
+</div>
+<div id="plots"></div>
 </div>
 <script src="{{leaflet-js}}" integrity="{{leaflet-js-hash}}" crossorigin=""></script>
 {{{scripts}}}
 <script>
 {{{fetch-frame}}}
 {{{controls}}}
+{{{plots}}}
   const caption = document.getElementById('caption');
   const cursor = document.getElementById('cursor');
   const map = L.map('map', { preferCanvas: true });
@@ -152,7 +156,7 @@
   // (so what is underneath does not depend on the order the frames were shown in).
   const shared = {};
   // what is kept when the page is loaded again (in this tab: `sessionStorage`), as the selection may be another then: which
-  // things are not ticked, new ones being ticked (and all, if none would be), and where the map is
+  // things are not ticked, new ones being ticked (and all, if none would be), where the map is, and what is plotted
   const kept = 'nch-map' + location.pathname;
   let before = {};
   try { before = JSON.parse(sessionStorage.getItem(kept) || '{}') || {}; } catch (e) { /* (no storage: the defaults) */ }
@@ -164,31 +168,37 @@
     const c = map.getCenter();
     try {
       sessionStorage.setItem(kept, JSON.stringify(
-        { off: things.filter((t) => !t.shown).map((t) => t.id), view: [c.lat, c.lng, map.getZoom()] }));
+        { off: things.filter((t) => !t.shown).map((t) => t.id), view: [c.lat, c.lng, map.getZoom()], plots: under && under.state() }));
     } catch (e) { /* (no storage: it just does not keep them) */ }
   }
   window.addEventListener('pagehide', keep);
   // a thing of this page, if it is of the subject `of` (a map of climbs draws rides too, which are none of its things)
   const byId = new Map(things.map((t) => [t.id, t]));
   const thing = (of, id) => (of === subject ? byId.get(id) : undefined);
-  // the thing the mouse is over, in the list or on the map, is picked out in both (null: none is)
+  // the thing the mouse is over, in the list, on the map or on a plot, is picked out in them all (null: none is)
   let list = null;
+  let under = null;                                               // the plots, if the subject has lines to plot
   function over(t, row = true) {
     if (row && list) list.pick(t);
     for (const s of shownNow()) if (s.drawn && s.pick) s.pick(t);
+    if (under) under.pick(t);
   }
   let drawn = new Map();                                          // the name of a frame -> what became of it: those on the map
   let asked = drawn;                                              // those of the things now ticked (another, until they are drawn)
   let order = 0;
   const of = (which, f) => { if (!which.has(f.name)) which.set(f.name, {}); return which.get(f.name); };
+  // the data of a frame, or of a line of the plots, of the things now ticked
+  function request(name) {
+    const ticked = things.filter((t) => t.shown);
+    const q = new URLSearchParams({ frame: name });
+    if (ticked.length < things.length) q.set('things', ticked.map((t) => t.id).join('.'));
+    return fetchFrame(location.pathname + '?' + q.toString(), name);
+  }
   function load(f) {
     const s = of(asked, f);
     if (s.loaded) return s.loaded;
-    const ticked = things.filter((t) => t.shown);
-    if (things.length && !ticked.length) return s.loaded = Promise.resolve(); // (of nothing: no data, and nothing drawn)
-    const q = new URLSearchParams({ frame: f.name });
-    if (ticked.length < things.length) q.set('things', ticked.map((t) => t.id).join('.'));
-    return s.loaded = fetchFrame(location.pathname + '?' + q.toString(), f.name)
+    if (things.length && !things.some((t) => t.shown)) return s.loaded = Promise.resolve(); // (of nothing: no data, and nothing drawn)
+    return s.loaded = request(f.name)
       .then((got) => { s.warnings = got.warnings; return got.response.json(); })
       .then((data) => { s.data = data; }, (e) => { s.failed = String(e); });
   }
@@ -261,11 +271,20 @@
     round++;
     asked = new Map();
     clearTimeout(waiting);
-    waiting = setTimeout(() => show().then((done) => {
-      const bounds = extent();
-      if (done && bounds.isValid() && !map.getBounds().intersects(bounds)) map.fitBounds(bounds);
-    }), 200);
+    waiting = setTimeout(() => {
+      if (under) under.load();
+      show().then((done) => {
+        const bounds = extent();
+        if (done && bounds.isValid() && !map.getBounds().intersects(bounds)) map.fitBounds(bounds);
+      });
+    }, 200);
   }, { over: (t) => over(t, false) });
+
+  const lines = {{{lines}}};
+  if (lines.length && things.length) {
+    under = plots(document.getElementById('plots'), lines, things, (name) => request(name).then((got) => got.response.text()), over, before.plots);
+    under.load();
+  }
 
   // (the view first: a drawing may ask the map where it is)
   const view = Array.isArray(before.view) && before.view.length === 3 && before.view.every(Number.isFinite) ? before.view : [0, 0, 2];

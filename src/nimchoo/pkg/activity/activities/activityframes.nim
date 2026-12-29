@@ -15,7 +15,7 @@
 ## axis has one unit.  The breaks themselves are a frame of rules (`breaks`, `breakStyles`): a GPS error a red line;
 ## carried and manual bands, orange and green; a pause a grey band darker the longer it is, with one ride ticked only.
 
-import std/[math, options, strutils, times]
+import std/[math, options, strutils]
 import ../../../core/[errors, extension, ids, markup]
 import ../../library/readings/[believed, readings]
 import ../../library/ride/[sport, stretch]
@@ -69,7 +69,7 @@ func shownAs*(ch: Recorded): tuple[unit: string, factor: float] =
   of rdHeartRate, rdCadence, rdTemperature, rdPower:
     (ch.unit, 1.0)
 
-proc isOnFoot(st: Session, id: ActivityId): bool {.raises: [StoreError].} =
+proc isOnFoot*(st: Session, id: ActivityId): bool {.raises: [StoreError].} =
   ## Whether the activity is on foot (its sport: `tags/sport`).
   let text = st.db.scalar(string, "select " & sportSql(":id"), id = id)
   parseSport(sportParts(text).sport) in onFoot
@@ -114,7 +114,12 @@ proc makeCadence(
   ## The cadence in rpm, of anything not on foot.
   cadenceOf(st, id, false, 1.0)
 
-const stepsUnit = "steps/min"
+const stepsUnit* = "steps/min"
+
+proc stepPoints*(st: Session, id: ActivityId): seq[Point] {.raises: [StoreError].} =
+  ## The steps a minute of an activity on foot, standing still included.
+  for (t, v) in believed(rdCadence, readSeries(st.db, id, rdCadence), true):
+    result.add (int64(t), v * 2.0)
 
 proc makeSteps(
     st: Session, id: ActivityId
@@ -123,23 +128,18 @@ proc makeSteps(
   ## doublings undone.
   cadenceOf(st, id, true, 2.0)
 
+proc readingPoints*(
+    st: Session, id: ActivityId, ch: Recorded
+): seq[Point] {.raises: [StoreError].} =
+  ## A reading of the activity, as believed, in the unit it is drawn in; the distance is the ride's running distance,
+  ## as the import stored it (`ride/finish.runningDistance`).
+  let factor = shownAs(ch).factor
+  for (t, v) in believed(ch, readSeries(st.db, id, ch)):
+    result.add (int64(t), v * factor)
+
 template readingMaker(ch: Recorded): MakeActivityPlot =
   proc(st: Session, id: ActivityId): PlotData {.nimcall, raises: [StoreError].} =
-    var points: seq[Point]
-    let factor = shownAs(ch).factor
-    for (t, v) in believed(ch, readSeries(st.db, id, ch)):
-      points.add (int64(t), v * factor)
-    plotData(points)
-
-proc makeDistance(
-    st: Session, id: ActivityId
-): PlotData {.nimcall, raises: [StoreError].} =
-  ## The ride's running distance, as the import stored it (`ride/finish.runningDistance`).
-  let factor = shownAs(rdDistance).factor
-  var points: seq[Point]
-  for (t, v) in readSeries(st.db, id, rdDistance):
-    points.add (int64(t), v * factor)
-  plotData(points)
+    plotData(readingPoints(st, id, ch))
 
 proc makers(): array[Recorded, MakeActivityPlot] =
   for ch in Recorded:
@@ -157,7 +157,7 @@ proc makers(): array[Recorded, MakeActivityPlot] =
       of rdSpeed:
         readingMaker(rdSpeed)
       of rdDistance:
-        makeDistance
+        readingMaker(rdDistance)
 
 const shownChannels = {rdHeartRate} ## drawn unless told otherwise, with the altitude
 

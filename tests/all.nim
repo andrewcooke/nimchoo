@@ -12,7 +12,7 @@ import
   ./activity/activities/[
     test_activityframes, test_activityvalues, test_calendarframe, test_command,
     test_criteria, test_delete, test_landmarkrides, test_mapfeatures, test_mapframes,
-    test_retire, test_table, test_temperature,
+    test_maplines, test_retire, test_table, test_temperature,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import ./activity/activities/test_imported as activitiesImported
@@ -174,7 +174,8 @@ import ./tools/[test_dot, test_importorder, test_testrun, test_unused]
 import ./view/calendar/test_calendar
 import ./view/calendar/test_command as calendarCommandTests
 import ./view/calendar/test_frames as calendarFrames
-import ./view/map/[test_command, test_geojson, test_page, test_params, test_web]
+import
+  ./view/map/[test_command, test_geojson, test_lines, test_page, test_params, test_web]
 import ./view/map/test_registry as mapRegistry
 import ./view/plot/test_command as plotCommandTest
 import ./view/plot/test_frames as plotFramesTest

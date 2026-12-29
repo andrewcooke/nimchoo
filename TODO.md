@@ -38,9 +38,9 @@ coloured by the order of the selection (`nch activities --sort KEY
   Then following by itself is only the page noticing a change
   and doing the same: the last step.
 
-Steps, each of use without the next (1, the map and the list, is done):
+Steps, each of use without the next (1, the map and the list, and
+2, the plots aligned at the start, are done):
 
-2. the plots, aligned at the start.
 3. a click on a road, the triangle, `r`.  First time finding the
    passes on a copy of the database.
 4. sectors.

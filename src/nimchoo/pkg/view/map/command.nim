@@ -15,7 +15,7 @@
 ## This module is above `subject`: it reads the registry of subjects and of frames, and nothing of the packages that
 ## provide them.
 
-import std/[options, sequtils, sets, strutils]
+import std/[math, options, sequtils, sets, strutils]
 import ../../../core/[errors, extension, globals]
 import ../../library/args/[args, usage]
 import ../../library/atomic/atomic
@@ -27,7 +27,7 @@ import ../../resource/web/[pages, view]
 import ../../spine/user/session
 import ../../registry/subject/[subjects, views]
 import ../../registry/upkeep/upkeep
-import ./[frames, page, params]
+import ./[frames, lines, page, params]
 
 {.push raises: [].}
 
@@ -122,13 +122,52 @@ proc makeFrames(
       ),
   )
 
+proc linesOf(g: Globals, subject: string): seq[MapLine] =
+  ## The values that can be plotted of the things of the subject.
+  g.extensions.get(mapLinePoint).filterIt(it.subject == subject and not it.along)
+
+proc makeLine(
+    g: Globals, c: Chosen, line: MapLine, ticked: Option[seq[int64]], dir: string
+): Made =
+  ## Make the file of one value of the things along their distance, for a plot of the page (`lines.linesCsv`); a thing
+  ## with no distance, or not the value, has no row.
+  let along =
+    g.extensions.get(mapLinePoint).filterIt(it.subject == c.subject.name and it.along)
+  doAssert along.len == 1, "the lines of a subject have one distance: " & c.subject.name
+  makeFrameFiles(
+    g,
+    commandName,
+    dir,
+    @[line],
+    proc(st: Session, l: MapLine): seq[Line] {.raises: [StoreError].} =
+      upkept(g, st, commandName, l.tables & along[0].tables),
+    proc(st: Session, l: MapLine): Written {.raises: [StoreError].} =
+      var made: seq[(int64, seq[float])]
+      for id in thingsOf(st, c.subject, ticked):
+        let values = sampled(along[0].make(st, id), l.make(st, id))
+        if values.anyIt(not it.isNaN):
+          made.add (id, values)
+      Written(
+        stem: fileStem(c.subject.name, some(l.name), ticked),
+        kind: ufCsv,
+        text: linesCsv(made),
+      ),
+  )
+
 proc makePage(g: Globals, c: Chosen, dir: string): Made =
   ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it
   ## shows).
   try:
     let path = cacheFile(dir, fileStem(c.subject.name, none(string)), ufHtml)
     writeAtomic(
-      path, pageHtml(c.listed, g.selectedPicks(c.subject), c.subject.name, g.theme)
+      path,
+      pageHtml(
+        c.listed,
+        linesOf(g, c.subject.name),
+        g.selectedPicks(c.subject),
+        c.subject.name,
+        g.theme,
+      ),
     )
     result = Made(paths: @[path])
   except IOError, OSError:
@@ -168,7 +207,10 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       page: proc(dir: string): Made =
         makePage(g, c, dir),
       frame: proc(name, dir: string): Made =
-        # the data of one frame, which the page fetches
+        # the data of one frame, or of one line of the plots, which the page fetches
+        for l in linesOf(g, c.subject.name):
+          if l.name == name:
+            return makeLine(g, c, l, p.things, dir)
         let one = chooseFrames(c.listed, c.subject.name, @[name], "a map")
         if one.kind != pkOk:
           return

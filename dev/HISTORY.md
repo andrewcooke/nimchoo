@@ -417,6 +417,17 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+Plots under the map (2026-12-29), the second step: two, each of a value chosen on it, along the distance ridden, a line a
+ride in its colour in the list, from the start of each.  The values are an extension point of the map (`map/lines`), not
+the frames of `nch plot activity`, which are over time and of one ride: what a package gives is the values of a ride at
+their instants, and the map puts them at even steps of the ride's distance, which it also asks for as one of the lines.
+Steps of 10m, wider when all the lines together would be more than 400,000 values (200m for every ride there is); the page
+averages them again to one a pixel.  They are drawn on a canvas by the page itself: SVG, as Observable Plot makes, is
+slow with this many points redrawn at every turn of the wheel, and the axes needed little code.  The time since the start
+(`elapsed`) is one of the values, as it is what compares two rides from a place on.  Measured, 11 rides of 90km: 60 to
+130 ms a value, the altitude 370 ms; all 1,126 rides: the time 1.1 s, the heart rate 4.7 s, the altitude 17 s (it is
+blended from the terrain each time it is read).
+
 The map beside a column (2026-12-29), the first step to a page that compares rides at a place (the author's design:
 `TODO.md`).  The panel of the map is a column at the right when open, which leaves the map squarer.  The streets are
 greyed and flattened by a filter in the browser, as they are only background.  The rides are in the colours of the

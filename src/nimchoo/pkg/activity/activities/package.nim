@@ -25,6 +25,8 @@
 ##   user's selection holds.
 ## * **Map frames** (`mapframes.nim`): the routes of the selected activities and the heat (how often each place was
 ##   visited), offered to `map/frames` with the style of each.
+## * **Lines of the map's plots** (`maplines.nim`): the readings of each selected activity, and the time since its
+##   start, along its distance, offered to `map/lines`.
 ## * **A calendar frame** (`calendarframe.nim`): the days of the selected activities and the line that sums them up,
 ##   offered to `calendar/frames`.
 ## * **The inside of an activity** (`activityframes.nim`): a second subject, `activity`, whose things are the selected
@@ -58,7 +60,7 @@ import ../../spine/importer/after
 import
   ./[
     activityframes, activityvalues, calendarframe, command, criterion, imported,
-    landmarkrides, mapframes, mapinset, subject, summarysection, tagsection,
+    landmarkrides, mapframes, mapinset, maplines, subject, summarysection, tagsection,
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
@@ -71,8 +73,8 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     landmarkrides.contribution(),
     mapinset.contribution(),
     contribute(afterImportPoint, selectNewActivities),
-  ] & mapframes.contributions() & activityframes.contributions() &
-    activityvalues.contributions()
+  ] & mapframes.contributions() & maplines.contributions() &
+    activityframes.contributions() & activityvalues.contributions()
 
 const package* = Package(
   depends: @[

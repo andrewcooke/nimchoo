@@ -1,0 +1,60 @@
+## The values of a ride along its distance, for the plots of the map (activities/maplines.nim, altitude/plotframe.nim).
+
+import std/[math, os, sequtils, strutils, unittest]
+import nimchoo/core/[access, extension]
+import nimchoo/pkg/library/readings/readings
+import nimchoo/pkg/library/time/time
+import nimchoo/pkg/resource/db/access
+import nimchoo/pkg/spine/user/session
+import nimchoo/pkg/view/map/[command, lines]
+from nimchoo/registry import allFragments, extensions, newAllAccess
+import ../../support/[arrays, climbdata, declared, env, rideworld, testglobals]
+
+proc lineOf(name: string): MapLine =
+  for l in extensions.get(mapLinePoint):
+    if l.subject == "activities" and l.name == name:
+      return l
+  raiseAssert "no such line: " & name
+
+suite "activities: the lines of the map's plots":
+  test "each is of its ride, in the unit it says; the time is from the start; the altitude is the ride's":
+    let s = fresh("map-lines")
+    defer:
+      s.close()
+    s.addRide("default", "a", 1000, 5.0, eastbound(5.0))
+    s.addRide("default", "b", 50_000, 5.0, eastbound(5.0), withTerrain = false)
+    let t0 = UnixTime(1000)
+    s.db.putSeries(1, rdDistance, @[(t0, 0.0), (UnixTime(1010), 50.0)])
+    s.db.putSeries(1, rdSpeed, @[(t0, 5.0), (UnixTime(1010), 10.0)])
+    check lineOf("distance").make(s, 1) == @[(1000'i64, 0.0), (1010'i64, 0.05)]
+    check lineOf("speed").make(s, 1).mapIt(it.value) == @[18.0, 36.0]
+    check lineOf("elapsed").make(s, 1) == @[(1000'i64, 0.0), (1010'i64, 10.0)]
+    check lineOf("altitude").make(s, 1).len == eastbound(5.0).len
+    check lineOf("altitude").make(s, 2).len == 0 # (its terrain is not stored)
+    check lineOf("heartrate").make(s, 1).len == 0 # (it has none)
+    check lineOf("elapsed").make(s, 2).len == 0
+
+  test "on a real ride, each declares the tables it reads, and the page's address gives its file":
+    let w = world("map-lines-real", ride = "2018-03-04-qdp.fit")
+    let s = openSession(
+      w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
+    )
+    for l in extensions.get(mapLinePoint):
+      checkpoint l.name
+      startRecording()
+      discard l.make(s, 1)
+      let read = stopRecording()
+      check read.len > 0
+      check undeclared(read, l.tables).len == 0
+    s.close()
+    defer:
+      useTestCache()
+    let g = testGlobals(w.db)
+    check command.run(g, @["activities", "--worker", "--frame", "heartrate"]) == 0
+    var made: seq[string]
+    for path in walkDirRec(getEnv("NCH_CACHE")):
+      if path.endsWith("map-activities-heartrate.csv"):
+        made = readFile(path).strip.splitLines
+    check made.len == 2 # (the distances, and the ride)
+    check made[0].startsWith("thing,0.00,0.01,") and made[1].startsWith("1,")
+    check made[0].count(',') == made[1].count(',')

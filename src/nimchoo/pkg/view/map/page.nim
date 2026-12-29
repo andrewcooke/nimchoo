@@ -15,13 +15,14 @@ import ../../library/templating/templating
 import ../../resource/cache/unpack
 import ../../resource/web/[libraries, pages]
 import ../../registry/subject/[subjects, views]
-import ./frames
+import ./[frames, lines]
 
 {.push raises: [].}
 
 const pageTemplate* = staticRead("page.html")
 const templateBundle* = Bundle(name: "templates/map.html", data: pageTemplate)
 const cssBundle* = Bundle(name: "templates/map.css", data: staticRead("page.css"))
+const plotsJs = staticRead("plots.js") ## the plots under the map (`{{{plots}}}`)
 const styleBundle* =
   Bundle(name: "templates/map-style.json", data: staticRead("page-style.json"))
   ## what is common to all the frames
@@ -101,6 +102,7 @@ proc renderPage*(
     scripts = "",
     picks: seq[Pick] = @[],
     colours: seq[string] = @[],
+    lines: seq[MapLine] = @[],
 ): string {.raises: [TemplateError].} =
   ## The page of the subject `name` from a template text, the libraries, the frames, the css, the common style and the
   ## drawings (each a name and the text of its function; already checked), the things to tick and their colours.  Pure.
@@ -112,6 +114,11 @@ proc renderPage*(
       "shown": f.shown,
       "style": f.style,
       "drawer": f.drawer,
+    }
+  var values = newJArray()
+  for l in lines:
+    values.add %*{
+      "name": l.name, "summary": l.summary.text, "unit": l.unit, "shown": l.shown
     }
   var code = ""
   for (name, js) in drawers:
@@ -132,13 +139,19 @@ proc renderPage*(
           ("controls-css", text(controlsCss)),
           ("subject", text(scriptJson($(%name)))),
           ("picks", text(scriptJson(picksJson(picks)))),
+          ("lines", text(scriptJson($values))),
+          ("plots", text(plotsJs)),
           ("colours", text($(%colours))),
         ]
     ),
   )
 
 proc pageHtml*(
-    listed: seq[MapFrame], picks: seq[Pick], name: string, theme = Theme()
+    listed: seq[MapFrame],
+    lines: seq[MapLine],
+    picks: seq[Pick],
+    name: string,
+    theme = Theme(),
 ): string {.raises: [TemplateError].} =
   ## The page of the subject called `name`: every frame of it (`listed`, those that are `shown` ticked), and the things
   ## of its selection to tick (`picks`; none, no list of them), coloured in their order (`rankColours`), from the
@@ -191,4 +204,5 @@ proc pageHtml*(
     scripts,
     picks,
     rankColours(theme, picks.len),
+    lines,
   )

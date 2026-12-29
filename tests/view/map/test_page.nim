@@ -5,7 +5,7 @@ import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/cache/[cache, unpack]
 import nimchoo/pkg/resource/web/[libraries, pages]
 import nimchoo/pkg/registry/subject/subjects
-import nimchoo/pkg/view/map/[frames, page]
+import nimchoo/pkg/view/map/[frames, lines, page]
 from nimchoo/registry import extensions
 import ../../support/env
 
@@ -23,7 +23,7 @@ proc pageHtml(name: string, picks: seq[Pick] = @[]): string =
   heat.shown = false
   var routes = real("routes")
   routes.shown = true
-  pageHtml(@[routes, heat], picks, name)
+  pageHtml(@[routes, heat], @[], picks, name)
 
 suite "map page: the text":
   test "it loads Leaflet with the integrity hashes, and the data from the server":
@@ -66,7 +66,7 @@ suite "map page: the text":
     let h = pageHtml("t")
     check h.contains("\"name\":\"routes\"") and h.contains("\"name\":\"heat\"")
     check h.contains("\"shown\":true") and h.contains("\"shown\":false")
-    check h.contains("new URLSearchParams({ frame: f.name })")
+    check h.contains("new URLSearchParams({ frame: name })")
     check h.contains("localStorage") # (the browser remembers which are ticked)
   test "the things of the selection are listed, to tick; the title says the subject":
     let h = pageHtml("climbs", @[Pick(id: 12, label: "Cerro </script>")])
@@ -84,9 +84,16 @@ suite "map page: the text":
       checkpoint t.name
       check rankColours(parseTheme(t.text), 5).deduplicate.len == 5
     let two = @[Pick(id: 1, label: "a"), Pick(id: 2, label: "b")]
-    check pageHtml(@[real("routes")], two, "activities", theme).contains(
+    check pageHtml(@[real("routes")], @[], two, "activities", theme).contains(
       "const colours = [\"#000000\",\"#FFFFFF\"];"
     )
+  test "the values that can be plotted are listed; a subject with none has no plots":
+    let values = extensions.get(mapLinePoint).filterIt(not it.along)
+    let h = pageHtml(@[real("routes")], values, @[], "activities")
+    check h.contains("const lines = [{\"name\":\"") and h.contains("\"unit\":\"bpm\"")
+    check h.contains("function plots(") and h.contains("<div id=\"plots\"></div>")
+    check "{{" notin h
+    check pageHtml("climbs").contains("const lines = [];")
   test "the libraries a frame's drawing uses are loaded, with their hashes (the heat: Leaflet.heat)":
     let h = pageHtml("t")
     check h.contains(
@@ -262,6 +269,6 @@ suite "map page: the drawings of the frames are files too":
     let routes = real("routes")
     var again = routes
     again.name = "again"
-    let h = pageHtml(@[routes, again], @[], "t")
+    let h = pageHtml(@[routes, again], @[], @[], "t")
     check h.count("drawers[\"activities-map-routes\"] = (") == 1
     check h.contains("\"name\":\"again\"")
