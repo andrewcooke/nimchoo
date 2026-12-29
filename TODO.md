@@ -32,8 +32,7 @@ coloured by the order of the selection (`nch activities --sort KEY
   Routes ask the page for their ride's colour by subject and id, as
   the climbs' map draws rides too, whose ids are not its things'.
 
-* the page follows the selection (the author's wish; this way of doing
-  it is proposed, not agreed).  Reloading gives the new selection and
+* the page follows the selection (agreed).  Reloading gives the new selection and
   keeps what was set on the page wherever it still means something,
   else its default, saying so.  Rides are remembered by id, never
   shown; that a rebuild changes those does not matter (the author).
@@ -50,6 +49,18 @@ first; no code written yet):
    passes on a copy of the database.
 4. sectors.
 5. `x`.
-6. the page notices a new selection by itself.
+6. the page notices a new selection by itself: it asks the server about
+   once a second, only while its tab is visible, and only the selection
+   counts (an import must not keep redrawing it).
+
+What a reload keeps, built into each step as it is made:
+
+* always: frames, values plotted, distance or time, zoom.
+* where the map is, unless none of the new rides is in sight.
+* the clicked point and direction, if a new ride passes there; else the
+  plots are aligned at the start.
+* only the attempts on a sector, if it is still selected; else a plain
+  click.
+* unticked rides stay so, new ones start ticked; all, if none would be.
 
 Later: `--sort climb-heart-rate:CLIMB` (as `climb-time:CLIMB`).
