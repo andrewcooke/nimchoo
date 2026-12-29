@@ -152,6 +152,6 @@ suite "nch calendar --shade: what it needs":
     h.painting = [pnColour, pnColour]
     check calendarCommand.run(h, @["--shade", "fitness"]) == exitFailure
       # (colour, but a theme with no scale)
-    h.theme = parseTheme("0 bg=#000000\n1 bg=#ffffff\n")
+    h.theme = parseTheme("$ bg=scale(#000000, #ffffff)\n")
     check calendarCommand.run(h, @["--shade", "fitness"]) == exitOk
       # (nothing is selected: said, and no failure)

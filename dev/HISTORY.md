@@ -54,6 +54,18 @@ and the bests have keys now, which they lacked, and the activities have one more
 The bests' time does not sort: over another target it is no better or worse.  Many rides share a name (73 are "Corral Quemado
 and back"), so when each started is the column after it.
 
+## A scale is a value in a theme (2026-12-29)
+
+A theme's scales were a line for each stop (`gradient+0.25 fg=(0.25).bg bg=.bg`), so one that was another, brighter, took
+five lines and five variables (the author: "I'm having to write a lot to say take this range and make it darker").  Now
+`scale(A, B, ...)` is a value beside colours and numbers, which a variable may hold and `{...}` changes, and `$` in a
+selector is text with a number (the author's sign for it): `gradient+$ fg=VIRIDIS bg=.bg`.  29 lines of the dark theme
+became 7.  Considered: expanding `gradient+$ fg=($).bg` into stops (the smallest change, but a scale still a line a
+colour), and the same with a range, `0..1`.  `$` is one more name of a rule, so how rules are chosen did not change, and
+the rules of stops (0 to 1, each with the same properties) went, with reading a scale at one number, `(0.5).bg`.  The
+colours are evenly spaced, as every scale's were; if one is not, `scale(0:A, 0.6:B, 1:C)` was agreed to be how.
+Compared before and after, 5,040 looks of six themes: only `rank` differs, its stops having been 0.33 and 0.67.
+
 ## The dark theme is the author's (2026-12-26)
 
 The built-in `dark` has the values of the theme the author had been adjusting in the cache (`dark-ac`): the scales of the

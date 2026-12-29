@@ -6,15 +6,16 @@
 # around all text.  Where rules give a property equally (code and select both give fg, in <select <code ...>>, and there
 # is no select+code), the outer style is dropped and the inner decides, and it is logged (`nch log theme`).
 # A colour is #rrggbb, [h,s,v] (each 0-1, or a calculation), mix(A,B,K) (K of the way from A to B, as a scale is
-# between two stops), terminal (the terminal's own), one of the sixteen of the terminal's palette (red, bright-red ...),
+# between two colours), terminal (the terminal's own), one of the sixteen of the terminal's palette (red, bright-red ...),
 # or a reference to a rule above: code.fg, .fg (the base's), (select+em).bg.
 # A #rrggbb colour has components r g b h s v, each 0-1 (code.fg.s), and COLOUR{...} changes them in turn:
 # code.fg{v=v^2,h=h+0.1}, #a0a0c0{s=em.fg.v} (+ - * / ^ and brackets; h wraps round, the others are clipped to 0-1).
 # A variable is a line NAME=VALUE, the name in capitals: a number (HALF=0.5, DARK=code.fg.v*0.8), used in a
 # calculation below it, code.fg{v=v*HALF}; or a colour (RED=#e04040, SOFT=mix(RED,em.fg,HALF)), used where a colour is,
 # fg=RED, its components RED.h.
-# A number 0-1 is a stop of a scale (the calendar's --shade, the summary's heart-rate zones): 0, 0.5, 1 for every scale, or
-# fitness+0 ... (hrzone+0 ...) for one.  A scale is read as a colour in brackets: (fitness+0.3).bg, (0.5).bg.
+# A scale is scale(A,B,...), two or more #rrggbb colours spaced evenly from 0 to 1, for a selector with $, which is text
+# with a number (the calendar's --shade, the summary's heart-rate zones): $ for every number, fitness+$ (hrzone+$ ...)
+# for those in one style.  A variable may hold one, HEAT=scale(BLUE,RED), and {...} changes each of its colours.
 # A comment is a line starting with #, or the end of a line from a # between spaces: em fg=#ffffff  # white.
 # A problem in a theme is warned of, and the built-in theme used in its place; with a line EXIT_ON_ERROR it ends nch.
 
@@ -50,13 +51,10 @@ fold  fg=em.fg  weight=bold
 alt
 
 # the scale of a shade, cold (0) to hot (1)
-0  bg=#d0dcf5
-1  bg=#f5d0c8
+$  bg=scale(#d0dcf5, #f5d0c8)
 # the gradient of a ride's profile, -12% (0) to +12% (1): the dots in these colours (dark enough to see on white), on
 # white (a background, so that the scale's own, above, is not drawn behind them)
-gradient+0    fg=#440154  bg=#ffffff
-gradient+0.5  fg=#21918c  bg=#ffffff
-gradient+1    fg=#b45309  bg=#ffffff
+gradient+$  fg=scale(#440154, #21918c, #b45309)  bg=#ffffff
 # a number in the colour of the dots it explains (the gradients in a profile's heading): text is more solid than dots, so
 # it is made paler to look the same, PALER of the way to white
 key
@@ -70,21 +68,12 @@ ctxt    fg=#dcdcdc
 start   fg=#0f8a35
 finish  fg=#c81e1e
 # where a ride was in a heart-rate zone, the first (0) to the last (1), on its map and the axis of its profile
-inzone+0    fg=#2f5fc4  bg=#ffffff
-inzone+0.5  fg=#8a4fb0  bg=#ffffff
-inzone+1    fg=#c0392b  bg=#ffffff
+inzone+$  fg=scale(#2f5fc4, #8a4fb0, #c0392b)  bg=#ffffff
 # an effort beside another on the same climb: behind it (0), level (0.5), ahead (1)
-effort+0    fg=#c81e1e  bg=#ffffff
-effort+0.25 fg=#b45309  bg=#ffffff
-effort+0.5  fg=#6b7280  bg=#ffffff
-effort+0.75 fg=#3f7d4a  bg=#ffffff
-effort+1    fg=#15803d  bg=#ffffff
+effort+$  fg=scale(#c81e1e, #b45309, #6b7280, #3f7d4a, #15803d)  bg=#ffffff
 # the top line of a page of the summary (it runs across the window): plain here, for a theme to style
 title
 
 # the order of the selection on a web page, the first (0) to the last (1): a ride's colour, in the list and on the map
 # (the pages are light in every theme, so these are dark enough to see on white)
-rank+0     fg=#0d0887
-rank+0.33  fg=#7e03a8
-rank+0.67  fg=#cc4778
-rank+1     fg=#f0903a
+rank+$ fg=scale(#0d0887, #7e03a8, #cc4778, #f0903a)

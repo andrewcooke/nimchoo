@@ -25,9 +25,9 @@
 
 # variables are named in CAPS and implicitly typed.
 
-# interpolation in colour ranges is defined using a literal float
-# [0-1].  named ranges are defined and read using selectors, for 
-# example (hrzone+0.5).fg
+# a colour range is scale(A, B, ...), two or more colours evenly
+# spaced from 0 to 1, and is used by selectors with $ (text with a 
+# number), for example hrzone+$.  {} changes every colour in it.
 
 # EXIT_ON_ERROR  # (uncommented) is helpful when debugging.
 
@@ -84,39 +84,16 @@ silver  bg=#b0b4bc  fg={v=v*0.4}
 bronze  bg=#b0703a  fg={v=v*0.4}
 
 # "viridis" colour scale
-0    bg=#440154
-0.25 bg=#3b528b
-0.5  bg=#21918c
-0.75 bg=#5ec962
-1    bg=#fde725
+VIRIDIS=scale(#440154, #3b528b, #21918c, #5ec962, #fde725)
+BRIGHTER=VIRIDIS{v=v^0.5}
 
-gradient+0     fg=(0).bg     bg=.bg
-gradient+0.25  fg=(0.25).bg  bg=.bg
-gradient+0.5   fg=(0.5).bg   bg=.bg
-gradient+0.75  fg=(0.75).bg  bg=.bg
-gradient+1     fg=(1).bg     bg=.bg
+$           bg=VIRIDIS
+
+gradient+$  fg=VIRIDIS   bg=.bg
 key
-gradient+key   fg={v=v*0.85}
+gradient+key  fg={v=v*0.85}
 
-BRIGHT0=(0).bg{v=v^0.5}
-BRIGHT025=(0.25).bg{v=v^0.5}
-BRIGHT05=(0.5).bg{v=v^0.5}
-BRIGHT075=(0.75).bg{v=v^0.5}
-BRIGHT1=(1).bg{v=v^0.5}
+inzone+$    fg=BRIGHTER  bg=.bg
+effort+$    fg=BRIGHTER  bg=.bg
 
-inzone+0     fg=BRIGHT0    bg=.bg
-inzone+0.25  fg=BRIGHT025  bg=.bg
-inzone+0.5   fg=BRIGHT05   bg=.bg
-inzone+0.75  fg=BRIGHT075  bg=.bg
-inzone+1     fg=BRIGHT1    bg=.bg
-
-effort+0     fg=BRIGHT0    bg=.bg
-effort+0.25  fg=BRIGHT025  bg=.bg
-effort+0.5   fg=BRIGHT05   bg=.bg
-effort+0.75  fg=BRIGHT075  bg=.bg
-effort+1     fg=BRIGHT1    bg=.bg
-
-rank+0     fg=#0d0887
-rank+0.33  fg=#7e03a8
-rank+0.67  fg=#cc4778
-rank+1     fg=#f0903a
+rank+$      fg=scale(#0d0887, #7e03a8, #cc4778, #f0903a)

@@ -1,4 +1,4 @@
-import std/[options, os, sequtils, strutils, unittest]
+import std/[os, sequtils, strutils, unittest]
 import nimchoo/core/[line, markup, theme]
 import nimchoo/pkg/library/ui/style
 import ../../support/sources
@@ -35,7 +35,7 @@ suite "ui style: rendering":
       let theme = parseTheme(t.text)
       for n in programStyles:
         checkpoint t.name & ": " & n
-        check theme.rules.anyIt(it.names == @[n] and it.at.isNone)
+        check theme.rules.anyIt(it.names == @[n])
 
   test "the documentation of the package says what each style is for":
     let doc = readFile(repository / "src/nimchoo/pkg/library/ui/package.nim")

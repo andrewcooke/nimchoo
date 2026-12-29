@@ -75,11 +75,11 @@ suite "map page: the text":
       h.contains("const subject = \"climbs\"")
     check "{{" notin h and "Cerro </script>" notin h
   test "the things are coloured in their order, along the theme's scale `rank`; with no such scale, not at all":
-    let theme = parseTheme("rank+0 fg=#000000\nrank+1 fg=#ffffff")
+    let theme = parseTheme("rank+$ fg=scale(#000000, #ffffff)")
     check rankColours(theme, 3) == @["#000000", "#808080", "#FFFFFF"]
     check rankColours(theme, 1) == @["#000000"]
     check rankColours(theme, 0).len == 0
-    check rankColours(parseTheme("0 fg=#000000\n1 fg=#ffffff"), 3).len == 0
+    check rankColours(parseTheme("$ fg=scale(#000000, #ffffff)"), 3).len == 0
     for t in builtInThemes:
       checkpoint t.name
       check rankColours(parseTheme(t.text), 5).deduplicate.len == 5

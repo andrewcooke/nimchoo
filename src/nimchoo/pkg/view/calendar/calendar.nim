@@ -15,7 +15,7 @@
 ##
 ## With colour, a calendar may be *shaded* (`Shading`): each day's three columns (its two digits and the space after
 ## them) have the background of a third of the day, a number inside the style `NAME` (`<fitness <0.37 ...>>`) that the
-## theme draws from a scale, its stops `NAME+0` ... `NAME+1` or `0` ... `1` (`core/theme`); the day's own style (marked,
+## theme draws from a scale, for `NAME+$` or `$` (`core/theme`); the day's own style (marked,
 ## plain, hidden) is inside it.
 ##
 ## Without colour (a pipe, NO_COLOR) the cells are wider and carry marks, so nothing is lost: a day

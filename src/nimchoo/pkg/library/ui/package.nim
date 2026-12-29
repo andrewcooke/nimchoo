@@ -91,8 +91,8 @@
 ## **Drawings** (`braille`).  A picture in text is drawn in braille, a character a cell of 2 dots across and 4 down, so
 ## that a line is finer than the characters and light (the profile of a ride: `altitude`); a cell with no dot is a
 ## space.  Colour is by the character, so every dot of a cell is in one; a figure along a drawing is shaded from a scale
-## of the theme as a foreground (`gradient`, `effort`: the built-in themes give its stops a colour and the base's
-## background, as the scale with no name is a background).  A small number that marks without weighing is a subscript
+## of the theme as a foreground (`gradient`, `effort`: the built-in themes give it the base's background,
+## as the scale for every number, `$`, is a background).  A small number that marks without weighing is a subscript
 ## (`units.subscriptNumber`: a climb's among those of its name, `Farellones₃`).
 ##
 ## **A web page** takes one thing from the theme, the scale `rank`: the colours of the selection in its order (the pages

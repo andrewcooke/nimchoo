@@ -209,7 +209,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       return failure(
         g,
         "nch calendar",
-        ~"the theme {g.theme.name} has no scale for a shade: give it the stops `0` and `1` (or `{name}+0` and `{name}+1`; and any between, `0.5`), each with a bg=#rrggbb (`nch --config` says where the theme is)",
+        ~"the theme {g.theme.name} has no scale for a shade: give it a line `{name}+$ bg=scale(#rrggbb, #rrggbb)`, or `$ bg=...` for every shade (`nch --config` says where the theme is)",
       )
     let stop = stopIfEmpty(g, st, c.subject, c.frame.readsSelection)
     if stop.isSome:

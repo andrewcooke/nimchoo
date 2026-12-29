@@ -62,7 +62,7 @@ suite "ui theme: reading a theme file":
     check problem("Bad fg=red").startsWith("line 1: 'Bad' is not a name of a style")
     check problem("v fg=red").startsWith("line 1: 'v' is not a name of a style")
     check problem("a+a fg=red").contains("a is named twice")
-    check problem("0+1 fg=#000000").contains("one number at most")
+    check problem("$+$ fg=#000000").contains("$ is named twice")
 
 suite "ui theme: comments":
   test "a line starting with #, and the end of a line from a # between spaces, are comments; a colour is not":
@@ -252,7 +252,7 @@ suite "ui theme: variables":
     check problem("Kx=1").contains("is not the name of a variable")
     check problem("K=").contains("is not NAME=VALUE")
     check problem("K=v").contains("there is no colour here")
-    check problem("K=1 2").contains("is not part of the value")
+    check problem("K=1 2").contains("is not part of it")
     check problem("K=1\na fg=#808080{v=K-1}") == "no error"
       # (a hyphen after a name is a minus)
 
@@ -294,14 +294,14 @@ suite "ui theme: colours in hsv":
     check problem("k fg=[0,1,1").contains("expected")
 
 suite "ui theme: mixing colours":
-  test "mix(A, B, K) is K of the way from A to B in hsv, as a scale between two stops is":
+  test "mix(A, B, K) is K of the way from A to B in hsv, as a scale is between two colours":
     let t = parseTheme(
-      "K=0.5\na fg=#ff0000\nk fg=mix(a.fg, #0000ff, K)\nm fg=mix(#ff0000,[2/3,1,1],K){v=v/2}\nn fg=mix( #000000 , #ffffff , 2)\nx+0 fg=#ff0000\nx+1 fg=#0000ff\no fg=(x+0.5).fg"
+      "K=0.5\na fg=#ff0000\nk fg=mix(a.fg, #0000ff, K)\nm fg=mix(#ff0000,[2/3,1,1],K){v=v/2}\nn fg=mix( #000000 , #ffffff , 2)\nx+$ fg=scale(#ff0000, #0000ff)"
     )
     check t.fgOf("k") == rgb(255, 0, 255)
     check t.fgOf("m") == rgb(0x80, 0, 0x80)
     check t.fgOf("n") == rgb(255, 255, 255) # (K clipped to 1)
-    check t.fgOf("o") == t.fgOf("k") # (the same as the scale)
+    check t.look("x", "0.50").fg == t.fgOf("k") # (the same as the scale)
   test "what cannot be mixed is refused":
     check problem("k fg=mix(red,#000000,0.5)").contains("two #rrggbb colours")
     check problem("k fg=mix(#000000,#ffffff)").contains("expected")
@@ -311,72 +311,85 @@ suite "ui theme: mixing colours":
 
 suite "ui theme: scales":
   let t = parseTheme(
-    "fg=#a0a0a0\n" & "0 bg=#000000\n" & "1 bg=#ffffff\n" &
-      "form+0 bg=#ff0000 weight=bold\n" & "form+1 bg=#0000ff weight=bold\n" &
-      "three+0 bg=#000000\n" & "three+0.25 bg=#ff0000\n" & "three+1 bg=#ffffff\n"
+    "fg=#a0a0a0\n" & "$ bg=scale(#000000, #ffffff)\n" &
+      "form+$ bg=scale(#ff0000, #0000ff) weight=bold\n" &
+      "three+$ bg=scale(#000000, #ff0000, #ffffff)\n"
   )
-  test "a number is drawn from the most specific scale: its colours between the stops, the rest the lower one's":
+  test "a number is drawn from the most specific scale, with what else its rule gives":
     let grey = t.look("fitness", "0.50")
     check grey.bg == rgb(128, 128, 128) and grey.fg == rgb(160, 160, 160)
     check t.look("0.00").bg == rgb(0, 0, 0)
     let form = t.look("form", "1.00")
     check form.bg == rgb(0, 0, 255) and form.weight == wtBold
     check t.look("alt", "form", "0.00").bg == rgb(255, 0, 0)
+    check t.look("form").weight == wtNormal # (no number: not the rule's)
 
-  test "with a stop between, each side is drawn between the two stops it lies between":
-    check t.look("three", "0.25").bg == rgb(255, 0, 0)
+  test "the colours are spaced evenly, and a number is drawn between the two either side":
+    check t.look("three", "0.50").bg == rgb(255, 0, 0)
     check t.look("three", "1.00").bg == rgb(255, 255, 255)
-    check t.look("three", "0.12").bg.r in 115'u8 .. 130'u8
-    let pink = t.look("three", "0.62").bg
+    check t.look("three", "0.25").bg.r in 115'u8 .. 130'u8
+    let pink = t.look("three", "0.75").bg
     check pink.r == 255 and pink.g == pink.b and pink.g in 115'u8 .. 140'u8
+
+  test "$ is a name like any other: a rule with it may give anything, and takes the background from a scale for all":
+    let t = parseTheme(
+      "bg=#101010\n" & "$ bg=scale(#000000, #ffffff)\n" & "x+$ fg=#ff0000 bg=.bg\n" &
+        "$+y underline=yes"
+    )
+    check t.look("x", "0.50").bg == rgb(16, 16, 16) and
+      t.look("x", "0.50").fg == rgb(255, 0, 0)
+    check t.look("y", "0.50").underline and not t.look("y").underline
+    check t.given("y+$").underline == some(true)
+
+  test "a scale may be a variable, and be changed, each of its colours":
+    let t = parseTheme(
+      "a fg=#00ff00\nHEAT=scale(#ff0000, #0000ff)\nDIM=HEAT{v=v*0.5}\na+$ fg=HEAT\nm+$ fg=DIM\nc+$ fg=HEAT{v=v*0.5}{v=v*0.5}\nd+$ fg=scale(a.fg, #000000){v=1}"
+    )
+    check t.look("a", "0.00").fg == rgb(255, 0, 0)
+    check t.look("m", "0.00").fg == rgb(0x80, 0, 0)
+    check t.look("m", "1.00").fg == rgb(0, 0, 0x80)
+    check t.look("c", "1.00").fg == rgb(0, 0, 0x40)
+    check t.look("d", "0.00").fg == rgb(0, 255, 0)
+    check t.look("d", "1.00").fg == rgb(255, 255, 255)
 
   test "whether a shade can be drawn, and names that are numbers":
     check t.hasScale("fitness") and t.hasScale("form")
-    check not parseTheme("form+0 bg=#000000\nform+1 bg=#ffffff").hasScale("fitness")
+    check not parseTheme("form+$ bg=scale(#000000, #ffffff)").hasScale("fitness")
+    check not parseTheme("form+$ bg=#000000").hasScale("form") # (one colour)
     check numberOf("0.5") == some(0.5) and numberOf("1") == some(1.0)
     check numberOf("1.5").isNone and numberOf(".5").isNone and numberOf("a").isNone
     check isStyleName("0.37") and isStyleName("fitness") and not isStyleName("a.b")
 
-  test "the stops run from 0 to 1, each with the same properties, colours #rrggbb":
-    check problem("a+0 bg=#000000\n").contains("run from a+0 to a+1")
-    check problem("1 bg=#000000\n").contains("run from 0 to 1")
-    check problem("0 bg=#000000\n0.0 bg=#000000\n1 bg=#000000").contains("given twice")
-    check problem("a+0 bg=red\na+1 bg=blue\n").contains("#rrggbb")
-    check problem("a+0 bg=#000000\na+1 fg=#000000\n").contains(
-      "given in one and not the other"
-    )
-    check problem("a+0 bg=#000000\na+0.5 bg=#808080\na+1 bg=#ffffff\n") == "no error"
+  test "a scale has two colours #rrggbb or more, and a selector with $":
+    check problem("a+$ bg=scale(#000000)").contains("two colours or more")
+    check problem("a+$ bg=scale(red, blue)").contains("#rrggbb")
+    check problem("a+$ bg=scale(#000000, #ffffff").contains("expected")
+    check problem("a+$ bg=scale(#000000, #ffffff)x").contains("not part of it")
+    check problem("# a theme\na bg=scale(#000000, #ffffff)") ==
+      "line 2: a scale is for text with a number: its selector has $ (a+$)"
+    check problem("bg=scale(#000000, #ffffff)").contains("($)")
+    check problem("a+$ bg=#000000\n$+a bg=#000000").contains("given twice")
+    check problem("scale fg=#ff0000\nk fg=scale.fg") == "no error"
+      # (a style may be called scale)
 
-  test "a problem of the stops names the line of the stop, or none when it is not one stop's":
-    check "line" notin problem("a+0 bg=#000000\n")
-    check problem("a+0 bg=red\na+1 bg=#ffffff\n").startsWith("line 1: ")
-    check problem("# a theme\na+0 bg=#000000\na+1 fg=#000000\n").startsWith("line 3: ")
+  test "a scale is not a colour nor a number":
+    let heat = "HEAT=scale(#ff0000, #0000ff)\n"
+    check problem(heat & "k+$ fg=mix(HEAT, #000000, 0.5)").contains(
+      "HEAT is a scale, not a colour"
+    )
+    check problem(heat & "k fg=#000000{v=HEAT}").contains(
+      "HEAT is a scale, not a number"
+    )
+    check problem("ONE=1\nk fg=ONE").contains("ONE is a number, not a colour")
 
-  test "a scale is read as a colour, as text in those styles is drawn":
-    let t = parseTheme(
-      "0 bg=#000000\n1 bg=#ffffff\nx+0 bg=#ff0000\nx+1 bg=#0000ff\nk fg=(x+0.5).bg\nm fg=(0.5).bg\nn fg=(k+0.5).bg\no fg=(x+0.5).bg{v=v/2}"
-    )
-    check t.fgOf("k") == rgb(255, 0, 255)
-      # (red to blue the shorter way round, through magenta)
-    check t.fgOf("m") == rgb(0x80, 0x80, 0x80) # (the scale with no name)
-    check t.fgOf("n") == rgb(0x80, 0x80, 0x80) # (k has no scale: the one with no name)
-    check t.fgOf("o") == rgb(0x80, 0, 0x80)
-  test "a scale is read in brackets, at one number, once it is whole":
-    check problem("0 bg=#000000\n1 bg=#ffffff\nk fg=0.5.bg").contains("in brackets")
-    check problem("0 bg=#000000\n1 bg=#ffffff\nk fg=(0.5+0.6).bg").contains(
-      "one number"
-    )
-    check problem("k fg=(0.5).bg").contains("no scale for it above this line")
-    check problem("x+0 bg=#000000\nk fg=(x+0.5).bg\nx+1 bg=#ffffff").contains(
-      "not whole above this line"
-    )
-    check problem("0 bg=#000000\n1 bg=#ffffff\nk fg=(y+0.5).bg").contains(
-      "no style y above this line"
-    )
+  test "a number in a selector, or read from a scale, is refused, saying what is written instead":
+    check problem("a+0.5 bg=#000000").contains("$ is any (NAME+$ bg=scale(A, B, ...))")
+    check problem("$ bg=scale(#000000, #ffffff)\nk fg=(0.5).bg") != "no error"
+
   test "a colour may be a change alone: of the colour found without its rule, as the text is drawn":
     let t = parseTheme(
-      "fg=#808080\n" & "em fg=#ff0000\n" & "unit fg={v=v*0.5}\n" & "0 bg=#000000\n" &
-        "0.5 bg=#808080\n" & "1 bg=#ffffff\n" & "zone bg={v=v*0.5}\n"
+      "fg=#808080\n" & "em fg=#ff0000\n" & "unit fg={v=v*0.5}\n" &
+        "$ bg=scale(#000000, #808080, #ffffff)\n" & "zone bg={v=v*0.5}\n"
     )
     check t.look("unit").fg == rgb(0x40, 0x40, 0x40) # (the base's, dimmed)
     check t.look("em", "unit").fg == rgb(0x80, 0, 0) # (em's, dimmed)
@@ -405,13 +418,10 @@ suite "ui theme: scales":
     check problem("k bg={q=1}").contains("'q' is not a component")
     check problem("k bg={v=v} x").contains("is not key=value")
     check problem("k bg={v=v}#000000").contains("is not part of it")
-    check problem("0 bg={v=v}\n1 bg=#ffffff").contains("a scale's colours are #rrggbb")
     check problem("K={v=v}").len > 0
-      # (a variable is a colour or a number, never a change)
-    check problem("k bg=(0.5).bg") != "no error" # (no scale)
-    check problem("0 bg=#000000\n1 bg=#ffffff\nk bg=(0.5).bg") == "no error"
+      # (a variable is a colour, a scale or a number, never a change)
 
   test "the built-in themes have the scale for every shade":
     for (name, text) in builtInThemes:
       let th = parseTheme(text)
-      check th.given("0").bg.isSome and th.given("1").bg.isSome
+      check th.hasScale("any")
