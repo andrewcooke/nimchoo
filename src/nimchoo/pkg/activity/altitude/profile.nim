@@ -31,3 +31,16 @@ func validRuns*(elev: openArray[float]): seq[Slice[int]] =
       if i - start >= 2:
         result.add start ..< i
       start = -1
+
+func gradients*(p: Profile, lengthM: float): seq[float] =
+  ## The gradient (per cent) at each point: from `lengthM` / 2 before it to as far after, or as much of that as there is
+  ## (at the ends, and beside a hole); NaN with less than half of it.
+  let half = max(1, int(lengthM / 2 / p.step))
+  result = newSeq[float](p.len)
+  for g in result.mitems:
+    g = NaN
+  for run in validRuns(p.elev):
+    for i in run:
+      let (a, b) = (max(run.a, i - half), min(run.b, i + half))
+      if b - a >= half:
+        result[i] = 100.0 * (p.elev[b] - p.elev[a]) / (float(b - a) * p.step)

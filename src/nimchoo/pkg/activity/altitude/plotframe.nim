@@ -5,14 +5,16 @@
 
 import std/options
 import ../../../core/[errors, extension, ids, markup]
+import ../../spine/series/stored as series
 import ../../spine/user/session
 import ../../view/map/lines
 import ../../view/plot/frames
-import ./[blend, stored]
+import ./[blend, profile, stored]
 
 {.push raises: [].}
 
 const
+  gradientOverM = 100 ## metres
   terrainSeries = "terrain" ## the height of the ground under the ride, faint beside it
   altitudeLines = @[
     LineStyle(series: deviceSeries, opacity: recordedOpacity, alone: true),
@@ -51,6 +53,17 @@ proc altitudeLine(
   if layers.isSome:
     result = flatPoints(layers.get.ride)
 
+proc gradientLine(
+    st: Session, thing: int64
+): seq[LinePoint] {.nimcall, raises: [StoreError].} =
+  ## The gradient of the ride's altitude, over `gradientOverM`.
+  let id = ActivityId(thing)
+  let profiles = rideProfiles(st.db, id, readTrack(st.db, id))
+  if profiles.isSome:
+    for p in profiles.get:
+      for i, g in p.gradients(float(gradientOverM)):
+        result.add (int64(p.t[i]), g)
+
 proc contributions*(): seq[Contribution] =
   ## The altitude, offered to the plot of an activity.
   @[
@@ -81,6 +94,18 @@ proc contributions*(): seq[Contribution] =
         unit: "m",
         tables: @["activity", "ride_break", "series", "terrain"],
         make: altitudeLine,
+      ),
+    ),
+    contribute(
+      mapLinePoint,
+      MapLine(
+        subject: "activities",
+        kind: lnValue,
+        name: "gradient",
+        summary: ~"the gradient of each activity, over {gradientOverM}m of its altitude",
+        unit: "%",
+        tables: @["activity", "ride_break", "series", "terrain"],
+        make: gradientLine,
       ),
     ),
   ]

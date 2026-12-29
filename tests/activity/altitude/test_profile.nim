@@ -113,3 +113,26 @@ suite "altitude: the profile of a stretch of ride, for the climbs":
       @[1 ..< 3, 6 ..< 9] # (a single sample is not a stretch)
     check validRuns(newSeq[float]()).len == 0
     check validRuns(@[n, n]).len == 0
+
+suite "altitude: the gradient along a profile":
+  func heights(elev: seq[float]): Profile =
+    Profile(step: 5.0, elev: elev)
+
+  test "a steady climb has its gradient everywhere, to its ends":
+    let g = heights((0 .. 40).mapIt(float(it) * 0.5)).gradients(100)
+    check g.len == 41
+    check g.allIt(abs(it - 10) < 1e-9)
+
+  test "a step in the altitude is spread over the length":
+    let g = heights((0 .. 60).mapIt(if it < 30: 0.0 else: 5.0)).gradients(100)
+    check abs(g[30] - 5) < 1e-9
+    check g[10] == 0
+    check g[50] == 0
+
+  test "nothing is worked out across a hole, nor from too little beside it":
+    var elev = (0 .. 40).mapIt(float(it))
+    elev[20] = NaN
+    elev[24] = NaN
+    let g = heights(elev).gradients(100)
+    check g[20 .. 24].allIt(it.isNaN)
+    check (g[0 .. 19] & g[25 .. 40]).allIt(abs(it - 20) < 1e-9)
