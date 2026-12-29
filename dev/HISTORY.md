@@ -422,7 +422,9 @@ The map beside a column (2026-12-29), the first step to a page that compares rid
 greyed and flattened by a filter in the browser, as they are only background.  The rides are in the colours of the
 theme's new scale `rank`, by their order in the selection, so sorting it (`nch activities --sort KEY --select`) is what
 chooses what the colours show; the same colours are in the list, which is so the key.  The mouse over a ride, in the list or
-on the map, picks it out in both.  The routes in those colours are a trial: where many share a road only the last shows.
+on the map, picks it out in both.  The routes were in those colours
+too, for a trial: where many share a road only the last shows, so they are all one colour, dark on the grey streets, and
+only the one picked out is in its own (the author agreed).
 
 Loading the page again takes the new selection and keeps what was set: the rides not ticked (by id: that a rebuild of the
 database changes those does not matter, the author) and where the map is, unless none of the rides is in sight.

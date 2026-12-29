@@ -27,7 +27,7 @@
     else if (g.type === 'MultiLineString') g.coordinates = g.coordinates.map((part) => h.smoothPath(h.offsetPath(part, offsetM), rounds));
   });
   const layer = L.geoJSON({ type: 'FeatureCollection', features: routes }, {
-    style: (f) => ({ color: (ctx.thing('activities', f.properties.id) || s).colour || s.color, weight: s.weight, opacity: s.opacity }),
+    style: { color: s.color, weight: s.weight, opacity: s.opacity },
     onEachFeature: (f, l) => {
       const p = f.properties || {}, mine = ctx.thing('activities', p.id);
       if (mine) { l.on('mouseover', () => ctx.over(mine)); l.on('mouseout', () => ctx.over(null)); }
@@ -38,10 +38,10 @@
   });
   ctx.add(layer, 20);
   const n = routes.length;
-  // the one picked out on top, the others faded; and all as they were
+  // the one picked out on top, in its colour in the list, the others faded; and all as they were
   const pick = (t) => layer.eachLayer((l) => {
     const me = t && l.feature.properties.id === t.id;
-    l.setStyle({ weight: me ? s.picked_weight : s.weight, opacity: !t || me ? s.opacity : s.others_opacity });
+    l.setStyle({ color: (me && t.colour) || s.color, weight: me ? s.picked_weight : s.weight, opacity: !t || me ? s.opacity : s.others_opacity });
     if (!t || me) l.bringToFront();
   });
   return {

@@ -6,8 +6,7 @@ coloured by the order of the selection (`nch activities --sort KEY
 --select`), so that a trend shows as a run of colours.
 
 * map: the activities, climbs and segments that are selected.  The
-  street map is only background: less colour, less contrast.  Whether
-  the routes are coloured too is to be tried.
+  street map is only background, and the routes are one colour.
 * list, a column at the right (so the map is squarer): the activities
   in the selection's order, each with its colour and its box.  The
   mouse over one picks out its curves.
@@ -39,9 +38,7 @@ coloured by the order of the selection (`nch activities --sort KEY
   Then following by itself is only the page noticing a change
   and doing the same: the last step.
 
-Steps, each of use without the next (1 is done: the quiet background,
-the coloured list, picking out, keeping boxes and view on a reload; the
-author is to say if the routes stay coloured):
+Steps, each of use without the next (1, the map and the list, is done):
 
 2. the plots, aligned at the start.
 3. a click on a road, the triangle, `r`.  First time finding the

@@ -158,7 +158,7 @@ suite "activities frames: the map, with the real registry":
     let page = readFile(w.cache / "map-activities.html")
     for name in ["routes", "heat", "climbs", "gates", "efforts"]:
       check page.contains("\"name\":\"" & name & "\"")
-    check page.contains("\"style\":{\"color\":\"#e03131\"")
+    check page.contains("\"style\":{\"color\":\"#475569\"")
       # the style of the routes, in the page
     check page.contains("\"gap_m\":15") # and of the climbs
     check page.contains("drawers[\"activities-map-routes\"] = (") and

@@ -47,7 +47,7 @@ suite "map page: the text":
     check h.contains("#map .leaflet-tile-pane { filter: ") # the css, in the page
     check h.contains("color: #222222;") # (the text, in map.css)
     check h.contains("\"name\":\"routes\"") and
-      h.contains("\"style\":{\"color\":\"#e03131\"")
+      h.contains("\"style\":{\"color\":\"#475569\"")
       # (the routes' colour, in their style, under the frame's name)
     check h.contains("\"spread_m\":4") and h.contains("\"smooth_rounds\":2")
     check h.contains("const common = {") and h.contains("const frames = [")
