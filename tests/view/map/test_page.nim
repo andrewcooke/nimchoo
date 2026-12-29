@@ -1,6 +1,7 @@
 import std/[json, os, sequtils, strutils, tables, unittest]
-import nimchoo/core/extension
+import nimchoo/core/[extension, theme]
 import nimchoo/pkg/library/templating/templating
+import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/cache/[cache, unpack]
 import nimchoo/pkg/resource/web/[libraries, pages]
 import nimchoo/pkg/registry/subject/subjects
@@ -43,8 +44,7 @@ suite "map page: the text":
       "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
   test "the look comes from the css and the style templates, each with its own colours":
     let h = pageHtml("t")
-    check h.contains("html, body, #map { height: 100%; margin: 0; }")
-      # the css, in the page
+    check h.contains("#map .leaflet-tile-pane { filter: ") # the css, in the page
     check h.contains("color: #222222;") # (the text, in map.css)
     check h.contains("\"name\":\"routes\"") and
       h.contains("\"style\":{\"color\":\"#e03131\"")
@@ -74,6 +74,19 @@ suite "map page: the text":
     check h.contains("<title>Map of climbs</title>") and
       h.contains("const subject = \"climbs\"")
     check "{{" notin h and "Cerro </script>" notin h
+  test "the things are coloured in their order, along the theme's scale `rank`; with no such scale, not at all":
+    let theme = parseTheme("rank+0 fg=#000000\nrank+1 fg=#ffffff")
+    check rankColours(theme, 3) == @["#000000", "#808080", "#FFFFFF"]
+    check rankColours(theme, 1) == @["#000000"]
+    check rankColours(theme, 0).len == 0
+    check rankColours(parseTheme("0 fg=#000000\n1 fg=#ffffff"), 3).len == 0
+    for t in builtInThemes:
+      checkpoint t.name
+      check rankColours(parseTheme(t.text), 5).deduplicate.len == 5
+    let two = @[Pick(id: 1, label: "a"), Pick(id: 2, label: "b")]
+    check pageHtml(@[real("routes")], two, "activities", theme).contains(
+      "const colours = [\"#000000\",\"#FFFFFF\"];"
+    )
   test "the libraries a frame's drawing uses are loaded, with their hashes (the heat: Leaflet.heat)":
     let h = pageHtml("t")
     check h.contains(

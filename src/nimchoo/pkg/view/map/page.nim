@@ -10,7 +10,7 @@
 ## and if one cannot be read or drawn it says so and draws the rest.
 
 import std/[json, options, sequtils, strformat, strutils]
-import ../../../core/line
+import ../../../core/[line, theme]
 import ../../library/templating/templating
 import ../../resource/cache/unpack
 import ../../resource/web/[libraries, pages]
@@ -79,6 +79,17 @@ proc drawerText*(b: Bundle): string {.raises: [TemplateError].} =
   if "</script" in result.toLowerAscii:
     raiseTemplate(fmt"{b.nameOf} has a closing script tag in it")
 
+func rankColours*(theme: Theme, n: int): seq[string] =
+  ## The colours of `n` things in their order, `#rrggbb`, along the scale `rank` of the theme; none if it has not that
+  ## scale in exact colours (the drawings then use their own).
+  if theme.rules.allIt("rank" notin it.names):
+    return
+  for k in 0 ..< n:
+    let c = theme.lookOf(shaded("rank", k / max(1, n - 1))).fg
+    if c.kind != ckRgb:
+      return @[]
+    result.add "#" & toHex(int(c.r), 2) & toHex(int(c.g), 2) & toHex(int(c.b), 2)
+
 proc renderPage*(
     source: string,
     libs: seq[(string, Value)],
@@ -89,9 +100,10 @@ proc renderPage*(
     drawers: seq[(string, string)] = @[],
     scripts = "",
     picks: seq[Pick] = @[],
+    colours: seq[string] = @[],
 ): string {.raises: [TemplateError].} =
   ## The page of the subject `name` from a template text, the libraries, the frames, the css, the common style and the
-  ## drawings (each a name and the text of its function; already checked).  Pure.
+  ## drawings (each a name and the text of its function; already checked), the things to tick and their colours.  Pure.
   var list = newJArray()
   for f in frames:
     list.add %*{
@@ -120,17 +132,18 @@ proc renderPage*(
           ("controls-css", text(controlsCss)),
           ("subject", text(scriptJson($(%name)))),
           ("picks", text(scriptJson(picksJson(picks)))),
+          ("colours", text($(%colours))),
         ]
     ),
   )
 
 proc pageHtml*(
-    listed: seq[MapFrame], picks: seq[Pick], name: string
+    listed: seq[MapFrame], picks: seq[Pick], name: string, theme = Theme()
 ): string {.raises: [TemplateError].} =
   ## The page of the subject called `name`: every frame of it (`listed`, those that are `shown` ticked), and the things
-  ## of its selection to tick (`picks`; none, no list of them), from the templates, the styles and drawings of the
-  ## frames and the libraries in use (the author's if they have put their own in the cache's `system/` part).  The page
-  ## fetches the data of each frame it shows from its own address.
+  ## of its selection to tick (`picks`; none, no list of them), coloured in their order (`rankColours`), from the
+  ## templates, the styles and drawings of the frames and the libraries in use (the author's if they have put their own
+  ## in the cache's `system/` part).  The page fetches the data of each frame it shows from its own address.
   var css: string
   try:
     css = render(resolve(cssBundle).data, context(libraryValues()))
@@ -177,4 +190,5 @@ proc pageHtml*(
     drawers,
     scripts,
     picks,
+    rankColours(theme, picks.len),
   )

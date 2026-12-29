@@ -39,11 +39,10 @@ coloured by the order of the selection (`nch activities --sort KEY
   Then following by itself is only the page noticing a change
   and doing the same: the last step.
 
-Steps, each of use without the next (the author said go for the
-first; no code written yet):
+Steps, each of use without the next (1 is done: the quiet background,
+the coloured list, picking out, keeping boxes and view on a reload; the
+author is to say if the routes stay coloured):
 
-1. the background quieter (a css filter on the tiles, almost grey); the list as a column, coloured, picking out
-   a ride; routes coloured, to see.
 2. the plots, aligned at the start.
 3. a click on a road, the triangle, `r`.  First time finding the
    passes on a copy of the database.

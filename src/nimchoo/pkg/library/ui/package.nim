@@ -95,6 +95,9 @@
 ## background, as the scale with no name is a background).  A small number that marks without weighing is a subscript
 ## (`units.subscriptNumber`: a climb's among those of its name, `Farellones₃`).
 ##
+## **A web page** takes one thing from the theme, the scale `rank`: the colours of the selection in its order (the pages
+## are light, whatever the theme, so its colours are for a light page).
+##
 ## **Tables** (`core/tabular.nim`).  Everything a command shows as its result (`nch activities`' list, the summary's
 ## sections, `nch packages`, `nch db`, `nch --config`): no lines, the headings in `em`, two spaces between the columns.
 ## The tables of the help alone: lines between the columns, a rule under the headings, the last column wrapped to the

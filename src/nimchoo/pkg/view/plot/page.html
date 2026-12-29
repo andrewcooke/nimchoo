@@ -448,7 +448,7 @@
 
   // the activities to tick (not remembered: which they are changes with the selection); the first is ticked at first
   // (each ride is fetched for itself, a frame at a time: very many cannot all be ticked at once)
-  if (overActivity) boxes.things('activities', picks, () => { takeColours(); zoom = null; draw(); }, 50);
+  if (overActivity) boxes.things('activities', picks, () => { takeColours(); zoom = null; draw(); }, { most: 50 });
   draw().catch((e) => { info.textContent = 'could not draw the plot: ' + e; });
   window.addEventListener('resize', () => { draw(); });
 </script>

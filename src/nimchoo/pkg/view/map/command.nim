@@ -127,7 +127,9 @@ proc makePage(g: Globals, c: Chosen, dir: string): Made =
   ## shows).
   try:
     let path = cacheFile(dir, fileStem(c.subject.name, none(string)), ufHtml)
-    writeAtomic(path, pageHtml(c.listed, g.selectedPicks(c.subject), c.subject.name))
+    writeAtomic(
+      path, pageHtml(c.listed, g.selectedPicks(c.subject), c.subject.name, g.theme)
+    )
     result = Made(paths: @[path])
   except IOError, OSError:
     result = Made(status: cannotWrite(g, "nch map", dir))

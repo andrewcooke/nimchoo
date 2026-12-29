@@ -124,3 +124,10 @@ effort+0.25  fg=BRIGHT025  bg=.bg
 effort+0.5   fg=BRIGHT05   bg=.bg
 effort+0.75  fg=BRIGHT075  bg=.bg
 effort+1     fg=BRIGHT1    bg=.bg
+
+# the order of the selection on a web page, the first (0) to the last (1): a ride's colour, in the list and on the map
+# (the pages are light in every theme, so these are dark enough to see on white)
+rank+0     fg=#0d0887
+rank+0.33  fg=#7e03a8
+rank+0.67  fg=#cc4778
+rank+1     fg=#f0903a

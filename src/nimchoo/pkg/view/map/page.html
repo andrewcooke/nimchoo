@@ -10,9 +10,11 @@
 {{{controls-css}}}</style>
 </head>
 <body>
+<div id="picture">
 <div id="map"></div>
 <div id="caption">loading the map ...</div>
 <div id="cursor"></div>
+</div>
 <script src="{{leaflet-js}}" integrity="{{leaflet-js-hash}}" crossorigin=""></script>
 {{{scripts}}}
 <script>
@@ -21,6 +23,7 @@
   const caption = document.getElementById('caption');
   const cursor = document.getElementById('cursor');
   const map = L.map('map', { preferCanvas: true });
+  new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('map')); // (the column opened or folded)
   L.tileLayer('{{{tiles}}}', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -148,7 +151,32 @@
   // stays until they are all there.  What is on the map is the layers of the ticked frames, put there in order of their `z`
   // (so what is underneath does not depend on the order the frames were shown in).
   const shared = {};
-  for (const t of things) t.shown = true;
+  // what is kept when the page is loaded again (in this tab: `sessionStorage`), as the selection may be another then: which
+  // things are not ticked, new ones being ticked (and all, if none would be), and where the map is
+  const kept = 'nch-map' + location.pathname;
+  let before = {};
+  try { before = JSON.parse(sessionStorage.getItem(kept) || '{}') || {}; } catch (e) { /* (no storage: the defaults) */ }
+  const off = new Set(Array.isArray(before.off) ? before.off : []);
+  const colours = {{{colours}}};
+  things.forEach((t, k) => { t.shown = !off.has(t.id); t.colour = subject === 'activities' ? colours[k] : undefined; });
+  if (!things.some((t) => t.shown)) for (const t of things) t.shown = true;
+  function keep() {
+    const c = map.getCenter();
+    try {
+      sessionStorage.setItem(kept, JSON.stringify(
+        { off: things.filter((t) => !t.shown).map((t) => t.id), view: [c.lat, c.lng, map.getZoom()] }));
+    } catch (e) { /* (no storage: it just does not keep them) */ }
+  }
+  window.addEventListener('pagehide', keep);
+  // a thing of this page, if it is of the subject `of` (a map of climbs draws rides too, which are none of its things)
+  const byId = new Map(things.map((t) => [t.id, t]));
+  const thing = (of, id) => (of === subject ? byId.get(id) : undefined);
+  // the thing the mouse is over, in the list or on the map, is picked out in both (null: none is)
+  let list = null;
+  function over(t, row = true) {
+    if (row && list) list.pick(t);
+    for (const s of shownNow()) if (s.drawn && s.pick) s.pick(t);
+  }
   let drawn = new Map();                                          // the name of a frame -> what became of it: those on the map
   let asked = drawn;                                              // those of the things now ticked (another, until they are drawn)
   let order = 0;
@@ -168,7 +196,7 @@
     const s = of(drawn, f);
     if (s.drawn || !s.data) return;
     s.layers = [];
-    const ctx = { map, L, name: f.name, style: f.style, common, shared, helpers,
+    const ctx = { map, L, name: f.name, style: f.style, common, shared, helpers, thing, over,
                   add: (layer, z) => s.layers.push({ layer, z: z ?? 50, k: order++ }) };
     try { Object.assign(s, (f.drawer ? drawers[f.drawer] : generic)(s.data.features || [], ctx) || {}); s.drawn = true; }
     catch (e) { s.failed = f.name + ': ' + e; }
@@ -220,7 +248,7 @@
     const names = JSON.parse(localStorage.getItem(remembered) || 'null');
     if (Array.isArray(names)) for (const f of frames) f.shown = names.includes(f.name);
   } catch (e) { /* (no storage, or what is there is not ours: the defaults) */ }
-  const boxes = controls();
+  const boxes = controls(true);
   boxes.title('frames');
   boxes.frames(frames, () => {
     try { localStorage.setItem(remembered, JSON.stringify(frames.filter((f) => f.shown).map((f) => f.name))); }
@@ -229,7 +257,7 @@
   });
   // (a moment after the last box, as several are often ticked one after another; the view stays if any of it is in sight)
   let waiting = null;
-  if (things.length) boxes.things(subject, things, () => {
+  if (things.length) list = boxes.things(subject, things, () => {
     round++;
     asked = new Map();
     clearTimeout(waiting);
@@ -237,11 +265,15 @@
       const bounds = extent();
       if (done && bounds.isValid() && !map.getBounds().intersects(bounds)) map.fitBounds(bounds);
     }), 200);
-  });
+  }, { over: (t) => over(t, false) });
 
   // (the view first: a drawing may ask the map where it is)
-  map.setView([0, 0], 2);
-  show().then(() => { const bounds = extent(); if (bounds.isValid()) map.fitBounds(bounds); });
+  const view = Array.isArray(before.view) && before.view.length === 3 && before.view.every(Number.isFinite) ? before.view : [0, 0, 2];
+  map.setView([view[0], view[1]], view[2]);
+  show().then(() => {
+    const bounds = extent();
+    if (bounds.isValid() && !(before.view && map.getBounds().intersects(bounds))) map.fitBounds(bounds);
+  });
 </script>
 </body>
 </html>

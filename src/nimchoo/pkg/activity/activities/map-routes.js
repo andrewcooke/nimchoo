@@ -27,9 +27,10 @@
     else if (g.type === 'MultiLineString') g.coordinates = g.coordinates.map((part) => h.smoothPath(h.offsetPath(part, offsetM), rounds));
   });
   const layer = L.geoJSON({ type: 'FeatureCollection', features: routes }, {
-    style: { color: s.color, weight: s.weight, opacity: s.opacity },
+    style: (f) => ({ color: (ctx.thing('activities', f.properties.id) || s).colour || s.color, weight: s.weight, opacity: s.opacity }),
     onEachFeature: (f, l) => {
-      const p = f.properties || {};
+      const p = f.properties || {}, mine = ctx.thing('activities', p.id);
+      if (mine) { l.on('mouseover', () => ctx.over(mine)); l.on('mouseout', () => ctx.over(null)); }
       l.bindTooltip(h.text(p.name || (p.start || '').slice(0, 10)), { sticky: true });
       l.bindPopup((p.name ? '<b>' + h.text(p.name) + '</b><br>' : '') + h.text(p.start || '') + '<br>' + h.text(p.sport || '') + ' ' +
                   (p.distance_m ? (p.distance_m / 1000).toFixed(1) + 'km' : ''));
@@ -37,7 +38,14 @@
   });
   ctx.add(layer, 20);
   const n = routes.length;
+  // the one picked out on top, the others faded; and all as they were
+  const pick = (t) => layer.eachLayer((l) => {
+    const me = t && l.feature.properties.id === t.id;
+    l.setStyle({ weight: me ? s.picked_weight : s.weight, opacity: !t || me ? s.opacity : s.others_opacity });
+    if (!t || me) l.bringToFront();
+  });
   return {
+    pick,
     bounds: layer.getBounds(), rank: 1,
     caption: n ? ctx.helpers.counted(n, 'routes') + (n > 1 && spreadM ? ' (spread ' + spreadM + 'm)' : '') : ''
   };

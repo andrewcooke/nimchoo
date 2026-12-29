@@ -1,8 +1,9 @@
   // the controls of a page (web/controls.js): a panel over the picture, folded to its first line and opened by a click on it
-  // (the browser remembers which), of sections: boxes to tick, or one of several to choose, and a hint at the end
-  function controls() {
+  // (the browser remembers which), of sections: boxes to tick, or one of several to choose, and a hint at the end.  With
+  // `column` it is a column at the right of the page when open (whose body must be a row: `display: flex`), not over it
+  function controls(column = false) {
     const make = (tag, parent, props) => parent.appendChild(Object.assign(document.createElement(tag), props));
-    const panel = make('div', document.body, { className: 'controls' });
+    const panel = make('div', document.body, { className: 'controls' + (column ? ' column' : '') });
     const head = make('button', panel, { className: 'head', type: 'button' });
     const body = make('div', panel, { className: 'body' });
     const hint = make('div', body, { className: 'hint' });
@@ -54,12 +55,14 @@
         }
       },
       // a box for each of the things the page is of ({ label, shown }), and only the one whose name is clicked on; how many
-      // are ticked is the panel's first line.  With three or more, a box beside the heading is for all of them (a dash: some
+      // are ticked is the panel's first line.  One with a `colour` has it beside its box.  `over(thing)`: the mouse is over it
+      // (null: over none); what this returns, `pick(thing)`, marks it (null: none).  With three or more, a box beside the heading is for all of them (a dash: some
       // are ticked); with more than `most` it only unticks
-      things(name, things, changed, most = Infinity) {
+      things(name, things, changed, { most = Infinity, over = () => {} } = {}) {
         const { s, h } = section(name);
         const list = make('div', s, { className: 'long' });
         const inputs = new Map();
+        const rows = new Map();
         const every = things.length > 2 ? document.createElement('input') : null;
         const count = () => {
           const n = things.filter((t) => t.shown).length;
@@ -84,12 +87,26 @@
         for (const t of things) {
           const i = item(list, 'checkbox', '', t.label, '', t.shown);
           inputs.set(t, i.input);
+          rows.set(t, i.row);
+          if (t.colour) make('span', i.row, { className: 'colour' }).style.background = t.colour;
+          i.row.addEventListener('mouseenter', () => over(t));
+          i.row.addEventListener('mouseleave', () => over(null));
           i.input.setAttribute('aria-label', t.label);
           make('button', i.row, { type: 'button', textContent: t.label, title: 'only this one' })
             .addEventListener('click', () => tick((other) => other === t));
           i.input.addEventListener('change', () => tick((o) => (o === t ? i.input.checked : o.shown)));
         }
         count();
+        let picked = null;
+        return {
+          pick(t) {
+            if (picked) rows.get(picked).classList.remove('picked');
+            picked = t;
+            if (!t) return;
+            rows.get(t).classList.add('picked');
+            rows.get(t).scrollIntoView({ block: 'nearest' });
+          }
+        };
       }
     };
   }

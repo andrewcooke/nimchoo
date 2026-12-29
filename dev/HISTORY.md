@@ -417,6 +417,16 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The map beside a column (2026-12-29), the first step to a page that compares rides at a place (the author's design:
+`TODO.md`).  The panel of the map is a column at the right when open, which leaves the map squarer.  The streets are
+greyed and flattened by a filter in the browser, as they are only background.  The rides are in the colours of the
+theme's new scale `rank`, by their order in the selection, so sorting it (`nch activities --sort KEY --select`) is what
+chooses what the colours show; the same colours are in the list, which is so the key.  The mouse over a ride, in the list or
+on the map, picks it out in both.  The routes in those colours are a trial: where many share a road only the last shows.
+
+Loading the page again takes the new selection and keeps what was set: the rides not ticked (by id: that a rebuild of the
+database changes those does not matter, the author) and where the map is, unless none of the rides is in sight.
+
 The map has a box for each thing of the selection too (2026-12-28), in the same panel, all ticked at first.  With some
 ticked the page asks for its frames again, of those (`&things=12.15`), rather than hide what is not ticked: the heat and
 the climbs do not say which ride they are of, so hiding would leave them of all.  What was drawn stays until the new is
