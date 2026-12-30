@@ -15,7 +15,7 @@
 <div id="cursor"></div>
 <div id="over">
 <div id="caption">loading the map ...</div>
-<div id="menus"></div>
+<div id="menus"><div id="lists"></div></div>
 </div>
 <div id="plots"></div>
 </div>
@@ -129,7 +129,9 @@
   const counted = (n, things) => n + ' ' + (n === 1 ? things.replace(/s$/, '') : things);   // "1 route", "2 routes"
   // a popup on what is drawn, where a click on the map says nothing else (with plots it chooses the place they are compared at)
   const popup = (layer, html) => { if (!lines.length) layer.bindPopup(html); };
-  const helpers = { counted, popup, metresPerDegree, text, metresPerPixel, rgb, mix, offsetPath, smoothPath, simplifyPath, densifyPath };
+  // on such a page a click on what is drawn of a place selected (a climb), beside its road, is on the place (see `onDrawn`)
+  const placed = (layer, id) => { if (lines.length) layer.on('click', (e) => { if (onDrawn(String(id), e)) L.DomEvent.stopPropagation(e); }); };
+  const helpers = { counted, popup, placed, metresPerDegree, text, metresPerPixel, rgb, mix, offsetPath, smoothPath, simplifyPath, densifyPath };
 
   // --- the frames: what is common to them (map-style.json), and each with its file, its own style and the name of its drawing
   const common = {{{style}}};
@@ -174,7 +176,7 @@
     const c = map.getCenter();
     try {
       sessionStorage.setItem(kept, JSON.stringify(
-        { off: things.filter((t) => !t.shown).map((t) => t.id), view: [c.lat, c.lng, map.getZoom()], plots: under && under.state(), place, sector: wanted }));
+        { off: things.filter((t) => !t.shown).map((t) => t.id), view: [c.lat, c.lng, map.getZoom()], plots: under && under.state(), place, sector: wanted, offPlaces: [...offPlaces] }));
     } catch (e) { /* (no storage: it just does not keep them) */ }
   }
   window.addEventListener('pagehide', keep);
@@ -222,6 +224,9 @@
   let sectors = new Map();                                        // the climbs and segments selected that they were on (`sectorsOf`)
   let wanted = typeof before.sector === 'string' ? before.sector : null; // the one whose attempts are compared, by its number,
   let sector = null;                                              // and itself, if any attempt on it is there (null: all that pass)
+  const offPlaces = new Set(Array.isArray(before.offPlaces) ? before.offPlaces : []); // those not ticked in their lists
+  const frameOf = (s) => frames.find((f) => f.name === s.kind);   // (the frame of a kind is for all of it: what is not drawn is not there)
+  const there = () => new Map([...sectors].filter(([, s]) => s.shown && (!frameOf(s) || frameOf(s).shown)));
   let passes = null;                                              // where each passes the place, if any does
   let others = false;                                             // whether any goes the other way
   let picked = null;                                              // what the mouse is on in the list,
@@ -244,7 +249,7 @@
     sector = attempts.size ? on : null;
     const found = sector ? attempts : passed;
     // the parts of the sectors there: of each, where the passes of it are, and its ends
-    const parts = [...sector ? [sector] : sectors.values()].map((s) => ({ name: s.name, on: [...found].flatMap(([thing, kms]) =>
+    const parts = [...sector ? [sector] : there().values()].map((s) => ({ name: s.short, on: [...found].flatMap(([thing, kms]) =>
       kms.flatMap((at) => { const st = stretchAt(s, thing, at); return st ? [{ thing, at, from: st[0], to: st[1] }] : []; })) })).filter((s) => s.on.length);
     others = !!p && [...paths.values()].some((path) => passing(path, reversed(p)).length);
     passes = found.size ? found : null;
@@ -254,10 +259,65 @@
       className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path fill="' + {{{focus}}} + '" d="M0,-13 L8,10 L-8,10 Z" transform="rotate(' +
         (Math.atan2(p.east, p.north) * 180 / Math.PI).toFixed(1) + ')"/></svg>' }) }));
     const some = found.size + ' of ' + paths.size + ' ' + subject, times = [...found.values()].flat().length;
-    placeNote = !passes ? '' : 'compared at \u25b2' + (sector ? ' on ' + sector.name + ': ' + (times === 1 ? '1 attempt' : times + ' attempts') + ' by ' + some
+    placeNote = !passes ? '' : 'compared at \u25b2' + (sector ? ' on ' + sector.short + ': ' + (times === 1 ? '1 attempt' : times + ' attempts') + ' by ' + some
       : ': ' + some + (parts.length ? ', on ' + parts.map((s) => s.name).join(', ') + ' (shift-click: only its attempts)' : '')) + (others ? ' (r: the other way)' : '');
     say();
     showDiscs();
+  }
+  // --- the lists of the climbs and of the segments, those most ridden first: the mouse over one picks it out, and a click on its
+  // name compares the attempts on it, from its start
+  const placeLists = new Map();                                   // the panel of each kind
+  const pointed = L.layerGroup().addTo(map);
+  function listPlaces() {
+    for (const s of sectors.values()) s.shown = !offPlaces.has(s.id);
+    for (const kind of new Set([...placeLists.keys(), ...[...sectors.values()].map((s) => s.kind)])) {
+      if (!placeLists.has(kind)) placeLists.set(kind, controls({ parent: lists, kept: 'nch-map-' + kind, folded: true, among: oneOpen }));
+      const mine = [...sectors.values()].filter((s) => s.kind === kind).sort((a, b) => b.of.size - a.of.size || a.short.localeCompare(b.short));
+      const f = frames.find((one) => one.name === kind);
+      placeLists.get(kind).things(kind, mine, () => {
+        for (const s of mine) if (s.shown) offPlaces.delete(s.id); else offPlaces.add(s.id);
+        comparedAt(place, true, wanted);
+        updateShown();
+      }, { over: overPlace, choose: comparePlace, colour: f && f.style.color });
+    }
+    updateShown();
+  }
+  function overPlace(s) {
+    for (const d of shownNow()) if (d.drawn && d.point) d.point(s && s.id);
+    pointed.clearLayers();
+    if (!s) return;
+    const [[thing, stretches]] = s.of, f = frameOf(s);
+    if (paths.has(thing)) pointed.addLayer(L.polyline(pieceOf(paths.get(thing), ...stretches[0]), { color: f && f.style.cursor || {{{focus}}}, weight: 6, interactive: false }));
+  }
+  function comparePlace(s) {
+    const [[thing, stretches]] = s.of, path = paths.get(thing);
+    if (!path) return;
+    compareOn(s, pointAt(path, stretches[0][0]));
+    const bounds = L.latLngBounds(pieceOf(path, ...stretches[0]));
+    if (!inSight(bounds)) fit(bounds);
+  }
+  // compare the attempts on a sector at a place on it, the way it is ridden
+  function compareOn(s, at) {
+    const [here] = sectorsAt(new Map([[s.id, s]]), paths, at);
+    if (here) comparedAt({ lat: at.lat, lon: at.lon, east: here.pass.east, north: here.pass.north, before: here.pass.before, after: here.pass.after }, false, s.id);
+  }
+  // a click on the map is on a road, or with shift on the climb or the segment there (again at the same place: on the next there).
+  // One on what is drawn of a climb (`first`) is on it
+  const reachOf = (lat) => onPlace * metresPerPixel(map.getZoom(), lat);
+  function clicked(at, shift, first) {
+    const onM = reachOf(at.lat), mine = there(), end = endNear(first ? new Map([[first.id, first]]) : mine, paths, at, onM);
+    const to = end || at;                                         // (near where a sector starts or finishes: there exactly)
+    if (first && !shift) return compareOn(first, to);
+    const near = placeNear([...paths.values()], to.lat, to.lon, Math.max(passM, onM));
+    const here = near && shift ? sectorsAt(mine, paths, near, first || end && end.sector) : [];
+    if (!here.length) return comparedAt(near, false);
+    const last = sector && metresApart(place, near) <= Math.max(passM, onM) ? here.findIndex((h) => h.sector === sector) : -1;
+    compareOn(here[(last + 1) % here.length].sector, near);
+  }
+  function onDrawn(id, e) {
+    const s = sectors.get(id), at = s && onSector(s, paths, { lat: e.latlng.lat, lon: e.latlng.lng });
+    if (at) clicked(at, e.originalEvent.shiftKey, s);
+    return !!at;
   }
   function showDiscs() {
     discs.clearLayers();
@@ -281,12 +341,14 @@
     return Promise.all([file('path'), file('stretches')]).then(([csv, stretches]) => {
       if (loadPaths.last !== mine) return;
       sectors = sectorsOf(stretches, byId);
+      listPlaces();
       const got = pathsOf(csv, byId);
       paths = new Map(things.filter((t) => got.has(t)).map((t) => [t, got.get(t)]));
       comparedAt(place, true, wanted);
     }, (e) => { if (loadPaths.last === mine) { placeNote = 'could not load the paths: ' + e; say(); } });
   }
-  let drawn = new Map();                                          // the name of a frame -> what became of it: those on the map
+  const none = () => Object.assign(new Map(), { shared: {} });       // (`shared`: what the drawings of the frames say to each other)
+  let drawn = none();                                          // the name of a frame -> what became of it: those on the map
   let asked = drawn;                                              // those of the things now ticked (another, until they are drawn)
   let order = 0;
   const of = (which, f) => { if (!which.has(f.name)) which.set(f.name, {}); return which.get(f.name); };
@@ -308,13 +370,13 @@
     const s = of(drawn, f);
     if (s.drawn || !s.data) return;
     s.layers = [];
-    const ctx = { map, L, name: f.name, style: f.style, common, helpers,
+    const ctx = { map, L, name: f.name, style: f.style, common, helpers, shared: asked.shared,
                   add: (layer, z) => s.layers.push({ layer, z: z ?? 50, k: order++ }) };
     try { Object.assign(s, (f.drawer ? drawers[f.drawer] : generic)(s.data.features || [], ctx) || {}); s.drawn = true; }
     catch (e) { s.failed = f.name + ': ' + e; }
   }
   const shownNow = () => frames.filter((f) => f.shown).map((f) => of(drawn, f));
-  const updateShown = () => { for (const s of shownNow()) if (s.drawn && s.update) s.update(); };
+  const updateShown = () => { for (const s of shownNow()) if (s.drawn && s.update) s.update((id) => !offPlaces.has(String(id))); };
   const clear = () => { for (const s of drawn.values()) for (const l of s.layers || []) map.removeLayer(l.layer); };
   function arrange() {
     clear();
@@ -382,19 +444,22 @@
     if (Array.isArray(names)) for (const f of frames) f.shown = names.includes(f.name);
   } catch (e) { /* (no storage, or what is there is not ours: the defaults) */ }
   const menus = document.getElementById('menus');
+  const lists = document.getElementById('lists'), oneOpen = [];   // (one of the lists is open at a time)
   const framesMenu = controls({ parent: menus, kept: 'nch-map-frames', folded: true });
+  menus.append(lists);
   framesMenu.title('frames');
   framesMenu.frames(frames, () => {
     try { localStorage.setItem(remembered, JSON.stringify(frames.filter((f) => f.shown).map((f) => f.name))); }
     catch (e) { /* (no storage: the page works, it just does not remember) */ }
+    if (under) comparedAt(place, true, wanted);
     show();
   });
   // (a moment after the last box, as several are often ticked one after another; the view stays if any of it is in sight)
   let waiting = null;
-  if (things.length) controls({ parent: menus, kept: 'nch-map-things' }).things(subject, things, () => {
+  if (things.length) controls({ parent: lists, kept: 'nch-map-things', among: oneOpen }).things(subject, things, () => {
     round++;
     if (picked) over(picked);                                     // (it may be ticked now, or not)
-    asked = new Map();
+    asked = none();
     clearTimeout(waiting);
     waiting = setTimeout(() => {
       if (under) { under.load(); loadPaths(); }
@@ -410,24 +475,15 @@
       (where) => { cursorAt = where; showDiscs(); }, before.plots);
     under.load();
     loadPaths();
-    map.on('click', (e) => {
-      const onM = onPlace * metresPerPixel(map.getZoom(), e.latlng.lat), clicked = { lat: e.latlng.lat, lon: e.latlng.lng };
-      const end = endNear(sectors, paths, clicked, onM), at = end || clicked;   // (near where a sector starts or finishes: there exactly)
-      const near = placeNear([...paths.values()], at.lat, at.lon, Math.max(passM, onM));
-      const here = near && e.originalEvent.shiftKey ? sectorsAt(sectors, paths, near, end && end.sector) : [];
-      if (!here.length) return comparedAt(near, false);
-      // (again at the same place: the next that is there)
-      const last = sector && metresApart(place, near) <= Math.max(passM, onM) ? here.findIndex((h) => h.sector === sector) : -1;
-      const next = here[(last + 1) % here.length];
-      comparedAt({ ...near, east: next.pass.east, north: next.pass.north, before: next.pass.before, after: next.pass.after }, false, next.sector.id);
-    });
+    map.on('click', (e) => clicked({ lat: e.latlng.lat, lon: e.latlng.lng }, e.originalEvent.shiftKey, null));
   }
 
   // --- the keys, and what the mouse does: listed in a box by `?`, until any key or a click closes it (as in the window of `nch`).
   // Those with a `run` are the keys of the page; `plots`: only where there are some
   const keys = [
     { part: 'map', key: 'click a route', does: 'compare the ' + subject + ' there', plots: true },
-    { part: 'map', key: 'shift-click', does: 'only the attempts on the selected climb or segment there; again: on the next', plots: true },
+    { part: 'map', key: 'click a climb', does: 'only the attempts on it (or on a segment)', plots: true },
+    { part: 'map', key: 'shift-click', does: 'the climb or segment there; again: the next', plots: true },
     { part: 'map', key: 'click elsewhere', does: 'from their starts again', plots: true },
     { part: 'map', key: 'r', does: 'compare them the other way', plots: true, run() { if (passes && others) comparedAt(reversed(place), true); } },
     { part: 'map', key: 'wheel, drag', does: 'zoom, move' },
@@ -437,7 +493,7 @@
     { part: 'plots', key: 'wheel, drag', does: 'zoom, move along', plots: true },
     { part: 'plots', key: 'double click', does: 'all of it', plots: true },
     { part: 'list', key: 'mouse over', does: 'its whole name, and pick it out (or show it, if not ticked)' },
-    { part: 'list', key: 'click a name', does: 'only that one' },
+    { part: 'list', key: 'click a name', does: 'only that one; of a climb, the attempts on it' },
     { part: 'page', key: 'click a title', does: 'open it, or close it' },
     { part: 'page', key: 'Ctrl-R', does: 'the selection as it is now' },
     { part: 'page', key: '?', does: 'the keys', run() { help.hidden = false; } }

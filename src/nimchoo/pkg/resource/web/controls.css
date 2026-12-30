@@ -9,6 +9,8 @@
   .controls section { border-top: 1px solid #ddd; padding: 5px 0; }
   .controls h2 { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #666; margin: 0 0 2px; }
   .controls h2 input { margin: 0; }
+  .controls h2 label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .controls .head .colour { display: inline-block; margin-left: 6px; vertical-align: -1px; }
   .controls .item { display: flex; align-items: baseline; gap: 5px; }
   .controls .item input { margin: 0; align-self: center; flex: none; }
   .controls .item label { cursor: pointer; }

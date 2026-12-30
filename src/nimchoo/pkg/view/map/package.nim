@@ -25,16 +25,23 @@
 ## a click away from the routes is no place again.  Of the climbs and segments that are selected (`lnStretches`), those
 ## that are there are marked on the plots, and with shift only the attempts on one of them are compared, the way it is
 ## ridden, all of it in sight: first the one that most of the things were on, and again, the next.  A click near where
-## one starts or finishes is exactly there.  So on such a page nothing drawn on the map has a popup (`helpers.popup`).
+## one starts or finishes is exactly there.  A click on what is drawn of one, beside its road, is on it.  So on such a
+## page nothing drawn on the map has a popup (`helpers.popup`).
+##
+## **The frames are for a kind of thing, the lists for each.**  Under the list of the things is one of the climbs and
+## one of the segments that are selected and that the things were on, the most ridden first; one list is open at a time.
+## What is not ticked in its list, or whose frame is not ticked, is not drawn, not marked on the plots and not found by
+## a click.  The mouse on a name picks it out (`map+climb+cursor`) and fades the others, and a click on the name
+## compares the attempts on it from its start.
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
 ## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script,
 ## which knows no frame: it fetches each frame's file, calls the frame's drawing, fits the view and offers the drawings
 ## generic helpers), `map.css` (the look of the page), `map-style.json` (the corner cutting, `smooth_rounds`) and, for
 ## each frame, a style and a drawing shipped by its provider (`activities-map-routes.json`, `activities-map-routes.js`
-## ...; a frame with no drawing is drawn generically from its style: `frames.nim` has the contract).  The css and the
-## styles have their own colours, and are put into the page.  `geojson.nim` writes a file of features, for the
-## providers.  Offers its page to the server (`web/pages`).
+## ...; a frame with no drawing is drawn generically from its style: `frames.nim` has the contract).  The css has the
+## colours of the page itself; those of what is drawn are the theme's (`page.mapColours`).  `geojson.nim` writes a file
+## of features, for the providers.  Offers its page to the server (`web/pages`).
 
 import ../../../core/[extension, manifest]
 import ../../resource/web/request

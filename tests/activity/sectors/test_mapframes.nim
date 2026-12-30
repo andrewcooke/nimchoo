@@ -50,13 +50,10 @@ suite "sectors frames: gates and efforts":
       s.close()
     let l = extensions.get(mapLinePoint).filterIt(it.kind == lnStretches)[0]
     check l.stretches(s, @[1'i64, 2]).len == 0
-    s.db.execute(
-      "insert into sector_selection(user_id, sector_id, n) select :userId, id, 0 from sector",
-      userId = s.userId,
-    )
+    chooseSectors(w.db)
     let made = l.stretches(s, @[1'i64, 2])
-    check made.mapIt((it.thing, it.name, it.start, it.finish)) ==
-      @[(1'i64, "Cerro", 1.0, 61.0)]
+    check made.mapIt((it.thing, it.kind, it.name, it.start, it.finish)) ==
+      @[(1'i64, "climbs", "Cerro", 1.0, 61.0)]
     check l.stretches(s, @[2'i64]).len == 0
   test "the efforts and the gates follow the climbs and the efforts as they are":
     let w = world(dir, "effortsfollow")

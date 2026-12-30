@@ -3,7 +3,7 @@
 ## kind says which sectors are its (`members`, a piece of query of its own package, which may read its table), so that
 ## choosing climbs leaves the segments chosen, and the other way round.
 
-import std/options
+import std/[options, sequtils, sets]
 import ../../../core/[errors, ids]
 import ../../resource/db/[sqltext, statement, store]
 import ../../spine/user/session
@@ -89,3 +89,11 @@ proc ofActivities*(
       )
       .with("ids", jsonList(activities)),
   )
+
+proc chosenOfActivities*(
+    st: Session, k: SectorKind, activities: seq[ActivityId]
+): seq[int64] {.raises: [StoreError].} =
+  ## The sectors of the kind in the store's user's selection that the activities rode, in the kind's own order: what a
+  ## map of the activities draws of them, and compares attempts on.
+  let chosen = chosenOf(st, k).toHashSet
+  ofActivities(st, k, activities).filterIt(it in chosen)

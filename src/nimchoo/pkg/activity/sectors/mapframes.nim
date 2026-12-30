@@ -174,7 +174,7 @@ const
     name: "templates/activities-map-sectors.js", data: staticRead("map-sectors.js")
   )
     ## the drawing of a kind's sectors, whose features have an id, a name, a length_m and facts (for the popup)
-  sectorsStyleKeys* = @["opacity", "width_m", "gap_m", "lane_m"]
+  sectorsStyleKeys* = @["opacity", "others_opacity", "width_m", "gap_m", "lane_m"]
     ## the keys of a kind's style that `sectorsScript` reads
 
 proc contributions*(): seq[Contribution] =

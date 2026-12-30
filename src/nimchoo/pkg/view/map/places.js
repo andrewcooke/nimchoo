@@ -103,17 +103,19 @@
   // the distances at which a path passes a place in its direction
   const passing = (p, place) => passesOf(p, place.lat, place.lon, passM).filter((q) => sameWay(q, place)).map((q) => q.km);
 
-  // the places selected (climbs, segments) that things were on, in their order, by number: { id, name, of (a Map from things to
-  // the stretches of each, [from, to] in km) }, from a file with a row a stretch: the thing, the place, from, to, the name
+  // the places selected (climbs, segments) that things were on, in their order, by number: { id, kind ("climbs"), short, label (its
+  // name, and all that is said of it), of (a Map from things to the stretches of each, [from, to] in km) }, from a file with a row
+  // a stretch: the thing, the place, from, to, the kind, the name
   function sectorsOf(csv, byId) {
     const sectors = new Map();
     for (const row of csv.trimEnd().split('\n')) {
-      const [thing, id, from, to, ...name] = row.split(','), t = byId.get(Number(thing));
+      const [thing, id, from, to, kind, ...name] = row.split(','), t = byId.get(Number(thing));
       if (!t) continue;
-      if (!sectors.has(id)) sectors.set(id, { id, name: name.join(','), of: new Map() });
+      if (!sectors.has(id)) sectors.set(id, { id, kind, short: name.join(','), label: '', of: new Map() });
       const of = sectors.get(id).of;
       of.set(t, (of.get(t) || []).concat([[Number(from), Number(to)]]));
     }
+    for (const s of sectors.values()) s.label = s.short + ' (ridden by ' + s.of.size + ' of them)';
     return sectors;
   }
   // the stretch of a thing on a sector that a distance is in (a little outside too, as a gate is crossed beside its middle)
@@ -139,4 +141,14 @@
       if (p && metresApart(p, at) < off) { best = { sector, ...p }; off = metresApart(p, at); }
     }
     return best;
+  }
+  // the place on the road of a sector nearest to a point, which may be as far from it as the sector is drawn
+  function onSector(sector, paths, at) {
+    const [thing] = sector.of.keys();
+    return passesOf(paths.get(thing), at.lat, at.lon, 300).filter((q) => stretchAt(sector, thing, q.km)).reduce((a, b) => (a && a.off <= b.off ? a : b), null);
+  }
+  // the points of a path from a distance to another
+  function pieceOf(p, from, to) {
+    const inside = [...p.km.keys()].filter((i) => p.km[i] > from && p.km[i] < to).map((i) => [p.lat[i], p.lon[i]]);
+    return [pointAt(p, from), pointAt(p, to)].map((q) => (q ? [[q.lat, q.lon]] : [])).reduce((a, b) => [...a, ...inside, ...b]);
   }

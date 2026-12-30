@@ -16,12 +16,12 @@ proc stretches(
 ): seq[Stretch] {.nimcall, raises: [StoreError].} =
   ## The efforts of the rides on what is selected, in the order of each kind's selection, one kind after another.
   var ids: seq[int64]
-  var names: Table[int64, string]
+  var known: Table[int64, tuple[kind, name: string]]
   for kind in st.extensions.get(sectorKindPoint):
     let chosen = chosenOf(st, kind)
     ids.add chosen
     for d in kind.describe(st, chosen):
-      names[d.id] = d.cells[0].plainText
+      known[d.id] = (kind.name, d.cells[0].plainText)
   for e in st.db.query(
     tuple[sector, activity: int64, start, finish: float],
     """select e.sector_id, e.activity_id, e.start_epoch, e.finish_epoch
@@ -34,7 +34,8 @@ proc stretches(
     result.add Stretch(
       thing: e.activity,
       place: e.sector,
-      name: names.getOrDefault(e.sector),
+      kind: known.getOrDefault(e.sector).kind,
+      name: known.getOrDefault(e.sector).name,
       start: e.start,
       finish: e.finish,
     )

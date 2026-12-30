@@ -63,7 +63,14 @@ suite "map lines: the path":
 suite "map lines: the stretches on the places selected":
   test "each is a row with where it is along its thing, in the order given; one outside the distances is left out":
     proc on(thing, place: int64, name: string, start, finish: float): Stretch =
-      Stretch(thing: thing, place: place, name: name, start: start, finish: finish)
+      Stretch(
+        thing: thing,
+        place: place,
+        kind: "climbs",
+        name: name,
+        start: start,
+        finish: finish,
+      )
 
     let along = {7'i64: ride(0.0, 0.1, 0.3), 8'i64: ride(0.0, 1.0)}.toTable
     check stretchesCsv(
@@ -75,7 +82,8 @@ suite "map lines: the stretches on the places selected":
         on(9, 1, "a", 0, 10),
       ],
       along,
-    ) == "7,2,0.200,0.300,Cerro, el\n7,1,0.025,0.100,a\n8,1,0.000,1.000,a\n"
+    ) ==
+      "7,2,0.200,0.300,climbs,Cerro, el\n7,1,0.025,0.100,climbs,a\n8,1,0.000,1.000,climbs,a\n"
 
 suite "map lines: those of the program":
   test "a subject with lines has one distance and one path, and two values shown at first; no line has the name of a frame":

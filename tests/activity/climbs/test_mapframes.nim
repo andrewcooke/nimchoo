@@ -18,9 +18,10 @@ proc frameOf(name: string): MapFrame =
   raiseAssert "no such frame: " & name
 
 suite "climbs frames: the climbs":
-  test "the climbs the selected activities went up are a frame of their own":
+  test "the climbs selected that the selected activities went up are a frame of their own":
     let w = world(dir, "climbs")
     withClimb(w.db)
+    chooseSectors(w.db)
     check map(w.db) == exitOk
     check kinds(parseFile(frameFile(w.cache, "routes"))) == @["route", "route"]
     let j = parseFile(frameFile(w.cache, "climbs"))
@@ -28,9 +29,21 @@ suite "climbs frames: the climbs":
     let c = j["features"][0]["properties"]
     check c["name"].getStr == "Cerro" and c["facts"].getStr.contains("+90m·4C, ") and
       c["gain_m"].getInt == 90
+  test "a climb that is not selected is not drawn, nor one selected that none of them went up":
+    let w = world(dir, "unselected")
+    withClimb(w.db)
+    check map(w.db, "--frames", "climbs") == exitOk
+    check kinds(parseFile(frameFile(w.cache, "climbs"))).len == 0
+    chooseSectors(w.db)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
+    s.db.execute("delete from effort")
+    s.close()
+    check map(w.db, "--frames", "climbs") == exitOk
+    check kinds(parseFile(frameFile(w.cache, "climbs"))).len == 0
   test "the climbs follow the data as they are: a rename, a gain (and so a category), a retiring":
     let w = world(dir, "live")
     withClimb(w.db)
+    chooseSectors(w.db)
     check map(w.db, "--frames", "climbs") == exitOk
     let path = frameFile(w.cache, "climbs")
     for (sql, expected) in [
@@ -101,15 +114,6 @@ suite "climbs frames: each declares the tables it reads":
       check undeclared(read, f.tables).len == 0
 
 suite "climbs frames: the climbs subject":
-  proc chooseClimb(db: string) =
-    let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
-    defer:
-      s.close()
-    s.db.execute(
-      "insert into sector_selection(user_id, sector_id, n) select :userId, id, (select count(*) from sector_selection where user_id = :userId) + row_number() over (order by id) - 1 from sector",
-      userId = s.userId,
-    )
-
   test "an empty climbs selection is said, and nothing is made (no failure)":
     let w = world(dir, "subject-empty")
     withClimb(w.db)
@@ -119,7 +123,7 @@ suite "climbs frames: the climbs subject":
   test "the climbs of the selection, their gates, and the routes of the rides up them":
     let w = world(dir, "subject")
     withClimb(w.db)
-    chooseClimb(w.db)
+    chooseSectors(w.db)
     check map(w.db, "climbs", "--frames", "climbs", "gates", "routes") == exitOk
     check kinds(parseFile(frameFile(w.cache, "climbs", "climbs"))) == @["climb"]
     check kinds(parseFile(frameFile(w.cache, "gates", "climbs"))).len == 2
@@ -129,7 +133,7 @@ suite "climbs frames: the climbs subject":
   test "each of the climbs subject's frames declares the tables it reads":
     let w = world(dir, "subject-declared")
     withClimb(w.db)
-    chooseClimb(w.db)
+    chooseSectors(w.db)
     var n = 0
     for f in extensions.get(mapFramePoint):
       if f.subject != "climbs":
@@ -152,7 +156,7 @@ suite "climbs frames: the climbs subject":
   test "the climbs subject's frames do not read the activities' selection":
     let w = world(dir, "subject-own")
     withClimb(w.db)
-    chooseClimb(w.db)
+    chooseSectors(w.db)
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("delete from activity_selection")
     s.close()

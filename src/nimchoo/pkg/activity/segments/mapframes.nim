@@ -1,15 +1,17 @@
-## The frames of the segments subject on a map (`map/frames`): the segments, drawn as bands beside the road as the
+## The frames of the segments on a map (`map/frames`).  For the activities: the segments selected that they rode.  For
+## the segments, the subject: the segments, drawn as bands beside the road as the
 ## climbs are (`sectors.sectorsScript`, in the segments' colours), their gates (drawn as `sectors` draws gates), and the
 ## routes of your rides over them (`sectors.routesOver`).  The frames only read.  The style is shipped here, next to the
 ## frame.
 
 import std/[options, sequtils, tables]
-import ../../../core/[errors, extension, markup]
+import ../../../core/[errors, extension, ids, markup]
 import ../../resource/cache/unpack
 import ../../resource/db/statement
 import ../../spine/user/session
 import ../activities/mapframes as activityFrames
 import ../sectors/[display, mapfeatures, shown]
+import ../sectors/chosen as sectorsChosen
 import ../sectors/mapframes as sectorFrames
 import ../../view/map/[frames, geojson]
 import ./[mapfeatures, sectorkind]
@@ -40,6 +42,13 @@ proc segmentsOf(
 proc makeSegments(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
   result.geojson = featureCollection(segmentsOf(st, things).mapIt(segmentFeature(it)))
 
+proc makeRidden(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
+  ## Of the activities: the segments selected that they rode.
+  let ids = things.mapIt(ActivityId(it))
+  result.geojson = featureCollection(
+    segmentsOf(st, chosenOfActivities(st, segmentKind, ids)).mapIt(segmentFeature(it))
+  )
+
 proc makeGates(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
   result.geojson = featureCollection(
     sectorFrames.gatesOf(st, things, @[segmentKind]).mapIt(gateFeature(it))
@@ -52,14 +61,31 @@ const
   subjectTables = @["segment", "sector", "sector_selection"]
     ## what the segments subject's segments and gates read (the last by the kind's description of them, which says which
     ## are selected)
+  segmentColours =
+    @[(key: "color", style: "segment"), (key: "cursor", style: "segment+cursor")]
   segmentsStyle = Bundle(
     name: "templates/activities-map-segments.json",
     data: staticRead("map-segments.json"),
   )
 
 proc contributions*(): seq[Contribution] =
-  ## The frames of the segments subject.
+  ## The frames of the segments, for the activities and for the subject.
   @[
+    contribute(
+      mapFramePoint,
+      MapFrame(
+        subject: "activities",
+        name: "segments",
+        summary: ~"the segments of the selection that the activities rode",
+        shown: false,
+        tables: subjectTables & @["activity", "effort"],
+        make: makeRidden,
+        style: segmentsStyle,
+        styleKeys: sectorsStyleKeys,
+        colours: segmentColours,
+        script: some(sectorsScript),
+      ),
+    ),
     contribute(
       mapFramePoint,
       MapFrame(
@@ -86,7 +112,7 @@ proc contributions*(): seq[Contribution] =
         make: makeSegments,
         style: segmentsStyle,
         styleKeys: sectorsStyleKeys,
-        colours: @[(key: "color", style: "segment")],
+        colours: segmentColours,
         script: some(sectorsScript),
       ),
     ),

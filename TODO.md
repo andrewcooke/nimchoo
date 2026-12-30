@@ -27,7 +27,9 @@ coloured by the order of the selection (`nch activities --sort KEY
   Shift-click is the same place, but only the attempts on the sector
   there, in its direction; again, the next sector if several overlap.
   A click near a sector's start or finish snaps to it.  An activity is
-  picked out in the list, not on the map.
+  picked out in the list, not on the map.  The climbs and segments have
+  lists too, with boxes, under the activities'; `frames` is for all of a
+  kind (done, with the colours in the theme, `map+climb`).
 * the colours are a new style of the theme, a range, chosen for the
   pages (which are light, and read no theme today): `rank`, 0 the
   first of the selection, read in the worker with `theme.lookOf`.

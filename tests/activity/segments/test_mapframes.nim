@@ -30,6 +30,13 @@ suite "segments frames: the segments subject":
     check kinds(parseFile(frameFile(w.cache, "routes", "segments"))) ==
       @["route"] # (ride 1 rode it; ride 2 did not)
 
+  test "of the activities, the segments selected that they rode":
+    let w = world(dir, "activities")
+    withClimb(w.db)
+    withSegment(w.db)
+    chooseSectors(w.db)
+    check map(w.db, "--frames", "segments") == exitOk
+    check kinds(parseFile(frameFile(w.cache, "segments"))) == @["segment"]
   test "what a frame draws is brought up to date first: a segment that is no longer a path ridden most is dropped":
     let w = world(dir, "kept")
     withSegment(w.db) # (a path no one rode)
@@ -54,7 +61,7 @@ suite "segments frames: the segments subject":
     withSegment(w.db)
     var n = 0
     for f in extensions.get(mapFramePoint):
-      if f.subject != "segments":
+      if f.subject != "segments" and f.name != "segments":
         continue
       inc n
       checkpoint f.name
@@ -70,4 +77,4 @@ suite "segments frames: the segments subject":
       check read.len > 0
       check undeclared(read, f.tables).len == 0
       check made.warnings.len == 0
-    check n == 3
+    check n == 4

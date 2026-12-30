@@ -1,4 +1,4 @@
-## The frames of the climbs on a map (`map/frames`).  For the activities: the climbs the activities went up;
+## The frames of the climbs on a map (`map/frames`).  For the activities: the climbs selected that they went up;
 ## `climbs` supports that subject, it does not manage it, and a note says when some
 ## activities have no climbs worked out (the import and `nch climbs` do that).  (Their gates and efforts are frames of
 ## `sectors`.)  For the climbs, the subject it manages: the climbs, their gates (drawn as
@@ -58,7 +58,7 @@ proc makeClimbs(st: Session, things: seq[int64]): FrameData {.raises: [StoreErro
   let ids = things.mapIt(ActivityId(it))
   result.warnings = unworked(st, ids)
   result.geojson = featureCollection(
-    climbsOf(st, ofActivities(st, climbKind, ids)).mapIt(climbFeature(it))
+    climbsOf(st, chosenOfActivities(st, climbKind, ids)).mapIt(climbFeature(it))
   )
 
 # --- the climbs subject
@@ -81,11 +81,14 @@ proc makeSubjectRoutes(
   routesOver(st, things, climbKind)
 
 const
-  climbTables = @["activity", "climb", "climbs_done", "effort", "sector"]
-    ## what the climbs frame of the activities reads (it works nothing out)
+  climbTables = @[
+    "activity", "climb", "climbs_done", "effort", "sector", "sector_selection"
+  ] ## what the climbs frame of the activities reads (it works nothing out)
   subjectTables = @["climb", "sector", "sector_selection"]
     ## what the climbs subject's climbs and gates read (the last by the kind's description of them, which says which are
     ## selected)
+  climbColours =
+    @[(key: "color", style: "climb"), (key: "cursor", style: "climb+cursor")]
   climbsStyle = Bundle(
     name: "templates/activities-map-climbs.json", data: staticRead("map-climbs.json")
   )
@@ -98,13 +101,13 @@ proc contributions*(): seq[Contribution] =
       MapFrame(
         subject: "activities",
         name: "climbs",
-        summary: ~"the climbs the activities went up",
+        summary: ~"the climbs of the selection that the activities went up",
         shown: true,
         tables: climbTables,
         make: makeClimbs,
         style: climbsStyle,
         styleKeys: sectorsStyleKeys,
-        colours: @[(key: "color", style: "climb")],
+        colours: climbColours,
         script: some(sectorsScript),
       ),
     ),
@@ -134,7 +137,7 @@ proc contributions*(): seq[Contribution] =
         make: makeSubjectClimbs,
         style: climbsStyle,
         styleKeys: sectorsStyleKeys,
-        colours: @[(key: "color", style: "climb")],
+        colours: climbColours,
         script: some(sectorsScript),
       ),
     ),

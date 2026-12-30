@@ -170,3 +170,13 @@ proc selectedOf*(f: MapFrame, st: Session): seq[int64] =
 proc makeSelected*(f: MapFrame, st: Session): FrameData =
   ## The frame of the user's selection of its subject, as the map makes it.
   f.make(st, f.selectedOf(st))
+
+proc chooseSectors*(db: string) =
+  ## Every sector there is, chosen.
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
+  defer:
+    s.close()
+  s.db.execute(
+    "insert or ignore into sector_selection(user_id, sector_id, n) select :userId, id, (select count(*) from sector_selection where user_id = :userId) + row_number() over (order by id) - 1 from sector",
+    userId = s.userId,
+  )

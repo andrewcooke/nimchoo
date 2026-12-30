@@ -2,7 +2,8 @@
     road, marking sections of it, in metres on the ground: width_m wide, gap_m from the routes, lane_m from the
     middle of one lane to the next (segments on the same stretch of road go in different lanes, alternately on each side).  Being
     sizes on the ground, they are bands when zoomed in and all but disappear when zoomed out.  The colour is
-    the theme's, `map+segment`. }}
+    the theme's, `map+segment`, and `map+segment+cursor` for the one that the mouse is on in the list,
+    when the others are faded to others_opacity. }}
 {
-  "opacity": 0.6, "width_m": 15, "gap_m": 15, "lane_m": 18
+  "opacity": 0.6, "others_opacity": 0.15, "width_m": 15, "gap_m": 15, "lane_m": 18
 }

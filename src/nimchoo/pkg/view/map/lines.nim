@@ -30,7 +30,7 @@ type
 
   Stretch* = object ## the part of a thing that was on a named place (a climb)
     thing*, place*: int64
-    name*: string ## the place's
+    kind*, name*: string ## the place's: "climbs" (as its frame is called), and which
     start*, finish*: float ## the instants it came to it and left it
 
   MakeStretches* = proc(st: Session, things: seq[int64]): seq[Stretch] {.
@@ -162,9 +162,9 @@ func corners*(along: openArray[LinePoint], path: seq[seq[Coord]]): string =
 func stretchesCsv*(
     stretches: openArray[Stretch], along: Table[int64, seq[LinePoint]]
 ): string =
-  ## A row a stretch: its thing's number, its place's, the distances (km, to a metre) from which to which it is, and the
-  ## place's name (last, as it may have commas).  One that is not within the distances of its thing (`along`) is left
-  ## out.
+  ## A row a stretch: its thing's number, its place's, the distances (km, to a metre) from which to which it is, and
+  ## the kind and the name of the place (last, as it may have commas).  One that is not within the distances of its
+  ## thing (`along`) is left out.
   var distances: Table[int64, Along]
   for thing, points in along:
     distances[thing] = Along(points: points)
@@ -175,6 +175,7 @@ func stretchesCsv*(
         var cells = @[$s.thing, $s.place]
         for km in ends:
           cells.add formatFloat(km.get, ffDecimal, 3)
+        cells.add s.kind
         cells.add s.name.splitLines.join(" ")
         result.add cells.join(",") & "\n"
 

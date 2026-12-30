@@ -430,6 +430,13 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+Lists of the climbs and of the segments on the map (2026-12-30, the author): `frames` is the global control and the
+lists the fine one, a box for each, so both were kept.  What is drawn, listed, marked on the plots and found by a click
+is now one set, the climbs and segments that are selected and that the rides were on; the `climbs` frame used to draw
+all that the rides went up, and the segments had no frame on the map of the activities.  Clicks: climbs are drawn beside
+the road, up to about 60 m from it, so a click on one missed the route and undid the comparison; it is now a click on
+that climb.  Shift-click was to go, as the lists do its work, but was kept: it is the quick way when zoomed out.
+
 The colours of what is drawn on the map are the theme's (2026-12-30, the author), each inside an outer style `map` that
 only the page uses: `map+climb`, and where a theme has no such rule, what the thing is elsewhere (`map+start` or
 `start`), by the rule that themes have already (the most names win).  The page is light in every theme, so the two
