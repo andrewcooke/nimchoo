@@ -27,14 +27,13 @@
       said.style.top = Math.max(0, Math.min(row.getBoundingClientRect().top, innerHeight - said.offsetHeight)) + 'px';
     }
     body.addEventListener('scroll', () => say(null, ''), { capture: true });
-    let title = '', colour = null, listed = null;
+    let title = '', listed = null;
     try { folded = (localStorage.getItem(kept) || (folded ? 'folded' : 'open')) === 'folded'; } catch (e) { /* (no storage) */ }
     function show() {
       panel.classList.toggle('folded', folded);
       head.setAttribute('aria-expanded', String(!folded));
       head.textContent = (folded ? '\u25b8 ' : '\u25be ');
       named(head, title);
-      if (colour) make('span', head, { className: 'colour' }).style.background = colour;
     }
     function fold(to) {
       if (folded === to) return;
@@ -62,8 +61,8 @@
       return { row, input, text: () => make('label', row, { htmlFor: id, textContent: name }) };
     }
     return {
-      // its first line, and a colour to show there
-      title: (t, c = null) => { title = t; colour = c; show(); },
+      // its first line
+      title: (t) => { title = t; show(); },
       hint: (t) => { hint.textContent = t; },
       // a box for each of the frames ({ name, summary, shown, and perhaps swatches, the colours it is drawn in }): `changed(frame)` once its `shown` is as ticked
       frames(frames, changed) {
@@ -86,11 +85,11 @@
         }
       },
       // a box for each of the things of a kind ({ name, label, shown }: its name, and all there is to say of it), in place of
-      // those listed before; how many are ticked is the panel's first line, with the `colour` of the kind.  One with a `colour` has
+      // those listed before; how many are ticked is the panel's first line.  One with a `colour` has
       // it beside its box.  A click on a name ticks only that one, or is `choose(thing)`.  `over(thing)`: the mouse is over it (null:
       // over none).  With three or more, a box above is for all of them (a dash: some are ticked); with more than `most` it only
       // unticks
-      things(name, things, changed, { most = Infinity, over = () => {}, choose = null, colour = null } = {}) {
+      things(name, things, changed, { most = Infinity, over = () => {}, choose = null } = {}) {
         if (listed) listed.remove();
         say(null, '');
         const { s, h } = section('');
@@ -105,7 +104,7 @@
             every.indeterminate = n > 0 && n < things.length;
             every.disabled = n === 0 && things.length > most;
           }
-          this.title(things.length === 1 && n === 1 ? things[0].name : n + ' of ' + things.length + ' ' + name, colour);
+          this.title(things.length === 1 && n === 1 ? things[0].name : n + ' of ' + things.length + ' ' + name);
         };
         const tick = (on) => {
           for (const t of things) { t.shown = on(t); inputs.get(t).checked = t.shown; }

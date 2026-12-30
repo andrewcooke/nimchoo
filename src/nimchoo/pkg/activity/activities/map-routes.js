@@ -2,7 +2,7 @@
 // system/templates/ (delete it to have the system standard again).  The numbers and colours are in activities-map-routes.json.
 //
 // Each route is where it was ridden: those over the same road are one line, and the one picked out in the list is on top.  While
-// climbs or segments are drawn, only the parts of the routes on them are in full colour.
+// climbs or segments are drawn (activities-map-ridden.js) they are faint, under the parts on those.
 (features, ctx) => {
   const { L, helpers: h } = ctx, s = ctx.style;
   const rounds = ctx.common.smooth_rounds;
@@ -22,33 +22,20 @@
     }
   });
   ctx.add(layer, 20);
-  const onThem = L.featureGroup();                                // the parts on the climbs and segments that are drawn
-  ctx.add(onThem, 21);
   const n = routes.length;
-  // all in the one colour, or, with parts of them given (`ridden`), those in it and the rest fainter; the one picked out on top,
-  // in its colour in the list, and the others faded
-  let parts = null, picked = null;
-  function draw() {
-    layer.eachLayer((l) => {
-      const me = picked && l.feature.properties.id === picked.id;
-      l.setStyle({ color: me ? picked.colour || s.color : parts ? s.faint : s.color, weight: me ? s.picked_weight : s.weight,
-                   opacity: !picked || me ? s.opacity : s.others_opacity });
-    });
-    onThem.setStyle({ opacity: picked ? s.others_opacity : s.opacity });
-  }
+  // all in the one colour, or fainter; the one picked out on top, in its colour in the list, and the others faded
+  let faint = false, picked = null;
+  const draw = () => layer.eachLayer((l) => {
+    const me = picked && l.feature.properties.id === picked.id;
+    l.setStyle({ color: me ? picked.colour || s.color : faint ? s.faint : s.color, weight: me ? s.picked_weight : s.weight,
+                 opacity: !picked || me ? s.opacity : s.others_opacity });
+  });
   const pick = (t) => {
     picked = t;
     draw();
     layer.eachLayer((l) => { if (!t || l.feature.properties.id === t.id) l.bringToFront(); });
-    if (!t) onThem.bringToFront();
   };
-  const update = (on, ridden = null) => {
-    if (ridden === parts) return;                                 // (only the zoom has changed)
-    parts = ridden;
-    onThem.clearLayers();
-    for (const p of parts || []) onThem.addLayer(L.polyline(h.smoothPath(p, rounds), { color: s.color, weight: s.weight, interactive: false }));
-    draw();
-  };
+  const update = (on, ridden) => { if (faint !== !!ridden) { faint = !!ridden; draw(); } };
   return {
     pick, update,
     bounds: layer.getBounds(), rank: 1,

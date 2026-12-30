@@ -86,8 +86,7 @@ const
   subjectTables = @["climb", "sector", "sector_selection"]
     ## what the climbs subject's climbs and gates read (the last by the kind's description of them, which says which are
     ## selected)
-  climbColours =
-    @[(key: "color", style: "climb"), (key: "cursor", style: "climb+cursor")]
+  climbColours = @[(key: "color", style: "climb")]
   climbsStyle = Bundle(
     name: "templates/activities-map-climbs.json", data: staticRead("map-climbs.json")
   )
@@ -104,10 +103,10 @@ proc contributions*(): seq[Contribution] =
         shown: false,
         tables: climbTables,
         make: makeClimbs,
-        style: climbsStyle,
-        styleKeys: sectorsStyleKeys,
-        colours: climbColours,
-        script: some(sectorsScript),
+        style: routesStyle,
+        styleKeys: routesStyleKeys,
+        colours: riddenColours("climb"),
+        script: some(riddenScript),
       ),
     ),
     contribute(

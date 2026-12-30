@@ -12,22 +12,21 @@
 ## **A drawing** is a script template holding one JavaScript function, `(features, ctx) => { ... }`, called by the page
 ## once, the first time the frame is shown, with the features of its data (which the page fetches from its own address
 ## with `?frame=NAME`).  `ctx` has `map` and `L` (Leaflet), `name` (the frame's), `style` (its own, filled in),
-## `common` (`map-style.json`), `shared` (an object that the drawings of the page see, made anew when all are drawn
-## again: the lanes that the climbs have taken, for the segments), `helpers` (`popup`, in place of Leaflet's
-## `bindPopup`, `text`, `counted`, `smoothPath`, `simplifyPath`, `metresPerDegree`, `metresPerPixel`, `rgb`, `mix`: see
-## `page.html`) and `add(layer, z)`.  **Every layer of the frame goes through `add`**, never onto the map directly: the
-## page shows and hides a frame (its box in the list of frames) by putting its layers on the map or taking them off, in
-## order of `z` (so what is underneath does not depend on the order frames are shown in: the heat 0, climbs 10, routes
-## 20, gates 40; the generic drawing 50); a layer whose content changes with the zoom (the heat's levels) is a group
-## whose content `update` changes.  It returns `{ bounds, rank, caption, update, pick, point }`, each optional: the
-## view is fitted to the `bounds` of the frames shown when the page opens with the lowest `rank` that have any (routes
-## 1, the others 2, the heat 3); `caption` says what is drawn; `update` is called whenever the frame is shown and on
-## every zoom while it is, with which places are ticked in their lists (a function of the id of a climb), and the parts
-## of the rides on those that are drawn (lines of `[lat, lon]`; null: none is drawn, so the routes are plain), as it is
-## when any of that changes; `pick` with the thing to pick out from the others (null: none), as the mouse is over it in
-## the list, and `point` likewise with the id of a place selected (`helpers.placed(layer, id)`: a click on the layer is
-## on the place).  **Without a script** the frame is drawn from its style alone: lines, polygons and points in `color`,
-## `weight`, `opacity`, `fill_opacity` and `radius` (points), with every property in a popup.
+## `common` (`map-style.json`), `helpers` (`popup`, in place of Leaflet's `bindPopup`, `text`, `counted`, `smoothPath`,
+## `simplifyPath`, `metresPerDegree`, `metresPerPixel`, `rgb`, `mix`: see `page.html`) and `add(layer, z)`.  **Every
+## layer of the frame goes through `add`**, never onto the map directly: the page shows and hides a frame (its box in
+## the list of frames) by putting its layers on the map or taking them off, in order of `z` (so what is underneath does
+## not depend on the order frames are shown in: the heat 0, climbs 10, routes 20, gates 40; the generic drawing 50); a
+## layer whose content changes with the zoom (the heat's levels) is a group whose content `update` changes.  It returns
+## `{ bounds, rank, caption, update, pick, places }`, each optional: the view is fitted to the `bounds` of the frames
+## shown when the page opens with the lowest `rank` that have any (routes 1, the others 2, the heat 3); `caption` says
+## what is drawn; `update` is called whenever the frame is shown and on every zoom while it is, with which climbs and
+## segments are on the map (a function of the id of one), and the parts of the rides on them (a Map, by the name of the
+## frame, of lines of `[lat, lon]`; null when no such frame is on), as it is when any of that changes; `pick` with the
+## thing to pick out from the others (null: none), as the mouse is over it in the list; `places` says that the frame
+## draws those parts (`sectors/map-ridden.js`).  **Without a script** the frame is drawn from its style alone: lines,
+## polygons and points in `color`, `weight`, `opacity`, `fill_opacity` and `radius` (points), with every property in a
+## popup.
 
 import std/options
 import ../../../core/[errors, extension, line]

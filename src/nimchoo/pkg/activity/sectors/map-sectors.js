@@ -14,7 +14,6 @@
   const sameRoadLengthM = 60;     // ... along at least this length (so roads that merely cross are not the same road)
   const reach = 5;                // a band is worked out from the road at so many points in its distance from it
   const cleanM = 1;               // how far the points kept of it may stray from the curve (the rest are dropped)
-  const pickedPx = 5;             // the one picked out in the list is at least this wide, in pixels, however far out
 
   // how far from the road (in metres, negative: to the right of the direction of travel) the middle of a lane is.  The lanes
   // alternate sides of the road: 0 to the right, 1 to the left, 2 further right, 3 further left ...
@@ -48,12 +47,11 @@
     return { points, near, box };
   }
 
-  // the lane (0, 1, 2 ...) of each sector, by its id: one that no other on the same road has, of those that another frame has drawn
-  // too (`shared`: the climbs and the segments)
+  // the lane (0, 1, 2 ...) of each sector, by its id: one that no other on the same road has
   function lanesOf(sectors) {
     const sorted = sectors.slice().sort((a, b) => b.properties.length_m - a.properties.length_m || a.properties.id - b.properties.id);
     if (sorted.length === 0) return new Map();
-    const all = ctx.shared.lanes ??= { origin: sorted[0].geometry.coordinates[0], taken: [] };
+    const origin = sorted[0].geometry.coordinates[0], placed = [];
     const boxesMeet = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
     const shares = (a, b) => {                                    // whether a runs along b for long enough
       let along = 0;
@@ -62,12 +60,12 @@
     };
     const lanes = new Map();
     for (const f of sorted) {
-      const road = roadOf(f.geometry.coordinates, all.origin, sameRoadM);
-      const taken = new Set(all.taken.filter((o) => boxesMeet(road.box, o.road.box) && (shares(road, o.road) || shares(o.road, road))).map((o) => o.lane));
+      const road = roadOf(f.geometry.coordinates, origin, sameRoadM);
+      const taken = new Set(placed.filter((o) => boxesMeet(road.box, o.road.box) && (shares(road, o.road) || shares(o.road, road))).map((o) => o.lane));
       let lane = 0;
       while (taken.has(lane)) lane++;
       lanes.set(f.properties.id, lane);
-      all.taken.push({ road, lane });
+      placed.push({ road, lane });
     }
     return lanes;
   }
@@ -105,7 +103,6 @@
       const p = f.properties || {};
       l.bindTooltip(h.text(p.name || ''), { sticky: true });
       h.popup(l, '<b>' + h.text(p.name || '') + '</b><br>' + h.text(p.facts || ''));
-      h.placed(l, p.id);
       placed.push([f, f.geometry.coordinates, l]);
     }
   });
@@ -116,23 +113,10 @@
     const drawn = beside(original, off);
     l.setLatLngs(L.GeoJSON.coordsToLatLngs(drawn, 0));
   });
-  // those that are ticked (`on`), the one the mouse is on in the list in its colour and the others faded
-  let on = () => true, at = null;
-  const update = (ticked = on) => {
-    on = ticked;
+  const update = () => {
     const weight = s.width_m / h.metresPerPixel(map.getZoom(), map.getCenter().lat);
-    for (const [f, , l] of placed) {
-      const id = String(f.properties.id), me = id === at;
-      if (on(id) !== layer.hasLayer(l)) { if (on(id)) layer.addLayer(l); else layer.removeLayer(l); }
-      l.setStyle({ weight: me ? Math.max(weight, pickedPx) : weight, color: me ? s.cursor : s.color, opacity: me ? 1 : at === null ? s.opacity : s.others_opacity });
-    }
-  };
-  // (the one picked out is over the routes while it is)
-  const point = (id) => {
-    at = id;
-    update();
-    for (const [f, , l] of placed) if (layer.hasLayer(l)) { if (String(f.properties.id) === at) l.bringToFront(); else l.bringToBack(); }
+    placed.forEach(([, , l]) => l.setStyle({ weight }));
   };
   const caption = features.length ? h.counted(features.length, ctx.name) : '';
-  return { bounds: layer.getBounds(), rank: 2, update, point, caption };
+  return { bounds: layer.getBounds(), rank: 2, update, caption };
 }

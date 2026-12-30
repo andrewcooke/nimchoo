@@ -1,10 +1,10 @@
-## The frames of sectors on the map of the activities (`map/frames`): the gates of the sectors the
-## activities have efforts on (the lines a ride has to cross), and the part of each ride that is an effort.  Each
-## sector's kind (`sectors/kinds`) says what it is called; the frames only read.  The gates are drawn by the frames of
-## a kind too (`gatesOf`, `gatesStyle`, `gatesScript`: the climbs subject's), and so are the routes of the rides over a
-## kind's sectors (`routesOver`, drawn as the activities' routes are) and the sectors themselves, as bands beside
-## the road in the kind's colours (`sectorsScript`, `sectorsStyleKeys`).  The style of each is shipped here, next to
-## the frame.
+## The frames of sectors on the map of the activities (`map/frames`): the gates of the sectors the activities have
+## efforts on (the lines a ride has to cross), and the part of each ride that is an effort.  Each sector's kind
+## (`sectors/kinds`) says what it is called; the frames only read.  The gates are drawn by the frames of a kind too
+## (`gatesOf`, `gatesStyle`, `gatesScript`: the climbs subject's), and so are the routes of the rides over a kind's
+## sectors (`routesOver`, drawn as the activities' routes are) and the sectors themselves: on the map of the activities
+## as the parts of their routes that are on them (`riddenScript`), and on a kind's own as bands beside the road in the
+## kind's colour (`sectorsScript`, `sectorsStyleKeys`).  The style of each is shipped here, next to the frame.
 
 import std/[options, sequtils, tables]
 import ../../../core/[errors, extension, ids, line, markup]
@@ -87,12 +87,22 @@ const
     Bundle(name: "templates/activities-map-gates.js", data: staticRead("map-gates.js"))
   gatesStyleKeys* = @["weight", "opacity"]
   gatesColours* = @[(key: "start", style: "start"), (key: "finish", style: "finish")]
+  riddenScript* = Bundle(
+    name: "templates/activities-map-ridden.js", data: staticRead("map-ridden.js")
+  )
+    ## the drawing of a kind's sectors on the map of the activities, the parts of the rides on them, with the style of
+    ## the routes (`routesStyle`)
   sectorsScript* = Bundle(
     name: "templates/activities-map-sectors.js", data: staticRead("map-sectors.js")
   )
     ## the drawing of a kind's sectors, whose features have an id, a name, a length_m and facts (for the popup)
-  sectorsStyleKeys* = @["opacity", "others_opacity", "width_m", "gap_m", "lane_m"]
+  sectorsStyleKeys* = @["opacity", "width_m", "gap_m", "lane_m"]
     ## the keys of a kind's style that `sectorsScript` reads
+
+func riddenColours*(one: string): seq[MapColour] =
+  ## Of `riddenScript`, for a kind ("climb"): the parts of the routes are in the routes' colour, and the one that the
+  ## mouse is on in its list in `map+climb+cursor`.
+  @[(key: "color", style: "route"), (key: "cursor", style: one & "+cursor")]
 
 proc contributions*(): seq[Contribution] =
   ## The frames of the sectors, offered to the map for the activities.

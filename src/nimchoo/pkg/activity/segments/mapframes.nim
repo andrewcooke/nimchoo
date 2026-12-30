@@ -61,8 +61,7 @@ const
   subjectTables = @["segment", "sector", "sector_selection"]
     ## what the segments subject's segments and gates read (the last by the kind's description of them, which says which
     ## are selected)
-  segmentColours =
-    @[(key: "color", style: "segment"), (key: "cursor", style: "segment+cursor")]
+  segmentColours = @[(key: "color", style: "segment")]
   segmentsStyle = Bundle(
     name: "templates/activities-map-segments.json",
     data: staticRead("map-segments.json"),
@@ -80,10 +79,10 @@ proc contributions*(): seq[Contribution] =
         shown: false,
         tables: subjectTables & @["activity", "effort"],
         make: makeRidden,
-        style: segmentsStyle,
-        styleKeys: sectorsStyleKeys,
-        colours: segmentColours,
-        script: some(sectorsScript),
+        style: routesStyle,
+        styleKeys: routesStyleKeys,
+        colours: riddenColours("segment"),
+        script: some(riddenScript),
       ),
     ),
     contribute(

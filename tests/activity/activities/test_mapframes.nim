@@ -160,9 +160,9 @@ suite "activities frames: the map, with the real registry":
     check page.count("\"shown\":true") == 1
     check page.contains("\"style\":{\"weight\":3,")
       # the style of the routes, in the page
-    check page.contains("\"gap_m\":15") # and of the climbs
+    check "gap_m" notin page # (the climbs have no bands of their own here)
     check page.contains("drawers[\"activities-map-routes\"] = (") and
-      page.contains("drawers[\"activities-map-sectors\"] = (") # and their drawings
+      page.contains("drawers[\"activities-map-ridden\"] = (") # and their drawings
   test "--worker --frame makes the data of one frame for the page":
     let w = world(dir, "workerframe")
     check mapRaw(w.db, "--worker", "--frame", "heat") == exitOk

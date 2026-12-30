@@ -142,11 +142,6 @@
     }
     return best;
   }
-  // the place on the road of a sector nearest to a point, which may be as far from it as the sector is drawn
-  function onSector(sector, paths, at) {
-    const [thing] = sector.of.keys();
-    return passesOf(paths.get(thing), at.lat, at.lon, 300).filter((q) => stretchAt(sector, thing, q.km)).reduce((a, b) => (a && a.off <= b.off ? a : b), null);
-  }
   // the points of a path from a distance to another
   function pieceOf(p, from, to) {
     const piece = [], end = (q) => { if (q) piece.push([q.lat, q.lon]); };
@@ -154,4 +149,15 @@
     for (let i = 0; i < p.km.length; i++) if (p.km[i] > from && p.km[i] < to) piece.push([p.lat[i], p.lon[i]]);
     end(pointAt(p, to));
     return piece;
+  }
+  // the parts of the paths that are on any of the sectors, those that overlap as one
+  function partsOn(paths, sectors) {
+    return [...paths].flatMap(([thing, path]) => {
+      const joined = [];
+      for (const [from, to] of sectors.flatMap((s) => s.of.get(thing) || []).sort((a, b) => a[0] - b[0])) {
+        const last = joined[joined.length - 1];
+        if (last && from <= last[1]) last[1] = Math.max(last[1], to); else joined.push([from, to]);
+      }
+      return joined.map(([from, to]) => pieceOf(path, from, to));
+    });
   }
