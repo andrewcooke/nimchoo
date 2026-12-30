@@ -273,7 +273,7 @@
       placeLists.get(kind).things(kind.replace(/s$/, '') + ' filters', mine, () => {
         for (const s of mine) if (s.shown) offPlaces.delete(s.id); else offPlaces.add(s.id);
         comparedAt(place, true, wanted);
-      }, { over: overPlace, alone: false });
+      }, { over: overPlace });
     }
     changedPlaces();
   }
@@ -471,7 +471,7 @@
     { part: 'plots', key: 'wheel, drag', does: 'zoom, move along', plots: true },
     { part: 'plots', key: 'double click', does: 'all of it', plots: true },
     { part: 'list', key: 'mouse over', does: 'its whole name, and pick it out (or show it, if not ticked)' },
-    { part: 'list', key: 'click a name', does: 'only that one; of a climb or a segment, as its box' },
+    { part: 'list', key: 'click a name', does: 'tick it, or not' },
     { part: 'page', key: 'click a title', does: 'open it, or close it' },
     { part: 'page', key: 'Ctrl-R', does: 'the selection as it is now' },
     { part: 'page', key: '?', does: 'the keys', run() { help.hidden = false; } }

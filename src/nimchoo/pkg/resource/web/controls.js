@@ -86,10 +86,10 @@
       },
       // a box for each of the things of a kind ({ name, label, shown }: its name, and all there is to say of it), in place of
       // those listed before; how many are ticked is the panel's first line.  One with a `colour` has
-      // it beside its box.  A click on a name ticks only that one, or, not `alone`, is one on its box.  `over(thing)`: the mouse is over it (null:
+      // it beside its box.  A click on a name is one on its box.  `over(thing)`: the mouse is over it (null:
       // over none).  With three or more, a box above is for all of them (a dash: some are ticked); with more than `most` it only
       // unticks
-      things(name, things, changed, { most = Infinity, over = () => {}, alone = true } = {}) {
+      things(name, things, changed, { most = Infinity, over = () => {} } = {}) {
         if (listed) listed.remove();
         say(null, '');
         const { s, h } = section('');
@@ -124,9 +124,9 @@
           i.row.addEventListener('mouseenter', () => over(t));
           i.row.addEventListener('mouseleave', () => over(null));
           i.input.setAttribute('aria-label', t.label);
-          const only = make('button', i.row, { type: 'button' });
-          named(only, t.name);
-          only.addEventListener('click', () => (alone ? tick((other) => other === t) : i.input.click()));
+          const name = make('button', i.row, { type: 'button' });
+          named(name, t.name);
+          name.addEventListener('click', () => i.input.click());
           i.input.addEventListener('change', () => tick((o) => (o === t ? i.input.checked : o.shown)));
         }
         count();
