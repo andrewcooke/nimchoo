@@ -2,14 +2,15 @@
   // a thing in its colour, from the start of each, or (`align`) one for each time it passes a place, all from there.  They
   // share the x axis: the wheel zooms it round the pointer, dragging moves it, a double click shows it all; y fits what is in
   // sight.  `turn` changes x from the distance to the time since the start or the place (stops included) and back.
-  // `request(name)` gives the lines of a value (a CSV: the distances in km, then a row a thing) for the things now ticked;
+  // `request(name, some)` gives the lines of a value (a CSV: the distances in km, then a row a thing), of those now ticked or of
+  // `some` of the things;
   // `at(where)` is called as the mouse moves over a plot: `where(thing, from)` is the distance a thing that started, or passed
   // the place, at `from` has then (NaN: none; `where` null: the mouse has left).  `before` is what `state()` gave when the page
   // was left
   function plots(parent, lines, things, request, at, before) {
     const make = (tag, into, props) => into.appendChild(Object.assign(document.createElement(tag), props));
     const byId = new Map(things.map((t) => [t.id, t]));
-    const left = 52, right = 10, top = 6, bottom = 18;             // the margins of the drawing, in pixels
+    const left = 52, right = 52, top = 6, bottom = 18;             // the margins of the drawing, in pixels
     const near = 12;                                              // how close to a line the mouse is on it, in pixels
     const named = (name) => lines.find((l) => l.name === name);
     let got = new Map();                                          // the name of a value -> its lines, asked for once
@@ -22,6 +23,9 @@
     let zoom = before && Array.isArray(before.zoom) && before.zoom.length === 2 && before.zoom.every(Number.isFinite) &&
       before.zoom[1] > before.zoom[0] ? before.zoom : null;       // the x in sight (null: all)
     let picked = null;
+    let guest = null;                                             // one that is not ticked but drawn for now: { thing, starts }
+    let folded = !!(before && before.folded);                     // whether the upper plot is hidden
+    let cursorX = null;                                           // the x the mouse is at (null: on no plot)
     let waiting = 0;
 
     const seconds = (v) => {
@@ -44,8 +48,8 @@
       const rows = csv.trimEnd().split('\n').map((r) => r.split(','));
       const head = rows.shift();
       const step = head.length > 2 ? Number(head[2]) - Number(head[1]) : 1;
-      return { step, rows: rows.map((r) => ({
-        thing: byId.get(Number(r[0])), values: Float64Array.from(r.slice(1), (v) => (v === '' ? NaN : Number(v)))
+      return { rows: rows.map((r) => ({
+        thing: byId.get(Number(r[0])), step, values: Float64Array.from(r.slice(1), (v) => (v === '' ? NaN : Number(v)))
       })).filter((r) => r.thing) };
     }
     // the times of a thing at each step, for `clocks`: with none missing (in a gap it goes evenly), and never less than before
@@ -60,7 +64,8 @@
       }
       return t.slice(0, last + 1);
     }
-    const setClocks = (data) => { clocks = new Map(data.rows.map((r) => [r.thing, { step: data.step, t: clockOf(r.values) }])); };
+    const clockIn = (r) => [r.thing, { step: r.step, t: clockOf(r.values) }];
+    const setClocks = (data) => { clocks = new Map(data.rows.map(clockIn)); };
     // what a thing's distance is along x, from its start, and the distance that is (a distance past its end is its end)
     function alongAt(thing, km) {
       if (!inTime) return km;
@@ -79,21 +84,22 @@
     }
     const least = () => (inTime ? 10 : 0.1);                      // the shortest x to zoom to
     const span = () => zoom || full;
-    const starts = (thing) => (passes ? passes.get(thing) || [] : [0]);
-    // a value of the lines `data` at distance `km` of a thing, and what it is drawn as from the place at distance `from`
-    const valueAt = (data, r, km) => { const v = r.values[Math.round(km / data.step)]; return v === undefined ? NaN : v; };
-    const baseOf = (p, r, from) => (passes && p.drawnLine.fromPlace ? valueAt(p.data, r, from) : 0);
+    const starts = (thing) => (guest && guest.thing === thing ? guest.starts : passes ? passes.get(thing) || [] : [0]);
+    // what a row is drawn less of, compared from the place at distance `from`
+    const baseOf = (p, r, from) => { const v = passes && p.drawnLine.fromPlace ? r.values[Math.round(from / r.step)] : 0; return v === undefined ? NaN : v; };
+    // the rows of a plot: of the things ticked, and of the guest
+    const rowsOf = (p) => (!p.data ? [] : guest && p.guest && p.guest.thing === guest.thing && !p.data.rows.some((r) => r.thing === guest.thing) ? p.data.rows.concat(p.guest) : p.data.rows);
     // (along the time the time itself says nothing: the distance is drawn in its place, so that who is ahead is above)
     const isDistance = (line) => inTime && line.name === timeName;
     const unitOf = (line) => (isDistance(line) ? 'km' : line.unit);
-    const drawnAt = (p, r, km, from) => (isDistance(p.drawnLine) ? km - from : valueAt(p.data, r, km) - baseOf(p, r, from));
+    const written = (v, unit) => (unit === 's' ? seconds(v) : v.toFixed(unit === 'km' ? 2 : 1) + unit);
     function measure() {
       let low = 0, high = 0.1;
       for (const p of all) for (const r of p.data ? p.data.rows : []) for (const from of starts(r.thing)) {
         const x0 = alongAt(r.thing, from);
         if (Number.isNaN(x0)) continue;
         low = Math.min(low, -x0);
-        high = Math.max(high, alongAt(r.thing, (r.values.length - 1) * p.data.step) - x0);
+        high = Math.max(high, alongAt(r.thing, (r.values.length - 1) * r.step) - x0);
       }
       full = [low, high];
       if (zoom && (zoom[0] >= high || zoom[1] <= low)) zoom = null;
@@ -101,11 +107,14 @@
 
     const all = [0, 1].map((k) => {
       const box = make('div', parent, { className: 'plot' });
-      const choice = make('select', box, { title: 'what is plotted' });
+      const at = make('div', box, { className: 'choice' });
+      const choice = make('select', at, { title: 'what is plotted' });
+      const fold = make('button', at, { type: 'button', textContent: k ? '+' : '\u00d7', title: k ? 'the other plot too (p)' : 'hide this plot (p)' });
+      fold.addEventListener('click', turnFold);
       const names = () => {
         choice.replaceChildren();
         for (const l of lines) make('option', choice, isDistance(l) ? { value: l.name, textContent: 'distance (km)', title: 'the distance ridden' }
-          : { value: l.name, textContent: l.unit === 's' ? l.title : l.title + ' (' + l.unit + ')', title: l.summary });
+          : { value: l.name, textContent: l.title + ' (' + (l.unit === 's' ? 'h:m:s' : l.unit) + ')', title: l.summary });
         if (p) choice.value = p.line.name;
       };
       let p = null;
@@ -115,7 +124,9 @@
       const asked = before && Array.isArray(before.values) ? named(before.values[k]) : undefined;
       const usual = lines.filter((l) => l.shown).concat(lines);
       const cursor = make('div', box, { className: 'cursor', hidden: true });
-      p = { box, canvas, said, cursor, names, line: asked || usual[k] || usual[0], data: null, y: null };
+      const levels = [0, 1].map(() => make('div', box, { className: 'level', hidden: true }));
+      const apart = make('div', box, { className: 'apart', hidden: true });
+      p = { box, canvas, said, cursor, levels, apart, fold, names, guest: null, drawn: [], line: asked || usual[k] || usual[0], data: null, y: null };
       choice.value = p.line.name;
       choice.setAttribute('aria-label', 'what plot ' + (k + 1) + ' shows');
       choice.addEventListener('change', () => { p.line = named(choice.value); load(p); });
@@ -126,12 +137,13 @@
     function linesOf(name) {
       const from = got;
       if (!from.has(name)) {
-        from.set(name, things.some((t) => t.shown) ? request(name).then(parsed) : Promise.resolve({ step: 1, rows: [] }));
+        from.set(name, things.some((t) => t.shown) ? request(name).then(parsed) : Promise.resolve({ rows: [] }));
         from.get(name).catch(() => from.delete(name));
       }
       return from.get(name);
     }
     function load(p) {
+      if (p === all[0] && folded) { p.data = null; return undefined; }
       const name = p.line.name, from = got;
       p.said.textContent = 'loading ...';
       return Promise.all([linesOf(name), inTime ? linesOf(timeName) : null]).then(([data, times]) => {
@@ -139,6 +151,7 @@
         if (times) setClocks(times);
         p.data = data;
         p.drawnLine = p.line;
+        if (guest) loadGuest(p);
         p.said.textContent = data.rows.length ? '' : 'none has it';
         measure();
         redraw();
@@ -151,6 +164,36 @@
       });
     }
 
+    // the line of the guest, for a plot, asked for once
+    const guests = new Map();
+    function guestRow(name) {
+      const { thing } = guest, key = name + '/' + thing.id;
+      if (!guests.has(key)) {
+        guests.set(key, request(name, [thing]).then(parsed).then((d) => d.rows[0]));
+        guests.get(key).catch(() => guests.delete(key));
+      }
+      return guests.get(key);
+    }
+    function loadGuest(p) {
+      const mine = guest, name = p.line.name;
+      if (!mine || (p === all[0] && folded)) return;
+      Promise.all([guestRow(name), inTime ? guestRow(timeName) : null]).then(([row, time]) => {
+        if (guest !== mine || p.line.name !== name) return;
+        if (time) clocks.set(...clockIn(time));
+        p.guest = row || null;
+        redraw();
+      }, (e) => { if (guest === mine) p.said.textContent = 'could not load it: ' + e; });
+    }
+    function showFold() {
+      all[0].box.hidden = folded;
+      all[1].fold.hidden = !folded;
+    }
+    function turnFold() {
+      folded = !folded;
+      showFold();
+      if (!folded) { load(all[0]); loadGuest(all[0]); }
+    }
+
     function draw(p) {
       const w = p.canvas.clientWidth, h = p.canvas.clientHeight, dense = window.devicePixelRatio || 1;
       if (!w || !h) return;
@@ -159,11 +202,13 @@
       const c = p.canvas.getContext('2d');
       c.scale(dense, dense);
       p.y = null;
-      if (!p.data || !p.data.rows.length) return;
-      const [a, b] = span(), step = p.data.step, unit = unitOf(p.drawnLine);
+      p.drawn = [];
+      const rows = rowsOf(p);
+      if (!rows.length) return;
+      const [a, b] = span(), unit = unitOf(p.drawnLine);
       let low = Infinity, high = -Infinity;
-      const paths = p.data.rows.flatMap((r) => starts(r.thing).map((from) => {
-        const path = [], distance = isDistance(p.drawnLine), base = baseOf(p, r, from), end = r.values.length - 1, x0 = alongAt(r.thing, from), whole = alongAt(r.thing, end * step);
+      const paths = rows.flatMap((r) => starts(r.thing).map((from) => {
+        const step = r.step, path = [], distance = isDistance(p.drawnLine), base = baseOf(p, r, from), end = r.values.length - 1, x0 = alongAt(r.thing, from), whole = alongAt(r.thing, end * step);
         if (Number.isNaN(x0)) return { thing: r.thing, path };
         // (as many values to a point as there are to a pixel, their mean; the groups stay the same as the view moves)
         const group = whole > 0 ? Math.max(1, Math.floor((b - a) * end / whole / (w - left - right))) : 1;
@@ -186,6 +231,7 @@
       const x = (v) => left + (v - a) / (b - a) * (w - left - right);
       const y = (v) => h - bottom - (v - low) / (high - low) * (h - top - bottom);
       p.y = y;
+      p.drawn = paths;
       c.font = '11px system-ui, sans-serif';
       c.lineWidth = 1;
       c.strokeStyle = '#e4e4e4';
@@ -220,20 +266,45 @@
     }
     // (once a frame, however often it is asked for)
     function redraw() {
-      if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; all.forEach(draw); });
+      if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; all.forEach(draw); showCursor(); });
     }
 
     const mouse = (p, e) => {                                        // the x under the mouse
       const box = p.canvas.getBoundingClientRect(), [a, b] = span();
       return { x: a + (e.clientX - box.left - left) / (box.width - left - right) * (b - a), y: e.clientY - box.top, width: box.width - left - right };
     };
-    // the mouse is at x (null: it has left): a line there on every plot, and the distances of the things
-    function pointer(x) {
-      const [a, b] = span(), seen = x !== null && x >= a && x <= b;
+    // what a line is at x, as it is drawn (NaN: it is not there)
+    function heightAt({ path }, x) {
+      let a = 0, b = path.length - 1;
+      if (b < 0 || !(x >= path[0][0] && x <= path[b][0])) return NaN;
+      while (b - a > 1) { const m = (a + b) >> 1; if (path[m][0] <= x) a = m; else b = m; }
+      const [x0, v0] = path[a], [x1, v1] = path[b];
+      return x1 > x0 ? v0 + (v1 - v0) * (x - x0) / (x1 - x0) : v0;
+    }
+    // where the mouse is: a line there on every plot, and from it to the right axis one at the highest line and one at the
+    // lowest, with how far apart they are
+    function showCursor() {
+      const x = cursorX, [a, b] = span(), seen = x !== null && x >= a && x <= b;
       for (const p of all) {
+        const w = p.canvas.clientWidth, px = left + (x - a) / (b - a) * (w - left - right);
         p.cursor.hidden = !seen;
-        if (seen) p.cursor.style.left = left + (x - a) / (b - a) * (p.canvas.clientWidth - left - right) + 'px';
+        p.cursor.style.left = px + 'px';
+        const cut = seen ? p.drawn.map((q) => heightAt(q, x)).filter((v) => !Number.isNaN(v)) : [];
+        const ends = [cut.reduce((m, v) => Math.max(m, v), -Infinity), cut.reduce((m, v) => Math.min(m, v), Infinity)];
+        p.levels.forEach((l, k) => {
+          l.hidden = !cut.length;
+          if (cut.length) Object.assign(l.style, { left: px + 'px', width: w - right - px + 'px', top: p.y(ends[k]) + 'px' });
+        });
+        p.apart.hidden = cut.length < 2;
+        if (cut.length < 2) continue;
+        p.apart.textContent = written(ends[0] - ends[1], unitOf(p.drawnLine));
+        Object.assign(p.apart.style, { left: w - right + 4 + 'px', top: (p.y(ends[0]) + p.y(ends[1])) / 2 + 'px' });
       }
+    }
+    // the mouse is at x (null: it has left): it is shown on every plot, and the distances of the things there are told
+    function pointer(x) {
+      cursorX = x;
+      if (!waiting) showCursor();
       at(x === null ? null : (thing, from) => kmAt(thing, x + alongAt(thing, from)));
     }
     function look(a, b) {                                         // the x from a to b, within what there is
@@ -273,21 +344,23 @@
         pointer(m.x);
         if (!p.y) return;
         let best = null, far = near;
-        for (const r of p.data.rows) for (const from of starts(r.thing)) {
-          const v = drawnAt(p, r, kmAt(r.thing, m.x + alongAt(r.thing, from)), from);
-          if (Number.isNaN(v)) continue;
-          const d = Math.abs(p.y(v) - m.y);
-          if (d < far) { far = d; best = { r, v }; }
+        for (const q of p.drawn) {
+          const v = heightAt(q, m.x), d = Math.abs(p.y(v) - m.y);
+          if (d < far) { far = d; best = { thing: q.thing, v }; }
         }
-        const unit = unitOf(p.drawnLine);
-        p.said.textContent = best ? (inTime ? seconds(m.x) : m.x.toFixed(1) + 'km') + '  ' + (unit === 's' ? seconds(best.v) : unit === 'km' ? best.v.toFixed(2) + unit : best.v + unit) + '  ' + best.r.thing.label : '';
+        p.said.textContent = best ? (inTime ? seconds(m.x) : m.x.toFixed(1) + 'km') + '  ' + written(best.v, unitOf(p.drawnLine)) + '  ' + best.thing.label : '';
       });
       p.canvas.addEventListener('pointerleave', () => { pointer(null); if (p.data && p.data.rows.length) p.said.textContent = ''; });
       new ResizeObserver(redraw).observe(p.canvas);
     }
+    showFold();
     return {
       // the things ticked are others: what is drawn stays until their lines are there
       load() { got = new Map(); return Promise.all(all.map(load)); },
+      // the upper plot is hidden, or there again
+      fold: turnFold,
+      // draw one that is not ticked too, from these distances, until another is picked out
+      visit(thing, from) { guest = { thing, starts: from }; all.forEach(loadGuest); },
       // draw from where each thing passes a place (a Map from things to distances; null: from the starts).  The place is in the
       // middle, with as much round it as was in sight if that was not everything; `keep`: the view stays as it is
       align(to, keep) {
@@ -309,13 +382,13 @@
           const seen = zoom && converted(zoom, (r, start, x) => kmAt(r, Math.max(alongAt(r, 0), Math.min(alongAt(r, Infinity), alongAt(r, start) + x))) - start);
           inTime = !inTime;
           zoom = seen && converted(seen, (r, start, km) => alongAt(r, start + km) - alongAt(r, start));
-          for (const p of all) p.names();
+          for (const p of all) { p.names(); if (guest) loadGuest(p); }
           measure();
           if (zoom) look(zoom[0], Math.max(zoom[1], zoom[0] + least())); else redraw();
           pointer(null);
         }, (e) => { for (const p of all) p.said.textContent = 'could not load the time: ' + e; });
       },
-      pick(t) { if (t !== picked) { picked = t; redraw(); } },
-      state: () => ({ values: all.map((p) => p.line.name), zoom, inTime })
+      pick(t) { if (t !== picked || guest) { picked = t; guest = null; redraw(); } },
+      state: () => ({ folded, values: all.map((p) => p.line.name), zoom, inTime })
     };
   }

@@ -106,7 +106,7 @@ func picksJson*(picks: seq[Pick]): string =
   ## The things a page is to tick, as its script reads them.
   var things = newJArray()
   for p in picks:
-    things.add %*{"id": p.id, "start": p.start, "label": p.label}
+    things.add %*{"id": p.id, "start": p.start, "short": p.short, "label": p.label}
   $things
 
 proc chooseSubject*(

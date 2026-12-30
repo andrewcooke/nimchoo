@@ -429,6 +429,14 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The page of the map made roomier (2026-12-29, the author): the list of rides is as deep as the map and the plots have
+the whole width; a thing has a short name for a list (a ride its date, with the time only if another of the selection is
+of that day; a climb its name) and its long one with the mouse on it; the frames are a menu of their own on the map,
+closed at first; the upper plot can be hidden.  The right axis of a plot is blank but for the difference between the
+highest line and the lowest at the cursor, both read from what is drawn, so that the two lines to it meet the curves
+(zoomed out a curve is of means).  The mouse on a ride that is not ticked draws it until it leaves: its path and its
+values are asked for then, and kept.
+
 Along the time (2026-12-29): `x` on the page puts the plots along the time since the start or the place, stops included,
 as that is what the elapsed time is and a disc is then where the ride was, standing still at a stop.  The page works it
 out from the elapsed time at each step of distance, which it has already: the server gives nothing new, and what is in

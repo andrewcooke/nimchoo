@@ -36,7 +36,10 @@ proc sectorPicks(
   for d in k.describe(st, ids):
     described[d.id] = d
   for id in ids:
-    result.add Pick(id: id, start: none(int64), label: label(described.must(id)))
+    let d = described.must(id)
+    result.add Pick(
+      id: id, start: none(int64), short: d.cells[0].plainText, label: label(d)
+    )
 
 proc pickSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =
   ## The sectors of the kind in the user's selection, in its order.

@@ -2,7 +2,7 @@
 ## and the activities one by one (`activityPicking`: the selected, or all), for the views that show them so
 ## (`activity` of the plot is the same list).
 
-import std/[options, sequtils, times]
+import std/[options, sequtils, tables, times]
 import ../../../core/[errors, extension, line, markup, tabular]
 import ../../library/time/time
 import ../../library/ui/units
@@ -18,7 +18,8 @@ import ./[rows, sorting, table]
 
 proc picksWhere*(st: Session, which: Sql): seq[Pick] {.raises: [StoreError].} =
   ## The activities `which` (what follows `where a.id in`, and the order), each said the standard way
-  ## (`importer/describe`: when it started and ended, the sport, where).
+  ## (`importer/describe`: when it started and ended, the sport, where); the short name is the day, and the time where
+  ## others of them are of that day.
   let zone = local()
   for (id, startEpoch, endEpoch, sport, place, name) in st.db.query(
     (int64, int64, int64, string, Option[string], Option[string]),
@@ -36,7 +37,16 @@ proc picksWhere*(st: Session, which: Sql): seq[Pick] {.raises: [StoreError].} =
       place: place,
       name: name,
     )
-    result.add Pick(id: id, start: some(startEpoch), label: activityLine(info, zone))
+    result.add Pick(
+      id: id,
+      start: some(startEpoch),
+      short: dayText(info.startT, zone),
+      label: activityLine(info, zone),
+    )
+  let days = result.mapIt(it.short).toCountTable
+  for p in result.mitems:
+    if days[p.short] > 1:
+      p.short = dateTimeText(UnixTime(p.start.get), zone)
 
 proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   ## The selected activities in the selection's order (as they were listed when they were chosen).

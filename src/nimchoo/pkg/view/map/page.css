@@ -1,15 +1,21 @@
-{{! The look of the page: the map over its plots, and the list of what is ticked in a column beside it.  A colour is any CSS colour. }}
+{{! The look of the page: the map, with the list of what is ticked in a column beside it, over the plots.  A colour is any CSS colour. }}
 html, body { height: 100%; margin: 0; }
-body { display: flex; }
-#left { flex: 1; min-width: 0; height: 100vh; display: flex; flex-direction: column; }
-#picture { position: relative; flex: 1; min-height: 0; }
-#plots { flex: none; height: 40vh; display: flex; flex-direction: column; color: #222222; font: 12px system-ui, sans-serif; }
-#plots:empty { display: none; }
-.plot { position: relative; flex: 1; min-height: 0; border-top: 1px solid #dddddd; }
+body { height: 100vh; display: flex; flex-direction: column; }
+#top { flex: 1; min-height: 0; display: flex; }
+#picture { position: relative; flex: 1; min-width: 0; }
+#picture .controls { position: absolute; max-height: calc(100% - 20px); }
+#picture .controls h2 { display: none; }
+#plots { flex: none; color: #222222; font: 12px system-ui, sans-serif; }
+.plot { position: relative; height: 20vh; box-sizing: border-box; border-top: 1px solid #dddddd; }
 .plot canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-.plot select { position: absolute; left: 56px; top: 4px; font: inherit; }
+.plot[hidden] { display: none; }
+.plot .choice { position: absolute; left: 56px; top: 4px; display: flex; gap: 4px; }
+.plot .choice > * { font: inherit; }
+.plot .choice button { padding: 0 6px; cursor: pointer; }
 .plot .cursor { position: absolute; top: 6px; bottom: 18px; width: 1px; background: #222222; pointer-events: none; }
-.plot .said { position: absolute; right: 12px; top: 4px; padding: 0 4px; background: rgba(255, 255, 255, 0.85); pointer-events: none; }
+.plot .level { position: absolute; height: 1px; background: #222222; pointer-events: none; }
+.plot .apart { position: absolute; transform: translateY(-50%); font-size: 11px; background: #ffffff; pointer-events: none; }
+.plot .said { position: absolute; right: 66px; top: 4px; padding: 0 4px; background: rgba(255, 255, 255, 0.85); pointer-events: none; }
 #map { height: 100%; outline: none; }
 /* the streets are the background: little colour, little contrast (what is drawn on them is not changed) */
 #map .leaflet-tile-pane { filter: grayscale(0.85) contrast(0.5) brightness(1.25); }
@@ -24,7 +30,7 @@ body { display: flex; }
 #cursor:empty { display: none; }
 
 #caption {
-  position: absolute; z-index: 750; left: 54px; top: 10px; margin-right: 10px; padding: 4px 8px;
+  position: absolute; z-index: 750; left: 54px; top: 10px; margin-right: 110px; padding: 4px 8px;
   background: rgba(255, 255, 255, 0.85);
   color: #222222;
   font: 13px sans-serif;

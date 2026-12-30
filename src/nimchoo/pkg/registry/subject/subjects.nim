@@ -23,7 +23,8 @@ type
     id*: int64 ## the thing's number (an activity's)
     start*: Option[int64]
       ## when it began, Unix seconds; none for a thing with no time of its own (a climb)
-    label*: string ## what the user reads: "2026-11-21 09:21 El Toyo and back"
+    short*: string ## its name in a list of them: "2026-11-21"
+    label*: string ## all of it: "2026-11-21 09:21 El Toyo and back"
 
   PickList* = proc(st: Session): seq[Pick] {.nimcall, raises: [StoreError].}
     ## Some of the subject's things, in their own order.

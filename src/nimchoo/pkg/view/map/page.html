@@ -10,14 +10,14 @@
 {{{controls-css}}}</style>
 </head>
 <body>
-<div id="left">
+<div id="top">
 <div id="picture">
 <div id="map"></div>
 <div id="caption">loading the map ...</div>
 <div id="cursor"></div>
 </div>
-<div id="plots"></div>
 </div>
+<div id="plots"></div>
 <div id="keys" hidden></div>
 <script src="{{leaflet-js}}" integrity="{{leaflet-js-hash}}" crossorigin=""></script>
 {{{scripts}}}
@@ -183,10 +183,31 @@
   // there, as what is drawn would change with every move
   let under = null;                                               // the plots, if the subject has lines to plot
   function over(t) {
+    picked = t;
     for (const s of shownNow()) if (s.drawn && s.pick) s.pick(t);
     if (under) under.pick(t);
-    picked = t;
+    guest = null;
+    guestRoute.clearLayers();
     showDiscs();
+    clearTimeout(over.waiting);
+    if (t && !t.shown && under) over.waiting = setTimeout(() => visit(t), 100);
+  }
+  // one that is not ticked is drawn while the mouse is on it: its path on the map, from what a click there would use, and its
+  // lines on the plots (a moment after, so that a mouse passing down the list asks for nothing)
+  function visit(t) {
+    if (!visited.has(t)) {
+      visited.set(t, request('path', [t]).then((got) => got.response.text()).then((csv) => pathsOf(csv, byId).get(t)));
+      visited.get(t).catch(() => visited.delete(t));
+    }
+    visited.get(t).then((path) => {
+      if (picked !== t || t.shown || !path) return;
+      guest = { t, path, from: passes ? passing(path, place) : [0] };
+      const pieces = [[]];
+      path.km.forEach((km, i) => { if (Number.isNaN(km)) pieces.push([]); else pieces[pieces.length - 1].push([path.lat[i], path.lon[i]]); });
+      guestRoute.addLayer(L.polyline(pieces, { color: t.colour || '#475569', weight: 4, interactive: false }));
+      under.visit(t, guest.from);
+      showDiscs();
+    }, () => {});                                                 // (the plots say what cannot be loaded; asked again next time)
   }
 
   // --- the place the things are compared at: a click on a route is where, and the way most go there; the plots are drawn from
@@ -199,7 +220,10 @@
   let paths = new Map();                                          // of the things ticked, in their order
   let passes = null;                                              // where each passes the place, if any does
   let others = false;                                             // whether any goes the other way
-  let picked = null;
+  let picked = null;                                              // what the mouse is on in the list,
+  let guest = null;                                               // and if that is not ticked, its path and where it is compared from
+  const visited = new Map();
+  const guestRoute = L.layerGroup().addTo(map);
   let cursorAt = null;                                            // with the mouse on a plot, the distance of each thing there (`plots`, `at`)
   let placeNote = '';
   map.createPane('discs').style.pointerEvents = 'none';
@@ -218,7 +242,7 @@
     if (passes) mark.addLayer(L.marker([p.lat, p.lon], { interactive: false, keyboard: false, icon: L.divIcon({
       className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path d="M0,-12 L8,9 L0,5 L-8,9 Z" transform="rotate(' +
         (Math.atan2(p.east, p.north) * 180 / Math.PI).toFixed(1) + ')"/></svg>' }) }));
-    placeNote = !passes ? '' : 'compared at \u25b2: ' + found.size + ' of ' + counted(paths.size, subject) + (others ? ' (r: the other way)' : '');
+    placeNote = !passes ? '' : 'compared at \u25b2: ' + found.size + ' of ' + paths.size + ' ' + subject + (others ? ' (r: the other way)' : '');
     say();
     showDiscs();
   }
@@ -226,8 +250,10 @@
     discs.clearLayers();
     if (!cursorAt) return;
     const all = [];
-    for (const [t, path] of paths) for (const from of passes ? passes.get(t) || [] : [0]) {
-      const p = pointAt(path, cursorAt(t, from));
+    const from = (t) => (passes ? passes.get(t) || [] : [0]);
+    const drawnNow = [...paths].map(([t, path]) => ({ t, path, from: from(t) })).concat(guest && !paths.has(guest.t) ? guest : []);
+    for (const { t, path, from } of drawnNow) for (const start of from) {
+      const p = pointAt(path, cursorAt(t, start));
       if (p) all.push([t, p]);
     }
     all.sort((a, b) => (a[0] === picked) - (b[0] === picked));    // (the one picked out on top)
@@ -249,9 +275,8 @@
   let asked = drawn;                                              // those of the things now ticked (another, until they are drawn)
   let order = 0;
   const of = (which, f) => { if (!which.has(f.name)) which.set(f.name, {}); return which.get(f.name); };
-  // the data of a frame, or of a line of the plots, of the things now ticked
-  function request(name) {
-    const ticked = things.filter((t) => t.shown);
+  // the data of a frame, or of a line of the plots, of some of the things (those now ticked)
+  function request(name, ticked = things.filter((t) => t.shown)) {
     const q = new URLSearchParams({ frame: name });
     if (ticked.length < things.length) q.set('things', ticked.map((t) => t.id).join('.'));
     return fetchFrame(location.pathname + '?' + q.toString(), name);
@@ -326,17 +351,18 @@
     const names = JSON.parse(localStorage.getItem(remembered) || 'null');
     if (Array.isArray(names)) for (const f of frames) f.shown = names.includes(f.name);
   } catch (e) { /* (no storage, or what is there is not ours: the defaults) */ }
-  const boxes = controls(true);
-  boxes.title('frames');
-  boxes.frames(frames, () => {
+  const framesMenu = controls({ parent: document.getElementById('picture'), kept: 'nch-map-frames', folded: true });
+  framesMenu.title('frames');
+  framesMenu.frames(frames, () => {
     try { localStorage.setItem(remembered, JSON.stringify(frames.filter((f) => f.shown).map((f) => f.name))); }
     catch (e) { /* (no storage: the page works, it just does not remember) */ }
     show();
   });
   // (a moment after the last box, as several are often ticked one after another; the view stays if any of it is in sight)
   let waiting = null;
-  if (things.length) boxes.things(subject, things, () => {
+  if (things.length) controls({ parent: document.getElementById('top'), column: true }).things(subject, things, () => {
     round++;
+    if (picked) over(picked);                                     // (it may be ticked now, or not)
     asked = new Map();
     clearTimeout(waiting);
     waiting = setTimeout(() => {
@@ -349,7 +375,7 @@
   }, { over });
 
   if (lines.length && things.length) {
-    under = plots(document.getElementById('plots'), lines, things, (name) => request(name).then((got) => got.response.text()),
+    under = plots(document.getElementById('plots'), lines, things, (name, some) => request(name, some).then((got) => got.response.text()),
       (where) => { cursorAt = where; showDiscs(); }, before.plots);
     under.load();
     loadPaths();
@@ -367,10 +393,11 @@
     { part: 'map', key: 'r', does: 'compare them the other way', plots: true, run() { if (passes && others) comparedAt(reversed(place), true); } },
     { part: 'map', key: 'wheel, drag', does: 'zoom, move' },
     { part: 'plots', key: 'x', does: 'along the time, or the distance', plots: true, run() { under.turn(); } },
-    { part: 'plots', key: 'mouse over', does: 'where each is, on the map', plots: true },
+    { part: 'plots', key: 'p', does: 'one plot, or two', plots: true, run() { under.fold(); } },
+    { part: 'plots', key: 'mouse over', does: 'where each is, on the map; how far apart, at the right', plots: true },
     { part: 'plots', key: 'wheel, drag', does: 'zoom, move along', plots: true },
     { part: 'plots', key: 'double click', does: 'all of it', plots: true },
-    { part: 'list', key: 'mouse over', does: 'pick it out' },
+    { part: 'list', key: 'mouse over', does: 'its whole name, and pick it out (or show it, if not ticked)' },
     { part: 'list', key: 'click a name', does: 'only that one' },
     { part: 'page', key: 'Ctrl-R', does: 'the selection as it is now' },
     { part: 'page', key: '?', does: 'the keys', run() { help.hidden = false; } }
