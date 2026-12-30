@@ -146,7 +146,7 @@ suite "nch map: a real server":
     check page.code == Http200
     let html = page.body
     check html.contains("leaflet@1.9.4")
-    check html.contains("\"name\":\"routes\"") and html.contains("\"name\":\"heat\"")
+    check html.contains("\"name\":\"routes\"")
     let data = withCookie.request(w.base & "/map/activities?frame=routes")
     check data.code == Http200
     check $data.headers["Content-Type"] == "application/geo+json"
@@ -252,8 +252,8 @@ suite "nch map: a real server":
     check code == 0
     check said.contains(w.base & "/map/activities?token=")
     check said.contains("already running")
-    check client(w.token).request(w.base & "/map/activities?frame=heat").code == Http200
-      # (the first server makes the data the page asks for)
+    check client(w.token).request(w.base & "/map/activities?frame=routes").code ==
+      Http200 # (the first server makes the data the page asks for)
     check w.stop() == 0
 
   test "--stop stops the server, from another command; with none running it says so":

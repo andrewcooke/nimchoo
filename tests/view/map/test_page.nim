@@ -18,12 +18,8 @@ proc real(name: string): MapFrame =
   ]
 
 proc pageHtml(name: string, picks: seq[Pick] = @[]): string =
-  ## The page of the activities, with the routes ticked and the heat not.
-  var heat = real("heat")
-  heat.shown = false
-  var routes = real("routes")
-  routes.shown = true
-  pageHtml(@[routes, heat], @[], picks, name)
+  ## The page of the activities.
+  pageHtml(@[real("routes")], @[], picks, name)
 
 suite "map page: the text":
   test "it loads Leaflet with the integrity hashes, and the data from the server":
@@ -53,22 +49,15 @@ suite "map page: the text":
     check h.contains("drawers[\"activities-map-routes\"] = (") and
       h.contains("=== 'route'") # the routes' drawing, in the page
     check not h.contains("{{!") # (comments are gone)
-  test "what is drawn has the theme's colours, inside `map`: those of a frame are in its style, and shown beside its box":
+  test "what is drawn has the theme's colours, inside `map`: those of a frame are in its style":
     let theme = parseTheme(
-      "route fg=#111111\nmap+route fg=#222233\nstart fg=#334455\nfinish fg=red\nmap+heat+$ fg=scale(#000000, #ffffff)"
+      "route fg=#111111\nmap+route fg=#222233\nstart fg=#334455\nfinish fg=red"
     )
-    check theme.mapColours("route") == @["#222233"]
-    check theme.mapColours("start") == @["#334455"] # (as it is elsewhere)
-    check theme.mapColours("finish") ==
-      @[pageText] # (what red is, only the terminal knows)
-    check theme.mapColours("route+ctxt") == @["#222233"]
-    let heat = theme.mapColours("heat+$")
-    check heat.len == 11 and heat[0] == "#000000" and heat[^1] == "#FFFFFF"
+    check theme.mapColour("route") == "#222233"
+    check theme.mapColour("start") == "#334455" # (as it is elsewhere)
+    check theme.mapColour("finish") == pageText # (what red is, only the terminal knows)
+    check theme.mapColour("route+ctxt") == "#222233"
     check frameStyle(real("routes"), theme)["color"].getStr == "#222233"
-    check frameStyle(real("heat"), theme)["scale"].len == 11
-    let h = pageHtml(@[real("routes"), real("heat")], @[], @[], "t", theme)
-    check h.contains("\"swatches\":[\"#222233\"]") and
-      h.contains("\"swatches\":[\"#000000\",\"#FFFFFF\"]")
   test "the built-in themes give a colour, for the map, to all that is drawn on it":
     var styles = @pageColours
     for f in extensions.get(mapFramePoint):
@@ -85,12 +74,13 @@ suite "map page: the text":
     let h = pageHtml("<script>alert(1)</script> & \"x\"")
     check not h.contains("<script>alert")
     check h.contains("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot;")
-  test "every frame of the subject is listed, the ticked ones marked; the page fetches the data of a frame from its own address":
-    let h = pageHtml("t")
-    check h.contains("\"name\":\"routes\"") and h.contains("\"name\":\"heat\"")
-    check h.contains("\"shown\":true") and h.contains("\"shown\":false")
+  test "the frames of the subject that are shown are listed; the page fetches the data of each from its own address":
+    var other = real("routes")
+    other.name = "others"
+    other.shown = false
+    let h = pageHtml(@[real("routes"), other], @[], @[], "t")
+    check h.contains("\"name\":\"routes\"") and "\"others\"" notin h
     check h.contains("new URLSearchParams({ frame: name })")
-    check h.contains("localStorage") # (the browser remembers which are ticked)
   test "the things of the selection are listed, to tick; the title says the subject":
     let h = pageHtml("climbs", @[Pick(id: 12, name: "Cerro </script>", facts: "4C")])
     check h.contains("\"id\":12") and h.contains("\"name\":\"Cerro \\u003c/script>\"") and
@@ -125,13 +115,6 @@ suite "map page: the text":
     check pageHtml("climbs").contains("const lines = [];")
   test "it has a box for the keys, closed at first":
     check pageHtml("t").contains("<div id=\"keys\" hidden></div>")
-  test "the libraries a frame's drawing uses are loaded, with their hashes (the heat: Leaflet.heat)":
-    let h = pageHtml("t")
-    check h.contains(
-      "<script src=\"https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js\" integrity=\"" &
-        libs["leaflet-heat-js-hash"] & "\""
-    )
-
 suite "map page: the template and the libraries are files":
   teardown:
     useTestCache()
@@ -148,7 +131,7 @@ suite "map page: the template and the libraries are files":
     )
     check pageHtml("My <map>").startsWith(
       "<h1>Map of My &lt;map&gt;</h1> <a href=\"" & libs["leaflet-js"] &
-        "\">[{\"name\":\"routes\",\"summary\":\""
+        "\">[{\"name\":\"routes\",\"style\":{"
     )
   test "other versions of the libraries: change the file":
     let top = getTempDir() / "nch-test-map-libs"
@@ -182,8 +165,8 @@ suite "map page: the template and the libraries are files":
       "{{title}}|{{{frames}}}|{{x}}|{{{css}}}|{{{style}}}|{{{drawers}}}",
       @[("x", text("1"))],
       @[
-        PageFrame(name: "b", summary: "B", shown: true, style: %*{"k": 1}, drawer: "d"),
-        PageFrame(name: "c", summary: "C", style: %*{}),
+        PageFrame(name: "b", style: %*{"k": 1}, drawer: "d"),
+        PageFrame(name: "c", style: %*{}),
       ],
       "T",
       "a{}",
@@ -191,14 +174,14 @@ suite "map page: the template and the libraries are files":
       @[("d", "(features, ctx) => ({})\n")],
     )
     check page ==
-      "Map of T|[{\"name\":\"b\",\"summary\":\"B\",\"swatches\":[],\"shown\":true,\"style\":{\"k\":1},\"drawer\":\"d\"}," &
-      "{\"name\":\"c\",\"summary\":\"C\",\"swatches\":[],\"shown\":false,\"style\":{},\"drawer\":\"\"}]|1|a{}|{\"k\":1}|" &
+      "Map of T|[{\"name\":\"b\",\"style\":{\"k\":1},\"drawer\":\"d\"}," &
+      "{\"name\":\"c\",\"style\":{},\"drawer\":\"\"}]|1|a{}|{\"k\":1}|" &
       "  drawers[\"d\"] = (\n(features, ctx) => ({})\n  );\n"
-  test "a closing script tag or a comment in a style or a summary cannot end the script of the page":
+  test "a closing script tag or a comment in a style cannot end the script of the page":
     let page = renderPage(
       "<script>const s = {{{style}}}; const f = {{{frames}}};</script>",
       @[],
-      @[PageFrame(name: "b", summary: "<!--<script>", style: %*{"k": "</script><i>"})],
+      @[PageFrame(name: "b", style: %*{"k": "<!--</script><i>"})],
       "T",
       "",
       "{\"k\":\"</script><b>\"}",

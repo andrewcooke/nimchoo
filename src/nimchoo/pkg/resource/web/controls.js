@@ -1,12 +1,13 @@
   // the controls of a page (web/controls.js): a panel over the picture, folded to its first line and opened by a click on it
-  // (the browser remembers which, as `kept`; at first it is `folded` or not), of sections: boxes to tick, or one of several to
+  // (the browser remembers which, as `kept`; at first it is `folded` or not; boxes for all of it are beside that line), of sections: boxes to tick, or one of several to
   // choose, and a hint at the end.  It goes in `parent`.  Of the panels given the same list `among`, opening one folds the others
   // What is said of an item is beside the panel while the mouse is on it.  A name is cut in its middle to the width that its place
   // has (names that start alike differ at the end), the start with an ellipsis as the CSS does it and the end whole
   function controls({ parent = document.body, kept = 'nch-controls', folded = false, among = [] } = {}) {
     const make = (tag, parent, props) => parent.appendChild(Object.assign(document.createElement(tag), props));
     const panel = make('div', parent, { className: 'controls' });
-    const head = make('button', panel, { className: 'head', type: 'button' });
+    const top = make('div', panel, { className: 'top' });
+    const head = make('button', top, { className: 'head', type: 'button' });
     const body = make('div', panel, { className: 'body' });
     const hint = make('div', body, { className: 'hint' });
     const said = make('div', document.body, { className: 'controls-said', hidden: true });
@@ -27,7 +28,7 @@
       said.style.top = Math.max(0, Math.min(row.getBoundingClientRect().top, innerHeight - said.offsetHeight)) + 'px';
     }
     body.addEventListener('scroll', () => say(null, ''), { capture: true });
-    let title = '', listed = null;
+    let title = '', listed = null, whole = null;
     try { folded = (localStorage.getItem(kept) || (folded ? 'folded' : 'open')) === 'folded'; } catch (e) { /* (no storage) */ }
     function show() {
       panel.classList.toggle('folded', folded);
@@ -64,13 +65,12 @@
       // its first line
       title: (t) => { title = t; show(); },
       hint: (t) => { hint.textContent = t; },
-      // a box for each of the frames ({ name, summary, shown, and perhaps swatches, the colours it is drawn in }): `changed(frame)` once its `shown` is as ticked
+      // a box for each of the frames ({ name, summary, shown }): `changed(frame)` once its `shown` is as ticked
       frames(frames, changed) {
         const { s } = section('frames');
         for (const f of frames) {
           const i = item(s, 'checkbox', '', f.name, f.summary, f.shown);
           i.text();
-          for (const c of f.swatches || []) make('span', i.row, { className: 'colour' }).style.background = c;
           f.row = i.row;
           i.input.addEventListener('change', () => { f.shown = i.input.checked; changed(f); });
         }
@@ -87,13 +87,15 @@
       // a box for each of the things of a kind ({ name, label, shown }: its name, and all there is to say of it), in place of
       // those listed before; how many are ticked is the panel's first line.  One with a `colour` has
       // it beside its box.  A click on a name is one on its box.  `over(thing)`: the mouse is over it (null:
-      // over none).  With three or more, a box above is for all of them (a dash: some are ticked); with more than `most` it only
-      // unticks
-      things(name, things, changed, { most = Infinity, over = () => {} } = {}) {
-        if (listed) listed.remove();
+      // over none).  With three or more, a box in the title's row is for all of them (a dash: some are ticked); with more than `most` it only
+      // unticks.  With an `apply` ({ on, changed }) a box beside that says whether what is ticked is used: `changed(on)`
+      things(name, things, changed, { most = Infinity, over = () => {}, apply = null } = {}) {
+        if (listed) { listed.remove(); whole.remove(); }
         say(null, '');
         const { s, h } = section('');
+        h.remove();
         listed = s;
+        whole = make('div', top, { className: 'whole' });
         const list = make('div', s, { className: 'long' });
         const inputs = new Map();
         const every = things.length > 2 ? document.createElement('input') : null;
@@ -115,8 +117,13 @@
           Object.assign(every, { type: 'checkbox', title: things.length > most ? 'none' : 'all or none' });
           every.setAttribute('aria-label', 'all ' + name);
           every.addEventListener('change', () => { const on = every.checked && things.length <= most; tick(() => on); });
-          make('label', h, {}).append(every, 'all');
-        } else h.remove();
+          make('label', whole, {}).append(every, 'all');
+        }
+        if (apply) {
+          const used = make('input', make('label', whole, {}), { type: 'checkbox', checked: apply.on });
+          used.after('apply');
+          used.addEventListener('change', () => apply.changed(used.checked));
+        }
         for (const t of things) {
           const i = item(list, 'checkbox', '', t.name, t.label, t.shown);
           inputs.set(t, i.input);

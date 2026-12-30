@@ -2,7 +2,7 @@
 ##
 ## `nch map [SUBJECT]` (with `--file`, `--frames FRAME...` says which files to make).  The map knows no subject and no
 ## kind of data: the point `map/frames` (`frames.nim`) takes the frames, each a GeoJSON file about a subject that its
-## provider makes (`activities`: routes and heat; `climbs`: the climbs of the activities), with
+## provider makes (`activities`: their routes; `climbs`: the climbs), with
 ## a style of its own and a drawing (a JavaScript function) that the provider ships, so a new subject or frame is a
 ## package that contributes, and nothing here changes, in Nim or in the page.  `subject/subjects` says which subjects
 ## there are.  A GeoJSON file for each frame goes in the cache (each feature says what it is, in `kind`, and nothing
@@ -13,7 +13,7 @@
 ## at first: with some ticked every frame is made again of those (`&things=12.15`).  The page is served on localhost
 ## (`web`; `--file` makes the files only, and prints their paths).
 ##
-## The map is all of the page: the frames, the list and the plots are panels over it, each folded or opened by its
+## The map is all of the page: the lists and the plots are panels over it, each folded or opened by its
 ## title, and the view is fitted to what they leave.  At the bottom are two **plots**, each of a value chosen on the
 ## page along the distance of the things ticked, a line a thing in its colour in the list, if the subject has such
 ## values (`map/lines`, `lines.nim`; drawn by `plots.js`); those that nothing selected has are not offered.  `x` is
@@ -27,13 +27,12 @@
 ## ridden, all of it in sight: first the one that most of the things were on, and again, the next.  A click near where
 ## one starts or finishes is exactly there.  So on such a page nothing drawn on the map has a popup (`helpers.popup`).
 ##
-## **The frames are for a kind of thing, the lists for each.**  Under the list of the things is one of the climbs and
-## one of the segments that are selected and that the things were on, the most ridden first; one list is open at a
-## time. What is not ticked in its list, or whose frame is not ticked, is not drawn, not marked on the plots and not
-## found by a click.  While a frame of them is on (none is at first) the routes are faint (`map+route+ctxt`) but where
-## they are on what is drawn, which has its gates (`map+start`, `map+finish`).  If nothing is left to draw (none of
-## them is ticked) the routes are plain.  With the mouse on a name it is as if only that one were ticked, and its frame
-## on; one whose attempts are compared (shift-click) is alone likewise.
+## **The climbs and the segments are filters.**  Under the list of the things is one of the climbs and one of the
+## segments that are selected and that the things were on, the most ridden first; one list is open at a time.  While a
+## list is applied (its box `apply`, not ticked at first) the routes are faint (`map+route+ctxt`) but where they are on
+## what is ticked in it, which has its gates (`map+start`, `map+finish`), and that is marked on the plots and found by
+## a shift-click.  If nothing is ticked the routes are plain.  With the mouse on a name it is as if only that one were
+## ticked, and its list applied; one whose attempts are compared (shift-click) is alone likewise.
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
 ## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script,
@@ -42,7 +41,7 @@
 ## the page itself draws) and, for each frame, a style and a drawing shipped by its provider
 ## (`activities-map-routes.json`, `activities-map-routes.js` ...; a frame with no drawing is drawn generically from its
 ## style: `frames.nim` has the contract).  The css has the colours of the page itself; those of what is drawn are the
-## theme's (`page.mapColours`).  `geojson.nim` writes a file of features, for the providers.  Offers its page to the
+## theme's (`page.mapColour`).  `geojson.nim` writes a file of features, for the providers.  Offers its page to the
 ## server (`web/pages`).
 
 import ../../../core/[extension, manifest]

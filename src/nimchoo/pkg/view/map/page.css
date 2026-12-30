@@ -1,4 +1,4 @@
-{{! The look of the page: the map is all of it, with panels over it that fold: the frames and the list of what is ticked at the top right, the plots at the bottom.  A colour is any CSS colour; those of what is drawn are the theme's (`map+climb`). }}
+{{! The look of the page: the map is all of it, with panels over it that fold: the lists of what is ticked at the top right, the plots at the bottom.  A colour is any CSS colour; those of what is drawn are the theme's (`map+climb`). }}
 html, body { height: 100%; margin: 0; }
 /* the panels keep a gap from the edge and from each other; `--under` is what the open plots take from the bottom */
 #picture { position: relative; height: 100vh; overflow: hidden; --under: 10px; }
@@ -17,7 +17,6 @@ html, body { height: 100%; margin: 0; }
 /* (folded, a list is as wide as it is open, so that they are all alike and nothing moves) */
 #lists .controls.folded .body { display: block; height: 0; padding-top: 0; padding-bottom: 0; visibility: hidden; }
 #menus .controls .long { max-height: none; }
-#menus > .controls h2 { display: none; }
 #plots { left: 10px; bottom: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
          color: #222222; font: 12px system-ui, sans-serif; }
 .plot { height: 20vh; display: flex; background: rgba(255, 255, 255, 0.92); border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);

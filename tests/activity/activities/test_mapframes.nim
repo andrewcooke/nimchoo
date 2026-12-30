@@ -6,7 +6,6 @@ import std/[json, os, sequtils, strutils, times, unittest]
 import nimchoo/core/[access, extension, globals, line]
 import nimchoo/pkg/resource/db/[access, statement]
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/activities/mapframes
 import nimchoo/pkg/view/map/frames
 import nimchoo/pkg/view/map/command as mapCommand
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
@@ -82,56 +81,11 @@ suite "activities frames: the routes":
       exitOk
     check parseFile(frameFile(w.cache, "routes"))["features"].len == 1
 
-suite "activities frames: the heat":
-  test "cells, at each level, and the climbs are not even worked out":
-    let w = world(dir, "heat")
-    withCells(w.db)
-    check map(w.db, "--frames", "heat") == exitOk
-    let j = parseFile(frameFile(w.cache, "heat"))
-    check kinds(j) == newSeq[string](j["features"].len).mapIt("heat")
-    var perLevel: array[3, tuple[cells, visits: int]]
-    for f in j["features"]:
-      let p = f["properties"]
-      let k = heatLevels.find(p["level"].getInt)
-      check k >= 0
-      inc perLevel[k].cells
-      perLevel[k].visits += p["visits"].getInt
-    check perLevel[0] == (3, 4)
-      # (every visit is in the finest level, three different cells)
-    check perLevel[1].visits == 4 and perLevel[2].visits == 4 # (and in the coarser ones)
-    check perLevel[1].cells <= 3 and perLevel[2].cells <= perLevel[1].cells
-    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
-    check s.db.scalar(int, "select count(*) from climbs_done") == 0
-    s.close()
-  test "a cell says how many different activities visited it":
-    let w = world(dir, "rides")
-    withCells(w.db)
-    check map(w.db, "--frames", "heat") == exitOk
-    let j = parseFile(frameFile(w.cache, "heat"))
-    var lisbon = 0
-    for f in j["features"]:
-      let p = f["properties"]
-      if p["level"].getInt == 0 and p["visits"].getInt == 2:
-        lisbon = p["rides"].getInt # (ride 1 went through that cell twice)
-    check lisbon == 1
-  test "activities that went through no cell are an empty frame, and the other frames are still drawn":
-    let w = world(dir, "nocells")
-    check map(w.db, "--frames", "heat", "routes") == exitOk
-    check kinds(parseFile(frameFile(w.cache, "heat"))).len == 0
-    check kinds(parseFile(frameFile(w.cache, "routes"))).len == 2
-
 suite "activities frames: the map, with the real registry":
   test "by default the routes alone":
     let w = world(dir, "default")
     check map(w.db) == exitOk
     check files(w.cache) == @["map-activities-routes.geojson"]
-  test "frames are chosen, in any order, once each; a file for each":
-    let w = world(dir, "choose")
-    withCells(w.db)
-    check map(w.db, "--frames", "heat", "routes", "heat") == exitOk
-    check files(w.cache) ==
-      @["map-activities-heat.geojson", "map-activities-routes.geojson"]
-    check "climb" notin kinds(parseFile(frameFile(w.cache, "routes")))
   test "a map is a live view: every request is made again from the data as they are":
     let w = world(dir, "live")
     check map(w.db, "--frames", "routes") == exitOk
@@ -150,27 +104,24 @@ suite "activities frames: the map, with the real registry":
     let j = parseFile(path)
     check j["features"].len == 1
     check j["features"][0]["geometry"]["coordinates"][0].len == 2
-  test "--worker makes the page: every frame of the activities with its style and drawing, the routes alone ticked":
+  test "--worker makes the page: the routes, with their style and drawing":
     let w = world(dir, "worker")
     check mapRaw(w.db, "--worker") == exitOk
     check files(w.cache) == @["map-activities.html"]
     let page = readFile(w.cache / "map-activities.html")
-    for name in ["routes", "heat", "climbs", "segments"]:
-      check page.contains("\"name\":\"" & name & "\"")
-    check page.count("\"shown\":true") == 1
+    check page.contains("const frames = [{\"name\":\"routes\",\"style\":{")
     check page.contains("\"style\":{\"weight\":3,")
       # the style of the routes, in the page
     check "gap_m" notin page # (the climbs have no bands of their own here)
-    check page.contains("drawers[\"activities-map-routes\"] = (") and
-      page.contains("drawers[\"activities-map-ridden\"] = (") # and their drawings
+    check page.contains("drawers[\"activities-map-routes\"] = (") # and their drawing
   test "--worker --frame makes the data of one frame for the page":
     let w = world(dir, "workerframe")
-    check mapRaw(w.db, "--worker", "--frame", "heat") == exitOk
-    check files(w.cache) == @["map-activities-heat.geojson"]
+    check mapRaw(w.db, "--worker", "--frame", "routes") == exitOk
+    check files(w.cache) == @["map-activities-routes.geojson"]
 
 suite "activities frames: each declares the tables it reads":
   test "every table the frame reads is in its declaration":
-    for name in ["routes", "heat"]:
+    for name in ["routes"]:
       let w = world(dir, "declared" & name)
       withCells(w.db)
       let f = frameOf(name)

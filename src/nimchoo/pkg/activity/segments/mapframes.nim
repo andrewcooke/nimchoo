@@ -1,17 +1,15 @@
-## The frames of the segments on a map (`map/frames`).  For the activities: the segments selected that they rode.  For
-## the segments, the subject: the segments, drawn as bands beside the road as the
-## climbs are (`sectors.sectorsScript`, in the segments' colours), with their gates, and the
-## routes of your rides over them (`sectors.routesOver`).  The frames only read.  The style is shipped here, next to the
-## frame.
+## The frames of the segments, the subject, on a map (`map/frames`): the segments, drawn as bands beside the road as
+## the climbs are (`sectors.sectorsScript`, in the segments' colours), with their gates, and the routes of your rides
+## over them (`sectors.routesOver`).  (On the map of the activities they are places: `sectors/mapplaces`.)  The frames
+## only read.  The style is shipped here, next to the frame.
 
 import std/[options, sequtils, tables]
-import ../../../core/[errors, extension, ids, markup]
+import ../../../core/[errors, extension, markup]
 import ../../resource/cache/unpack
 import ../../resource/db/statement
 import ../../spine/user/session
 import ../activities/mapframes as activityFrames
 import ../sectors/[display, shown]
-import ../sectors/chosen as sectorsChosen
 import ../sectors/mapfeatures as sectorFeatures
 import ../sectors/mapframes as sectorFrames
 import ../../view/map/[frames, geojson]
@@ -44,13 +42,6 @@ proc segmentsOf(
 proc makeSegments(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
   result.geojson = featureCollection(segmentsOf(st, things).mapIt(segmentFeature(it)))
 
-proc makeRidden(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
-  ## Of the activities: the segments selected that they rode.
-  let ids = things.mapIt(ActivityId(it))
-  result.geojson = featureCollection(
-    segmentsOf(st, chosenOfActivities(st, segmentKind, ids)).mapIt(segmentFeature(it))
-  )
-
 proc makeRoutes(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
   routesOver(st, things, segmentKind)
 
@@ -65,23 +56,8 @@ const
   )
 
 proc contributions*(): seq[Contribution] =
-  ## The frames of the segments, for the activities and for the subject.
+  ## The frames of the segments, offered to the map.
   @[
-    contribute(
-      mapFramePoint,
-      MapFrame(
-        subject: "activities",
-        name: "segments",
-        summary: ~"the segments of the selection that the activities rode",
-        shown: false,
-        tables: subjectTables & @["activity", "effort"],
-        make: makeRidden,
-        style: routesStyle,
-        styleKeys: routesStyleKeys,
-        colours: riddenColours,
-        script: some(riddenScript),
-      ),
-    ),
     contribute(
       mapFramePoint,
       MapFrame(

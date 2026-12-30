@@ -1,8 +1,7 @@
-## The routes and the heat as GeoJSON features (activities/mapfeatures.nim).
+## The routes as GeoJSON features (activities/mapfeatures.nim).
 
 import std/[json, options, unittest]
 import nimchoo/core/ids
-import nimchoo/pkg/library/geo/cells
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/activity/activities/mapfeatures
 
@@ -46,25 +45,3 @@ suite "activities features: the routes":
       )
     )
     check f["properties"]["sport"].getStr == "a\"b\\c\n"
-
-suite "activities features: the heat":
-  test "a cell is a square polygon that closes, with its counts":
-    let c = cellOf(-70.65, -33.45).get
-    let j = parseJson(heatFeature(HeatCell(cell: c, bits: 0, visits: 7, rides: 3)))
-    check j["type"].getStr == "Feature"
-    let p = j["properties"]
-    check p["kind"].getStr == "heat" and p["level"].getInt == 0 and
-      p["visits"].getInt == 7 and p["rides"].getInt == 3
-    check p.len == 4
-    let ring = j["geometry"]["coordinates"][0]
-    check j["geometry"]["type"].getStr == "Polygon" and ring.len == 5 and
-      ring[0] == ring[4]
-    let b = bounds(c)
-    check abs(ring[0][0].getFloat - b.west) < 1e-6 and
-      abs(ring[2][1].getFloat - b.north) < 1e-6
-  test "a coarser level is a bigger square":
-    let c = coarsen(cellOf(-70.65, -33.45).get, 3)
-    let ring = parseJson(heatFeature(HeatCell(cell: c, bits: 3, visits: 1, rides: 1)))[
-      "geometry"
-    ]["coordinates"][0]
-    check abs((ring[1][0].getFloat - ring[0][0].getFloat) - 8.0 / 1024.0) < 1e-5

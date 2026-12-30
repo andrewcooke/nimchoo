@@ -92,16 +92,14 @@ suite "map: the command, with frames of its own":
     check getLastModificationTime(path).toUnix != 1_000_000_000
     check parseFile(path)["features"].len == 1
     check files(w.cache).len == 1
-  test "--worker makes the page of the subject: every frame of it listed, with its style and drawing; no data":
+  test "--worker makes the page of the subject: the frames that are shown listed, each with its style; no data":
     let w = world("worker")
     check run(w.db, "things", "--worker") == exitOk
     check files(w.cache) == @["map-things.html"]
     let page = readFile(w.cache / "map-things.html")
-    check page.contains("\"name\":\"alpha\"") and page.contains("\"name\":\"beta\"")
+    check page.contains("\"name\":\"alpha\"") and "\"beta\"" notin page
     check page.contains("\"style\":{\"color\":\"#e03131\"}") # (the style of a frame)
     check page.contains("\"drawer\":\"\"") # (alpha has no drawing: the generic one)
-    check page.contains("drawers[\"test-map-beta\"] = (") # (beta has its own)
-    check page.contains("\"shown\":true") # (alpha, shown by default)
     check "{{" notin page
   test "--worker --frame makes the data of that one frame, which the page fetches; a frame not of the subject is an error":
     let w = world("frame")

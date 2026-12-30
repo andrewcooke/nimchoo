@@ -1,8 +1,6 @@
-## What the frames of the sectors of a kind (the climbs, the segments) on a map (`map/frames`) have in common: the
-## sectors themselves, on the map of the activities as the parts of their routes that are on them (`riddenScript`: the
-## page draws them) and on the kind's own as bands beside the road in the kind's colour (`sectorsScript`,
-## `sectorsStyleKeys`), both with their gates; and the routes of the rides over them (`routesOver`, drawn as the
-## activities' routes are).
+## What the frames of the kinds of sectors (the climbs, the segments) on their maps (`map/frames`) have in common: the
+## sectors, as bands beside the road in the kind's colour with their gates (`sectorsScript`, `sectorsStyleKeys`), and
+## the routes of the rides over them (`routesOver`, drawn as the activities' routes are).
 
 import std/sequtils
 import ../../../core/[errors, ids, line, markup]
@@ -49,12 +47,6 @@ const
     ## what `routesOver` reads, besides what chose the sectors
   gatesColours* = @[(key: "start", style: "start"), (key: "finish", style: "finish")]
     ## of the gates, in the drawing of a kind's sectors
-  riddenColours* = @[(key: "color", style: "route")] & gatesColours
-    ## of the sectors on the map of the activities (the page draws them)
-  riddenScript* = Bundle(
-    name: "templates/activities-map-ridden.js", data: staticRead("map-ridden.js")
-  )
-    ## of a kind's sectors on the map of the activities: the page draws the parts of the rides on them
   sectorsScript* = Bundle(
     name: "templates/activities-map-sectors.js", data: staticRead("map-sectors.js")
   )

@@ -430,6 +430,12 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The map has no frames to choose (2026-12-30, the author).  The activities' map is their routes, always; the list of the
+climbs and that of the segments each have a box, `apply`, that says whether what is ticked in it filters the routes, as
+they are filters and not layers.  The heat map is gone with the panel: it needs thinking again, and is in the commit
+before this one (`activities/map-heat.js`, `heatOf`, Leaflet.heat).  The maps of the climbs and segments draw those
+alone; the routes over them can still be written with `--file --frames routes`.
+
 A click on a name in any of the lists of the map is one on its box (2026-12-30, the author).  Of an activity it ticked only that one, a shortcut too cute to have beside the others.  Of a climb or a segment it compared the attempts on it,
 which left it alone on the map after the mouse had gone, and looked like a fault; shift-click on the map does that.
 With none of them ticked the routes are plain, not all faint: a filter that lets nothing through is no filter.

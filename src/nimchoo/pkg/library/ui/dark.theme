@@ -105,4 +105,3 @@ map+segment  fg=#845ef7
 map+start    fg=#2f9e44
 map+finish   fg=#e03131
 map+focus    fg=#f76707
-map+heat+$   fg=scale(#ffd43b, #e03131)

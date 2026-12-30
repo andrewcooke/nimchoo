@@ -21,7 +21,6 @@
 </div>
 <div id="keys" hidden></div>
 <script src="{{leaflet-js}}" integrity="{{leaflet-js-hash}}" crossorigin=""></script>
-{{{scripts}}}
 <script>
 {{{fetch-frame}}}
 {{{controls}}}
@@ -131,14 +130,12 @@
     return { bounds: layer.getBounds(), rank: 2, caption: features.length ? counted(features.length, ctx.name) : '' };
   }
 
-  // --- the frames: each fetched from this page's own address (?frame=NAME, which makes its data from the data as they are) the
-  // first time it is shown, drawn by its drawing once, and then shown or hidden by its box in the panel.  With some of the
-  // things ticked every frame is of those (&things=12.15), so ticking others fetches the frames shown again; what is drawn
-  // stays until they are all there.  What is on the map is the layers of the ticked frames, put there in order of their `z`
-  // (so what is underneath does not depend on the order the frames were shown in).
+  // --- the frames: each fetched from this page's own address (?frame=NAME, which makes its data from the data as they are), and
+  // drawn by its drawing.  With some of the things ticked every frame is of those (&things=12.15), so ticking others fetches the
+  // frames again; what is drawn stays until they are all there.  Their layers are put on the map in order of their `z`
   // what is kept when the page is loaded again (in this tab: `sessionStorage`), as the selection may be another then: which
-  // things are not ticked, new ones being ticked (and all, if none would be), where the map is, what is plotted, and
-  // the place compared at
+  // things are not ticked, new ones being ticked (and all, if none would be), where the map is, what is plotted, the
+  // place compared at, and what is ticked in the lists of the climbs and segments
   const kept = 'nch-map' + location.pathname;
   let before = {};
   try { before = JSON.parse(sessionStorage.getItem(kept) || '{}') || {}; } catch (e) { /* (no storage: the defaults) */ }
@@ -150,7 +147,7 @@
     const c = map.getCenter();
     try {
       sessionStorage.setItem(kept, JSON.stringify(
-        { off: things.filter((t) => !t.shown).map((t) => t.id), view: [c.lat, c.lng, map.getZoom()], plots: under && under.state(), place, sector: wanted, offPlaces: [...offPlaces] }));
+        { off: things.filter((t) => !t.shown).map((t) => t.id), view: [c.lat, c.lng, map.getZoom()], plots: under && under.state(), place, sector: wanted, offPlaces: [...offPlaces], applied: [...applied] }));
     } catch (e) { /* (no storage: it just does not keep them) */ }
   }
   window.addEventListener('pagehide', keep);
@@ -160,7 +157,7 @@
   let under = null;                                               // the plots, if the subject has lines to plot
   function over(t) {
     picked = t;
-    for (const s of shownNow()) if (s.drawn && s.pick) s.pick(t);
+    for (const s of allDrawn()) if (s.drawn && s.pick) s.pick(t);
     fadeParts();
     if (under) under.pick(t);
     guest = null;
@@ -200,12 +197,11 @@
   let wanted = typeof before.sector === 'string' ? before.sector : null; // the one whose attempts are compared, by its number,
   let sector = null;                                              // and itself, if any attempt on it is there (null: all that pass)
   const offPlaces = new Set(Array.isArray(before.offPlaces) ? before.offPlaces : []); // those not ticked in their lists
-  const frameOf = (s) => frames.find((f) => f.name === s.kind);   // (the frame of a kind is for all of it: what is not drawn is not there)
-  const isThere = (id) => !offPlaces.has(id) && (!sectors.has(id) || !frameOf(sectors.get(id)) || frameOf(sectors.get(id)).shown);
-  const there = () => new Map([...sectors].filter(([id]) => isThere(id)));
+  const applied = new Set(Array.isArray(before.applied) ? before.applied : []);       // and the kinds whose list is applied
+  const there = () => new Map([...sectors].filter(([id, s]) => applied.has(s.kind) && !offPlaces.has(id)));
   // the parts of the rides on some of them, with their gates, as a layer: on the map over the routes, which are faint while it is.
-  // They are the one that the mouse is on in the lists, alone (`pointed`); else the one compared; else what is there, if a frame that
-  // is on is of them (`places` in its drawing); else, or if that is nothing, none (null), and no part of a route is more than another
+  // They are the one that the mouse is on in the lists, alone (`pointed`); else the one compared; else what is ticked in the
+  // lists that are applied; if that is nothing, none (null), and no part of a route is more than another
   let pointed = null, standing = null, parts = null;
   function drawPlaces(some) {
     const roads = partsOn(paths, some).map((p) => L.polyline(smoothPath(p, common.smooth_rounds), { color: look.route, weight: common.part_weight, interactive: false }));
@@ -221,8 +217,8 @@
   }
   const fadeParts = () => { if (parts) { parts.setStyle({ opacity: picked ? common.others_opacity : common.part_opacity }); if (!picked) parts.bringToFront(); } };
   function changedPlaces() {
-    const some = sector ? [sector] : lines.length && shownNow().some((d) => d.places) ? [...there().values()] : null;
-    standing = some && some.length ? drawPlaces(some) : null;
+    const some = sector ? [sector] : [...there().values()];
+    standing = some.length ? drawPlaces(some) : null;
     showPlaces();
   }
   let passes = null;                                              // where each passes the place, if any does
@@ -273,7 +269,10 @@
       placeLists.get(kind).things(kind.replace(/s$/, '') + ' filters', mine, () => {
         for (const s of mine) if (s.shown) offPlaces.delete(s.id); else offPlaces.add(s.id);
         comparedAt(place, true, wanted);
-      }, { over: overPlace });
+      }, { over: overPlace, apply: { on: applied.has(kind), changed: (on) => {
+        if (on) applied.add(kind); else applied.delete(kind);
+        comparedAt(place, true, wanted);
+      } } });
     }
     changedPlaces();
   }
@@ -354,31 +353,31 @@
     try { Object.assign(s, (f.drawer ? drawers[f.drawer] : generic)(s.data.features || [], ctx) || {}); s.drawn = true; }
     catch (e) { s.failed = f.name + ': ' + e; }
   }
-  const shownNow = () => frames.filter((f) => f.shown).map((f) => of(drawn, f));
-  const updateShown = () => { for (const s of shownNow()) if (s.drawn && s.update) s.update(!!parts); };
+  const allDrawn = () => frames.map((f) => of(drawn, f));
+  const updateShown = () => { for (const s of allDrawn()) if (s.drawn && s.update) s.update(!!parts); };
   const clear = () => { for (const s of drawn.values()) for (const l of s.layers || []) map.removeLayer(l.layer); };
   function arrange() {
     clear();
-    const now = shownNow();
+    const now = allDrawn();
     now.filter((s) => s.drawn).flatMap((s) => s.layers).sort((a, b) => a.z - b.z || a.k - b.k).forEach((l) => l.layer.addTo(map));
     changedPlaces();
     say();
   }
   // what is on the map, in words
   function say() {
-    const now = shownNow();
+    const now = allDrawn();
     const failed = now.filter((s) => s.failed).map((s) => s.failed);
     const nothing = things.length && !things.some((t) => t.shown) ? ['tick one of the ' + subject + ' to draw it'] : [];
     caption.textContent = nothing.concat(now.filter((s) => s.caption).map((s) => s.caption)).join(', ') +
       (failed.length ? ' (could not load: ' + failed.join('; ') + ')' : '');
-    // what the shown frames said of their data, each on a line of its own under the caption
+    // what the frames said of their data, each on a line of its own under the caption
     const warned = [...new Set(now.flatMap((s) => s.warnings || []))];
     if (placeNote) caption.append(Object.assign(document.createElement('div'), { textContent: placeNote }));
     caption.append(...warned.map((w) => Object.assign(document.createElement('div'), { className: 'warning', textContent: w })));
   }
-  // where the frames shown are: the bounds of those of the lowest rank that have any
+  // where the frames are: the bounds of those of the lowest rank that have any
   function extent() {
-    const placed = shownNow().filter((s) => s.drawn && s.bounds && s.bounds.isValid());
+    const placed = allDrawn().filter((s) => s.drawn && s.bounds && s.bounds.isValid());
     const rank = Math.min(...placed.map((s) => s.rank ?? 2));
     const bounds = L.latLngBounds([]);
     for (const s of placed) if ((s.rank ?? 2) === rank) bounds.extend(s.bounds);
@@ -400,39 +399,21 @@
     const c = covered();
     map.fitBounds(bounds, { paddingTopLeft: [c.left, c.top], paddingBottomRight: [c.right, c.bottom] });
   }
-  // draw what is ticked once all of it is there, unless something else has been ticked by then
+  // draw the frames once all are there, unless something else has been ticked by then
   let round = 0;
   function show() {
     const mine = ++round;
-    const on = frames.filter((f) => f.shown);
-    return Promise.all(on.map(load)).then(() => {
+    return Promise.all(frames.map(load)).then(() => {
       if (mine !== round) return false;
       if (drawn !== asked) { clear(); drawn = asked; }
-      on.forEach(draw);
+      frames.forEach(draw);
       arrange();
       return true;
     }).catch((e) => { caption.textContent = 'could not draw the map: ' + e; return false; });
   }
   map.on('zoomend', updateShown);
 
-  // which frames are ticked: what was ticked the last time, in this browser, for this subject (else the defaults the page was
-  // made with); kept again whenever a box changes
-  const remembered = 'nch' + location.pathname;
-  try {
-    const names = JSON.parse(localStorage.getItem(remembered) || 'null');
-    if (Array.isArray(names)) for (const f of frames) f.shown = names.includes(f.name);
-  } catch (e) { /* (no storage, or what is there is not ours: the defaults) */ }
-  const menus = document.getElementById('menus');
   const lists = document.getElementById('lists'), oneOpen = [];   // (one of the lists is open at a time)
-  const framesMenu = controls({ parent: menus, kept: 'nch-map-frames', folded: true });
-  menus.append(lists);
-  framesMenu.title('frames');
-  framesMenu.frames(frames, () => {
-    try { localStorage.setItem(remembered, JSON.stringify(frames.filter((f) => f.shown).map((f) => f.name))); }
-    catch (e) { /* (no storage: the page works, it just does not remember) */ }
-    if (under) comparedAt(place, true, wanted);
-    show();
-  });
   // (a moment after the last box, as several are often ticked one after another; the view stays if any of it is in sight)
   let waiting = null;
   if (things.length) controls({ parent: lists, kept: 'nch-map-things', among: oneOpen }).things(subject, things, () => {
@@ -472,6 +453,7 @@
     { part: 'plots', key: 'double click', does: 'all of it', plots: true },
     { part: 'list', key: 'mouse over', does: 'its whole name, and pick it out (or show it, if not ticked)' },
     { part: 'list', key: 'click a name', does: 'tick it, or not' },
+    { part: 'list', key: 'apply', does: 'only the parts of the routes on the climbs or segments ticked are dark', plots: true },
     { part: 'page', key: 'click a title', does: 'open it, or close it' },
     { part: 'page', key: 'Ctrl-R', does: 'the selection as it is now' },
     { part: 'page', key: '?', does: 'the keys', run() { help.hidden = false; } }

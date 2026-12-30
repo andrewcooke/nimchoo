@@ -1,18 +1,14 @@
-## The frames of the climbs on a map (`map/frames`).  For the activities: the climbs selected that they went up;
-## `climbs` supports that subject, it does not manage it, and a note says when some activities have no climbs worked out
-## (the import and `nch climbs` do that).  For the climbs, the subject it
-## manages: the climbs, with their gates, and the routes of your rides that went up them
-## (`sectors.routesOver`).  The frames only read.  The style of each is shipped here, next to the frame.
+## The frames of the climbs, the subject, on a map (`map/frames`): the climbs, with their gates, and the routes of your
+## rides that went up them (`sectors.routesOver`).  (On the map of the activities they are places:
+## `sectors/mapplaces`.)  The frames only read.  The style is shipped here, next to the frame.
 
 import std/[options, sequtils, strformat, tables]
-import ../../../core/[errors, extension, ids, line, markup]
-import ../../library/ui/units
+import ../../../core/[errors, extension, line, markup]
 import ../../resource/cache/unpack
 import ../../resource/db/statement
 import ../../spine/user/session
 import ../activities/mapframes as activityFrames
 import ../sectors/[display, shown]
-import ../sectors/chosen as sectorsChosen
 import ../sectors/mapfeatures as sectorFeatures
 import ../sectors/mapframes as sectorFrames
 import ../../view/map/[frames, geojson]
@@ -42,28 +38,6 @@ proc climbsOf(st: Session, sectors: seq[int64]): seq[Climb] {.raises: [StoreErro
         geometry: r.geometry,
       )
 
-proc unworked(st: Session, ids: seq[ActivityId]): seq[Line] {.raises: [StoreError].} =
-  ## A note when some of the activities have no climbs worked out: a frame only reads them, the import and `nch climbs`
-  ## work them out.
-  let n = st.db.scalar(
-    int,
-    """select count(*) from activity where id in (select value from json_each(:ids))
-        and id not in (select activity_id from climbs_done)""",
-    ids = jsonList(ids),
-  )
-  if n > 0:
-    let what = count(n) & (if n == 1: " activity has" else: " activities have")
-    result.add ~"{what} no climbs worked out (run `nch climbs` to work them out)"
-
-proc makeClimbs(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
-  let ids = things.mapIt(ActivityId(it))
-  result.warnings = unworked(st, ids)
-  result.geojson = featureCollection(
-    climbsOf(st, chosenOfActivities(st, climbKind, ids)).mapIt(climbFeature(it))
-  )
-
-# --- the climbs subject
-
 proc makeSubjectClimbs(
     st: Session, things: seq[int64]
 ): FrameData {.raises: [StoreError].} =
@@ -75,9 +49,6 @@ proc makeSubjectRoutes(
   routesOver(st, things, climbKind)
 
 const
-  climbTables = @[
-    "activity", "climb", "climbs_done", "effort", "sector", "sector_selection"
-  ] ## what the climbs frame of the activities reads (it works nothing out)
   subjectTables = @["climb", "sector", "sector_selection"]
     ## what the climbs subject's climbs read (the last by the kind's description of them, which says which are
     ## selected)
@@ -87,23 +58,8 @@ const
   )
 
 proc contributions*(): seq[Contribution] =
-  ## The frames of the climbs, offered to the map for the activities.
+  ## The frames of the climbs, offered to the map.
   @[
-    contribute(
-      mapFramePoint,
-      MapFrame(
-        subject: "activities",
-        name: "climbs",
-        summary: ~"the climbs of the selection that the activities went up",
-        shown: false,
-        tables: climbTables,
-        make: makeClimbs,
-        style: routesStyle,
-        styleKeys: routesStyleKeys,
-        colours: riddenColours,
-        script: some(riddenScript),
-      ),
-    ),
     contribute(
       mapFramePoint,
       MapFrame(
