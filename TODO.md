@@ -7,8 +7,8 @@ coloured by the order of the selection (`nch activities --sort KEY
 
 * map: the activities, climbs and segments that are selected.  The
   street map is only background, and the routes are one colour.
-* the map is the whole page; the frames, the list and the plots are
-  panels over it that fold.
+* the map is the whole page; the lists and the plots are panels over it
+  that fold.
 * list, at the top right: the activities in the selection's order, by date, each with
   its colour and its box.  The mouse over one gives its whole name and
   picks out its curves, or draws it if it is not ticked; nothing else
@@ -28,8 +28,9 @@ coloured by the order of the selection (`nch activities --sort KEY
   there, in its direction; again, the next sector if several overlap.
   A click near a sector's start or finish snaps to it.  An activity is
   picked out in the list, not on the map.  The climbs and segments have
-  lists too, with boxes, under the activities'; `frames` is for all of a
-  kind (done, with the colours in the theme, `map+climb`).
+  lists too, with boxes, under the activities': they are filters, used
+  or not (`apply`), and what is ticked is dark on faint routes (done;
+  there are no frames, and no heat map until it is thought out again).
 * the colours are a new style of the theme, a range, chosen for the
   pages (which are light, and read no theme today): `rank`, 0 the
   first of the selection, read in the worker with `theme.lookOf`.
@@ -53,7 +54,7 @@ the climbs and segments, 4, the author liked the page as it was: commit
 
 What a reload keeps, built into each step as it is made:
 
-* always: frames, values plotted, distance or time, zoom.
+* always: the filters, values plotted, distance or time, zoom.
 * where the map is, unless none of the new rides is in sight.
 * the clicked point and direction, if a new ride passes there; else the
   plots are aligned at the start.
@@ -65,6 +66,11 @@ Next is 6 (state of 2026-12-30; not yet given the go-ahead).  To judge with a mi
 selection: activities in the list are cut in the middle, which says
 little when all end at the same place (cut them at the end, or leave
 out the finish time and the sport?).
+
+The maps of the climbs and of the segments (`nch map climbs`) will
+probably go (the author, not decided yet), and with them the bands
+(`map-sectors.js`), `map+climb`, `map+segment`, `--frames` and the frames
+as an idea: nothing is to be done to them until then.
 
 Offered, not decided: more values to plot (the
 impulse so far first; heart rate zone, metres climbed so far, time
