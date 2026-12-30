@@ -23,8 +23,9 @@ type
     id*: int64 ## the thing's number (an activity's)
     start*: Option[int64]
       ## when it began, Unix seconds; none for a thing with no time of its own (a climb)
-    name*: string
-      ## what tells it from the others, whole (a page cuts it to the width of its list): "Farellones₃"
+    name*: string ## what tells it from the others, whole: "Farellones₃"
+    short*: Option[string]
+      ## what a page lists it as, in place of `name`, if that is too long (it is cut to the width of the list)
     facts*: string
       ## what else there is to say of it, if anything: "HC, 14.5km, +1,052m, 7.2%"
 

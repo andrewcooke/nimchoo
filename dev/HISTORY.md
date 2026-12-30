@@ -430,6 +430,9 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The activities in the lists of the pages are short (2026-12-30, the author): when each started, and where, cut at the end.
+Cut in the middle, rides to one place all ended alike.  Pointing at one says all of it.
+
 There is one map, that of the activities, and it has no frames (2026-12-30, the author).  Those of the climbs and of the
 segments (`nch map climbs`) went, with their bands beside the road (`map-sectors.js`), as the climbs and segments are
 now what picks out parts of the routes; one that no selected ride went over is not to be seen on a map.  With one thing

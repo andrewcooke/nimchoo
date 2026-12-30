@@ -36,7 +36,12 @@ proc picksWhere*(st: Session, which: Sql): seq[Pick] {.raises: [StoreError].} =
       place: place,
       name: name,
     )
-    result.add Pick(id: id, start: some(startEpoch), name: activityLine(info, zone))
+    result.add Pick(
+      id: id,
+      start: some(startEpoch),
+      name: activityLine(info, zone),
+      short: some(activityShort(info, zone)),
+    )
 
 proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   ## The selected activities in the selection's order (as they were listed when they were chosen).

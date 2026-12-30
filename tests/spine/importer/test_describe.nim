@@ -19,6 +19,9 @@ func ride(
 
 suite "importer: saying an activity":
   test "the line: start and end, the sport, then the place and the name":
+    check activityShort(ride(), zone) ==
+      "2020-08-14 06:01 Providencia / Lo Barnechea and back"
+    check activityShort(ride(none(string), none(string)), zone) == "2020-08-14 06:01"
     check activityLine(ride(), zone) ==
       "2020-08-14 06:01-07:43 (cycling) Providencia / Lo Barnechea and back"
   test "an end on a later day has the days after it, counted by the dates in the zone":

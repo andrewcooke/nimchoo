@@ -312,7 +312,7 @@
       if (picked) over(picked);                                   // (it may be ticked now, or not)
       clearTimeout(waiting);
       waiting = setTimeout(() => { under.load(); draw(); see(); }, 200);
-    }, { over });
+    }, { over, wholeEnd: 0 });
     under = plots(document.getElementById('plots'), lines, things, (name, some = things.filter((t) => t.shown)) => request(name, some).then((got) => got.response.text()),
       (where) => { cursorAt = where; showDiscs(); }, before.plots);
     under.load();

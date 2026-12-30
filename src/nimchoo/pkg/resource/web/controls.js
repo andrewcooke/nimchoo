@@ -11,8 +11,8 @@
     const body = make('div', panel, { className: 'body' });
     const hint = make('div', body, { className: 'hint' });
     const said = make('div', document.body, { className: 'controls-said', hidden: true });
-    const wholeEnd = 14;                                          // how many letters of the end of a name are always seen
-    function named(parent, text) {
+    // a name, cut to the room there is: in its middle, as `wholeEnd` letters of its end are always seen (0: at its end)
+    function named(parent, text, wholeEnd = 14) {
       const letters = [...text], from = letters.length - Math.min(wholeEnd, letters.length >> 1);
       const name = make('span', parent, { className: 'name' });
       make('span', name, { className: 'start', textContent: letters.slice(0, from).join('') });
@@ -88,8 +88,8 @@
       // those listed before; how many are ticked is the panel's first line.  One with a `colour` has
       // it beside its box.  A click on a name is one on its box.  `over(thing)`: the mouse is over it (null:
       // over none).  With three or more, a box in the title's row is for all of them (a dash: some are ticked); with more than `most` it only
-      // unticks.  With an `apply` ({ on, changed }) a box beside that says whether what is ticked is used: `changed(on)`
-      things(name, things, changed, { most = Infinity, over = () => {}, apply = null } = {}) {
+      // unticks.  `wholeEnd` is how much of the end of a name is always seen.  With an `apply` ({ on, changed }) a box beside that says whether what is ticked is used: `changed(on)`
+      things(name, things, changed, { most = Infinity, wholeEnd, over = () => {}, apply = null } = {}) {
         if (listed) { listed.remove(); whole.remove(); }
         say(null, '');
         const { s, h } = section('');
@@ -132,7 +132,7 @@
           i.row.addEventListener('mouseleave', () => over(null));
           i.input.setAttribute('aria-label', t.label);
           const name = make('button', i.row, { type: 'button' });
-          named(name, t.name);
+          named(name, t.name, wholeEnd);
           name.addEventListener('click', () => i.input.click());
           i.input.addEventListener('change', () => tick((o) => (o === t ? i.input.checked : o.shown)));
         }

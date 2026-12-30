@@ -92,6 +92,14 @@ proc daysLater(startT, endT: UnixTime, zone: Timezone): int =
 
   int((day(endT) - day(startT)).inDays)
 
+proc activityShort*(a: ActivityInfo, zone: Timezone): string =
+  ## The activity where there is little room: when it started, and where, "2020-08-14 06:01 Providencia / Lo Barnechea
+  ## and back".
+  result = dateTimeText(a.startT, zone)
+  let where = whereText(a.place, a.name, a.noPositions)
+  if where.len > 0:
+    result.add " " & where
+
 proc activityLine*(a: ActivityInfo, zone: Timezone): string =
   ## The activity on one line: "2020-08-14 06:01-07:42 (cycling) Providencia / Lo Barnechea and back"; an end on a later
   ## day has the days after it, "22:10-01:30+1".
