@@ -1,9 +1,8 @@
 ## The frames of the climbs on a map (`map/frames`).  For the activities: the climbs selected that they went up;
-## `climbs` supports that subject, it does not manage it, and a note says when some
-## activities have no climbs worked out (the import and `nch climbs` do that).  (Their gates and efforts are frames of
-## `sectors`.)  For the climbs, the subject it manages: the climbs, their gates (drawn as
-## `sectors` draws gates), and the routes of your rides that went up them (`sectors.routesOver`).  The
-## frames only read.  The style of each is shipped here, next to the frame.
+## `climbs` supports that subject, it does not manage it, and a note says when some activities have no climbs worked out
+## (the import and `nch climbs` do that).  (Their gates are a frame of `sectors`.)  For the climbs, the subject it
+## manages: the climbs, their gates (drawn as `sectors` draws gates), and the routes of your rides that went up them
+## (`sectors.routesOver`).  The frames only read.  The style of each is shipped here, next to the frame.
 
 import std/[options, sequtils, strformat, tables]
 import ../../../core/[errors, extension, ids, line, markup]

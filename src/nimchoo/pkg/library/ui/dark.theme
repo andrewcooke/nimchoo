@@ -103,7 +103,6 @@ map+climb    fg=#5c636a
 map+segment  fg=#845ef7
 map+climb+cursor    fg=#1c7ed6
 map+segment+cursor  fg=#5f3dc4
-map+effort   fg=#4dabf7
 map+start    fg=#2f9e44
 map+finish   fg=#e03131
 map+focus    fg=#f76707

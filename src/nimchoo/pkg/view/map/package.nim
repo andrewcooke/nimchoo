@@ -2,7 +2,7 @@
 ##
 ## `nch map [SUBJECT]` (with `--file`, `--frames FRAME...` says which files to make).  The map knows no subject and no
 ## kind of data: the point `map/frames` (`frames.nim`) takes the frames, each a GeoJSON file about a subject that its
-## provider makes (`activities`: routes and heat; `climbs`: the climbs of the activities, their gates and efforts), with
+## provider makes (`activities`: routes and heat; `climbs`: the climbs of the activities, their gates), with
 ## a style of its own and a drawing (a JavaScript function) that the provider ships, so a new subject or frame is a
 ## package that contributes, and nothing here changes, in Nim or in the page.  `subject/subjects` says which subjects
 ## there are.  A GeoJSON file for each frame goes in the cache (each feature says what it is, in `kind`, and nothing

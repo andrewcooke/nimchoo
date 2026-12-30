@@ -1,12 +1,8 @@
-## The gates of sectors and the efforts on them, as GeoJSON features for the map's frames (`mapframes.nim`).  Every
-## feature says what it is in a property `kind` ("gate", "effort"), and the kind of its sector in `sector` and `sectors`
-## (one and many: "climb", "climbs"); it carries only facts, never colours or widths: the frame's drawing decides how
-## things look.  Pure.
+## The gates of sectors as GeoJSON features for the map's frames (`mapframes.nim`).  A feature says what it is in a
+## property `kind` ("gate"), and the kind of its sector in `sector` and `sectors` (one and many: "climb", "climbs"); it
+## carries only facts, never colours or widths: the frame's drawing decides how things look.  Pure.
 
-import std/[json, math, strutils]
-import ../../../core/ids
-import ../../library/time/time
-import ../../library/ui/[interval, units]
+import std/[json, strutils]
 
 {.push raises: [].}
 
@@ -20,14 +16,6 @@ type
     sector*: Kinded
     start*: bool ## the start gate; else the finish gate
     ends*: array[2, tuple[lon, lat: float]]
-
-  EffortLine* = object
-    ## the part of a ride that is an effort on a sector: its positions between the stored start and finish times
-    activityId*: ActivityId
-    sector*: Kinded
-    startT*, finishT*: float ## Unix seconds, interpolated at the gates
-    elapsedS*, startM*: float
-    points*: seq[tuple[lon, lat: float]]
 
 func pt(p: tuple[lon, lat: float]): string =
   "[" & formatFloat(p.lon, ffDecimal, 6) & "," & formatFloat(p.lat, ffDecimal, 6) & "]"
@@ -43,19 +31,3 @@ proc gateFeature*(g: GateLine): string =
     ",\"end\":" & escapeJson(if g.start: "start" else: "finish") &
     "},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[" & pt(g.ends[0]) & "," &
     pt(g.ends[1]) & "]}}"
-
-proc effortFeature*(e: EffortLine): string =
-  ## One feature, on one line: the part of the ride as a LineString.  Properties: kind ("effort"), activity, the
-  ## sector's (id, name, sector, sectors), start and finish (UTC, ISO 8601), elapsed (as every interval is written,
-  ## `22m05s`) and started (how far along the ride the start gate was crossed, as every distance is written, `3.2km`):
-  ## the drawing shows them as they are.
-  var coords: seq[string]
-  for p in e.points:
-    coords.add pt(p)
-  "{\"type\":\"Feature\",\"properties\":{\"kind\":\"effort\",\"activity\":" &
-    $e.activityId & sectorProps(e.sector) & ",\"start\":" &
-    escapeJson(isoUtc(UnixTime(int64(round(e.startT))))) & ",\"finish\":" &
-    escapeJson(isoUtc(UnixTime(int64(round(e.finishT))))) & ",\"elapsed\":" &
-    escapeJson($exactInterval(e.elapsedS)) & ",\"started\":" & escapeJson($km(e.startM)) &
-    "},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[" & coords.join(",") &
-    "]}}"

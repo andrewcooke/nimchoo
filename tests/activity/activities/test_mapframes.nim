@@ -156,7 +156,7 @@ suite "activities frames: the map, with the real registry":
     check mapRaw(w.db, "--worker") == exitOk
     check files(w.cache) == @["map-activities.html"]
     let page = readFile(w.cache / "map-activities.html")
-    for name in ["routes", "heat", "climbs", "gates", "efforts"]:
+    for name in ["routes", "heat", "climbs", "gates", "segments"]:
       check page.contains("\"name\":\"" & name & "\"")
     check page.contains("\"style\":{\"weight\":3,")
       # the style of the routes, in the page

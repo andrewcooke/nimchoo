@@ -8,10 +8,8 @@
 
 import std/[options, sequtils, tables]
 import ../../../core/[errors, extension, ids, line, markup]
-import ../../library/ride/coord
 import ../../resource/cache/unpack
 import ../../resource/db/[sqltext, statement]
-import ../../spine/series/stored as series
 import ../../spine/user/session
 import ../activities/mapfeatures as activityFeatures
 import ../activities/mapframes as activityFrames
@@ -55,60 +53,6 @@ proc gatesOf*(
         result.add GateLine(sector: s, start: true, ends: g.get.start)
         result.add GateLine(sector: s, start: false, ends: g.get.finish)
 
-func effortPath*(
-    positions: seq[Coord], startT, finishT: float
-): seq[tuple[lon, lat: float]] =
-  ## The line of an effort: a point at exactly the start time and one at the finish time (where the gates were crossed),
-  ## each between the two positions either side of it, and the positions in between.  A time outside the positions is
-  ## taken at the first or last one (never beyond the ride).  Positions are in time order.
-  if positions.len == 0:
-    return
-  func at(t: float): tuple[lon, lat: float] =
-    if t <= float(positions[0].t):
-      return (positions[0].lon, positions[0].lat)
-    for k in 1 .. positions.high:
-      let (a, b) = (positions[k - 1], positions[k])
-      if t <= float(b.t):
-        let f = (t - float(a.t)) / (float(b.t) - float(a.t))
-        return (a.lon + (b.lon - a.lon) * f, a.lat + (b.lat - a.lat) * f)
-    (positions[^1].lon, positions[^1].lat)
-
-  result.add at(startT)
-  for c in positions:
-    if float(c.t) > startT and float(c.t) < finishT:
-      result.add (c.lon, c.lat)
-  result.add at(finishT)
-
-proc effortsOf(
-    st: Session, ids: seq[ActivityId]
-): seq[EffortLine] {.raises: [StoreError].} =
-  ## The part of each ride that is a stored effort on a sector of a kind: from where it crossed the start gate to where
-  ## it crossed the finish gate (`effortPath`).  The efforts come by activity, so each ride's positions are read once.
-  let known =
-    kinded(st, sectorsOfActivities(st, ids), st.extensions.get(sectorKindPoint))
-  var positions: seq[Coord]
-  var readFor = -1'i64
-  for e in st.db.query(
-    tuple[sectorId, activityId: int64, startT, finishT, elapsedS, startM: float],
-    """select sector_id, activity_id, start_epoch, finish_epoch, elapsed_s, start_m from effort
-        where activity_id in (select value from json_each(:ids)) order by activity_id, start_epoch, sector_id""",
-    ids = jsonList(ids),
-  ):
-    if e.sectorId notin known:
-      continue
-    if e.activityId != readFor:
-      positions = readPositions(st.db, ActivityId(e.activityId))
-      readFor = e.activityId
-    result.add EffortLine(
-      activityId: ActivityId(e.activityId),
-      sector: known.getOrDefault(e.sectorId),
-      startT: e.startT,
-      finishT: e.finishT,
-      elapsedS: e.elapsedS,
-      startM: e.startM,
-      points: effortPath(positions, e.startT, e.finishT),
-    )
-
 proc ridesOver(
     st: Session, sectors: seq[int64]
 ): seq[ActivityId] {.raises: [StoreError].} =
@@ -147,27 +91,16 @@ proc makeGates(st: Session, things: seq[int64]): FrameData {.raises: [StoreError
       .mapIt(gateFeature(it))
   )
 
-proc makeEfforts(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
-  result.geojson = featureCollection(
-    effortsOf(st, things.mapIt(ActivityId(it))).mapIt(effortFeature(it))
-  )
-
 const
-  frameTables = @["activity", "effort", "sector", "series"]
-    ## what the two frames read, besides the tables of each kind (`SectorKind.tables`)
+  gatesTables = @["activity", "effort", "sector"]
+    ## what the gates read, besides the tables of each kind (`SectorKind.tables`)
   routesOverTables* = @["activity", "effort", "file", "route", "tagged"]
     ## what `routesOver` reads, besides what chose the sectors
   gatesStyle* = Bundle(
     name: "templates/activities-map-gates.json", data: staticRead("map-gates.json")
   )
-  effortsStyle = Bundle(
-    name: "templates/activities-map-efforts.json", data: staticRead("map-efforts.json")
-  )
   gatesScript* =
     Bundle(name: "templates/activities-map-gates.js", data: staticRead("map-gates.js"))
-  effortsScript = Bundle(
-    name: "templates/activities-map-efforts.js", data: staticRead("map-efforts.js")
-  )
   gatesStyleKeys* = @["weight", "opacity"]
   gatesColours* = @[(key: "start", style: "start"), (key: "finish", style: "finish")]
   sectorsScript* = Bundle(
@@ -187,27 +120,12 @@ proc contributions*(): seq[Contribution] =
         name: "gates",
         summary: ~"the start and finish line of each climb and segment the activities have an effort on (for looking at how they are matched)",
         shown: false,
-        tables: frameTables,
+        tables: gatesTables,
         make: makeGates,
         style: gatesStyle,
         styleKeys: gatesStyleKeys,
         colours: gatesColours,
         script: some(gatesScript),
       ),
-    ),
-    contribute(
-      mapFramePoint,
-      MapFrame(
-        subject: "activities",
-        name: "efforts",
-        summary: ~"the part of each ride between the start and finish times of its efforts on climbs and segments (for looking at how they are matched, with a few activities)",
-        shown: false,
-        tables: frameTables,
-        make: makeEfforts,
-        style: effortsStyle,
-        styleKeys: @["weight", "opacity", "radius"],
-        colours: gatesColours & @[(key: "color", style: "effort")],
-        script: some(effortsScript),
-      ),
-    ),
+    )
   ]

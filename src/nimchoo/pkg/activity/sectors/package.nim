@@ -46,10 +46,9 @@
 ## times as large as it, over the roads that the user has ridden there, and the ride of the effort that the cursor is
 ## on.
 ##
-## **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
-## `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its
-## gates with them (`gatesOf`).  Where the rides were on the climbs and segments selected is for the plots of that map
-## (`mapstretches.nim`).
+## **The gates of the sectors are a frame of the map of the activities** (`mapframes.nim`), each named as its kind says
+## (`SectorKind.one`, `name`); the climbs subject draws its gates with it (`gatesOf`).  Where the rides were on the
+## climbs and segments selected is for the plots of that map (`mapstretches.nim`).
 
 import ../../../core/[extension, manifest]
 import ../../registry/upkeep/upkeep

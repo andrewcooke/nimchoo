@@ -1,6 +1,0 @@
-{{! How the efforts (the part of a ride between the start and finish of an effort on a sector) are drawn, as JSON (their drawing,
-    activities-map-efforts.js, reads it): a thick line with a dot at each end, in the theme's `map+effort`, `map+start`
-    and `map+finish`. }}
-{
-  "weight": 5, "opacity": 0.85, "radius": 6
-}
