@@ -31,9 +31,9 @@
 ## one of the segments that are selected and that the things were on, the most ridden first; one list is open at a
 ## time. What is not ticked in its list, or whose frame is not ticked, is not drawn, not marked on the plots and not
 ## found by a click.  While a frame of them is on (none is at first) the routes are faint (`map+route+ctxt`) but where
-## they are on what is drawn, which has its gates (`map+start`, `map+finish`).  With the mouse on a name it is as if
-## only that one were ticked, and its frame on; a click on the name compares the attempts on it from its start, and it
-## stays alone while they are.
+## they are on what is drawn, which has its gates (`map+start`, `map+finish`).  If nothing is left to draw (none of
+## them is ticked) the routes are plain.  With the mouse on a name it is as if only that one were ticked, and its frame
+## on; one whose attempts are compared (shift-click) is alone likewise.
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
 ## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script,

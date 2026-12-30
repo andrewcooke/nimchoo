@@ -430,6 +430,10 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+A click on a climb or a segment in its list is one on its box (2026-12-30, the author): it compared the attempts on it,
+which left it alone on the map after the mouse had gone, and looked like a fault; shift-click on the map does that.
+With none of them ticked the routes are plain, not all faint: a filter that lets nothing through is no filter.
+
 The gates are part of a climb or a segment on the map, and no frame (2026-12-30, the author): they are shown whenever it
 is, on every map.  With the mouse on one in its list the page looks as if only it were ticked, whether its frame is on
 or not: the routes are faint, but for the part on it.  So there is no colour for the one pointed at
