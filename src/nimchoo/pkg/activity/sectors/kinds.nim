@@ -35,7 +35,7 @@ type
       ## the ids of the sectors of the kind, as a query ("select sector_id from climb")
     natural*: OwnOrder
     tables*: seq[string]
-      ## the tables `describe` reads (which the frames that ask it read: `mapframes.nim`)
+      ## the tables `describe` reads (which what asks it reads: `mapplaces.nim`)
     headings*: seq[string] ## of the cells (each cell with its unit: "+89m")
     sortedBy*: seq[tuple[heading, key: string]]
       ## the headings that sort a table of the sectors, each by the key of the kind's subject that orders them so

@@ -8,8 +8,8 @@
 ##
 ## A request must (1) be a GET, (2) have our own address in its Host header, (3) carry the token, in the cookie, or once
 ## in the URL (then the cookie is set and the browser is sent on to the same address without it).  Then it is a page
-## (`/map/activities`: the worker makes the page and it is sent; `?frame=NAME` instead makes that frame's data, which
-## the page fetches: every request makes them again, so a page shows the data as they are) or a file of the cache
+## (`/map`, `/plot/ff`: the worker makes the page and it is sent; `?data=NAME`, or `?frame=NAME`, instead makes data
+## that the page fetches: every request makes them again, so a page shows the data as they are) or a file of the cache
 ## directory (`/files/NAME`).  Anything else is "not found".
 ##
 ## A page can wait for the data to change: `/changed?since=STAMP` is answered when the database file is not as it was

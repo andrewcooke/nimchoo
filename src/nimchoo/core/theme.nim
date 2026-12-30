@@ -182,7 +182,7 @@ type
     file*: ThemeFile ## where it was read
 
 const
-  anyNumber* = "$" ## in a selector: text with a number
+  anyNumber = "$" ## in a selector: text with a number
   componentNames = ["r", "g", "b", "h", "s", "v"]
   basicNames = [
     "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",

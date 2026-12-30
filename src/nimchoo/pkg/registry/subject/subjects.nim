@@ -66,7 +66,7 @@ type
     ## The gaps in the time of one thing (by its `Pick.id`), in time order.
 
   Subject* = object
-    name*: string ## what the user types: `nch map activities`
+    name*: string ## what the user types: `nch calendar activities`
     summary*: Line ## one line, for the list of subjects
     selected*: SelectedThings
       ## what a view shows; it says "the selection is empty" when there are none

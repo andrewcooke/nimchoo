@@ -76,16 +76,11 @@
   frame of its own, or a second scale on the speed's panel; say how
   standing still is drawn (a gap, or capped).
   
-* **The plot and the map together**: the plot's cursor on the map
-  (perhaps a `BroadcastChannel` and a frame with the full track and
-  its times), or a slider of progress on the map.
-  
 * **An animated route on the map**: a mark that moves along it, so
   that the direction, and a road ridden twice, can be seen.  The
   example is the segment "Autopista Vespucio Oriente₁" (48km): it is
   two laps of a loop of 25km, one drawn over the other, so it looks
-  wrong.  The slider of progress (above) would be the same thing moved
-  by hand.
+  wrong.  (The mouse along a plot moves a disc on the map, by hand.)
 
 * **Detect laps**: a route laps where it comes back to a place heading
   the same way (heading the other way, it is out and back).  Tried
@@ -142,8 +137,8 @@
   direction"): of 4,493 efforts 4,411 are right (`tools/gatetruth.nim
   truth`); the rest are on 17 of 183 climbs whose gate meets the
   climb's own line elsewhere, where a direction rule is not safe.  Not
-  worth more until someone cares about a climb; look with `nch map
-  --frames routes efforts gates`.
+  worth more until someone cares about a climb; look with `nch map`,
+  the climb ticked and applied.
   
 * **The authorizer's `caller ""`** (`db/access.nim`): code outside the
     packages is not checked, by design.
@@ -155,11 +150,9 @@
 * The log: level filtering (`--level warn`); the `saved` word green
   for every use.
 
-* The map: labels, a legend, landmarks on the map, style by property
-  (colour by sport or year); `nch map locations` (the landmarks with
-  their circles, perhaps the GeoNames features); a heat map of
-  everything, not the selection; "all, with the selection marked"
-  across the views.
+* The map: landmarks on it, with their circles; a heat map, thought out
+  again (the old one is in git, `activities/map-heat.js`); "all, with
+  the selection marked" across the views.
 
 * Inspecting positions on the map: the time of a
   position on hover, or a layer of the raw positions; places of bad

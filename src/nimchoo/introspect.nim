@@ -223,7 +223,7 @@ func pkgList(names: seq[string], between = ", "): Line =
     result.add ~"<code {n}>"
 
 func counted(names: seq[string]): seq[string] =
-  ## Each name once, in the order first given, with how many times it is there ("map/frames ×2"); each kept on one line
+  ## Each name once, in the order first given, with how many times it is there ("plot/frames ×2"); each kept on one line
   ## when wrapped.  The one way a list of names is counted (`namedList` draws it).
   var seen: seq[string]
   var times: seq[int]

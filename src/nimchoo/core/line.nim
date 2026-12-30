@@ -29,7 +29,7 @@ const
   codeStyle* = "code"
     ## the style of literal text (`` `nch climbs` `` in `~"..."` is `<code nch climbs>`): in colour the style marks it;
     ## without colour, and inside a warning or a failure, backticks round it do (`text`, `theme.render`)
-  messageStyles* = ["warn", "bad"]
+  messageStyles = ["warn", "bad"]
     ## the styles of a warning and a failure: what is in them is drawn all in them, backticks and all (no `code` inside,
     ## `ticked`), so that a message is one colour
   altStyle* = "alt"

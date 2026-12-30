@@ -26,7 +26,7 @@ type
 
   View* = object ## How a view makes what is asked of it.
     command*: string ## "map"
-    address*: string ## the page's, without its first slash: "map/activities"
+    address*: string ## the page's, without its first slash: "plot/activity"
     query*: string ## what the address says besides ("days=2026-11-01.."): "" for nothing
     nothing*: proc(): Option[int] {.closure, raises: [].}
       ## before serving or `--file`: some status to stop with (an empty selection, said), or none to go on
@@ -39,7 +39,7 @@ type
     asked*: Option[string] ## the name of the data asked of the worker
 
 type Written* = object ## A frame made, as the text of its file, and what it says.
-  stem*: string ## what its file is named, without the extension: `map-activities-routes`
+  stem*: string ## what its file is named, without the extension: `map-routes`
   kind*: UserFile ## `ufGeojson`
   text*: string
   notes*: seq[Line] ## said after the files with `--file`

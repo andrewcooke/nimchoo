@@ -1,4 +1,4 @@
-{{! The look of the page: the map is all of it, with panels over it that fold: the lists of what is ticked at the top right, the plots at the bottom.  A colour is any CSS colour; those of what is drawn are the theme's (`map+climb`). }}
+{{! The look of the page: the map is all of it, with panels over it that fold: the lists of what is ticked at the top right, the plots at the bottom.  A colour is any CSS colour; those of what is drawn are the theme's (`map+route`). }}
 html, body { height: 100%; margin: 0; }
 /* the panels keep a gap from the edge and from each other; `--under` is what the open plots take from the bottom */
 #picture { position: relative; height: 100vh; overflow: hidden; --under: 10px; }

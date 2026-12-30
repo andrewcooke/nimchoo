@@ -114,16 +114,18 @@
   const there = () => new Map([...sectors].filter(([id, s]) => applied.has(s.kind) && !offPlaces.has(id)));
   // the routes: a line each, all in one colour, but faint while parts of them are picked out; the one that the mouse is on in the
   // list on top, in its colour there, and the others faded
-  const routes = new Map();
+  const routes = new Map(), made = new Map();                     // those ticked; and every one made so far, as making them is slow
   function routeOf(path, how) {
     const pieces = [[]];
     path.km.forEach((km, i) => { if (Number.isNaN(km)) pieces.push([]); else pieces[pieces.length - 1].push([path.lat[i], path.lon[i]]); });
     return L.polyline(pieces.map((p) => smoothPath(p, style.smooth_rounds)), how);
   }
   function drawRoutes() {
-    for (const line of routes.values()) line.remove();
-    routes.clear();
-    for (const [t, path] of paths) routes.set(t, routeOf(path, {}).bindTooltip(document.createTextNode(t.name), { sticky: true }).addTo(map));
+    for (const [t, line] of routes) if (!paths.has(t)) { line.remove(); routes.delete(t); }
+    for (const [t, path] of paths) if (!routes.has(t)) {
+      if (!made.has(t)) made.set(t, routeOf(path, {}).bindTooltip(document.createTextNode(t.name), { sticky: true }));
+      routes.set(t, made.get(t).addTo(map));
+    }
   }
   function lookOfRoutes() {
     for (const [t, line] of routes) line.setStyle(

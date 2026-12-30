@@ -29,7 +29,7 @@ type
     typeName*: string ## `$T`, to notice two points that share a name but not a type
     source*: string ## the package that made it (the registry puts it in)
     module*: string
-      ## the file of the call to `contribute`, from the packages' directory: "activity/activities/mapframes.nim"
+      ## the file of the call to `contribute`, from the packages' directory: "activity/activities/maplines.nim"
     line*: int ## and its line
     name*: Option[string]
       ## what is contributed, when it says: the value's `name` (a frame's, a subject's), or the expression given to

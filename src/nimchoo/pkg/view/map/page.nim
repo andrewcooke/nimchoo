@@ -62,7 +62,7 @@ func hexOf(look: Look): string =
   "#" & toHex(int(look.fg.r), 2) & toHex(int(look.fg.g), 2) & toHex(int(look.fg.b), 2)
 
 func mapColour*(theme: Theme, style: string): string =
-  ## The colour of a style of the map, "climb": what the theme gives inside `map` (`map+climb`, or `climb` if there is
+  ## The colour of a style of the map, "start": what the theme gives inside `map` (`map+start`, or `start` if there is
   ## no such rule).
   hexOf(theme.lookOf((@["map"] & style.split('+')).mapIt(anyStyle(it))))
 

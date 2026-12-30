@@ -114,7 +114,7 @@ func withoutParam*(t: Target, name: string): string =
   render(t, name, true)
 
 func parseTarget*(raw: string): Option[Target] =
-  ## "/map/activities?frame=heat" -> path "/map/activities" and the query, percent-decoded.
+  ## "/plot/ff?frame=form" -> path "/plot/ff" and the query, percent-decoded.
   ## None for anything that is not a plain path (no scheme or host, as written or as decoded,
   ## no spaces or control characters, not too long as written or as written back).
   if raw.len == 0 or raw.len > maxTarget or raw[0] != '/' or raw.startsWith("//"):

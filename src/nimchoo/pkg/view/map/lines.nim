@@ -95,7 +95,7 @@ const
     ## the name of what says whether the selection is another (`command.selectionMark`), likewise
   timeName* = "elapsed"
     ## the name of the time since a thing started, a value there always is (the plots may be along it)
-  finestKm* = 0.01 ## the finest step, about what is ridden between two readings
+  finestKm = 0.01 ## the finest step, about what is ridden between two readings
   mostValues* = 400_000
     ## of all the lines together, about 2MB: with more the step is wider
   widestGapKm = 0.1 ## a gap no wider than this is drawn across
@@ -178,7 +178,7 @@ func corners*(along: openArray[LinePoint], path: seq[seq[Coord]]): string =
       result.add formatFloat(km, ffDecimal, 3) & "," & formatFloat(c.lat, ffDecimal, 5) &
         "," & formatFloat(c.lon, ffDecimal, 5)
 
-func gatesJson*(gates: openArray[GateLine]): JsonNode =
+func gatesJson(gates: openArray[GateLine]): JsonNode =
   ## Each line as its two ends, `[lon, lat]`.
   result = newJArray()
   for gate in gates:

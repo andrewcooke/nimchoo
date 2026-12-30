@@ -1,8 +1,8 @@
-## What every view (`map`, `plot`, `calendar`) does with the subjects and their frames, written once: the SUBJECT and
+## What the views (`plot`, `calendar`) does with the subjects and their frames, written once: the SUBJECT and
 ## the options `--frames` and `--frame` (`frameOptions`, `subjectDoc`, what they ask for: `Asked`), choosing the subject
 ## and the frames (`--frames`, else those shown unless told otherwise: `chooseView`), the usage's table of the subjects
 ## and their frames, and stopping, with a warning, when the selection a frame is made from is empty.  The frames are
-## each view's own type (`MapFrame`, `PlotFrame`): anything with `subject`, `name`, `summary` and `shown`.
+## each view's own type (`PlotFrame`, `CalendarFrame`): anything with `subject`, `name`, `summary` and `shown`.
 
 import std/[json, options, sequtils, strutils]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
@@ -24,7 +24,7 @@ type
     frames*: seq[string]
       ## what `--file` makes, in the order given; none: the frames that are shown unless told otherwise
     frame*: Option[string]
-      ## for the page (with `--worker`): make the data of this one frame, not the page (`?frame=heat`)
+      ## for the page (with `--worker`): make the data of this one frame, not the page (`?frame=form`)
 
 func askedOf*(a: AskedArgs): Asked =
   ## What the options said, as the view takes it.
