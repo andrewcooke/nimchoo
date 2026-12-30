@@ -91,7 +91,7 @@ import ./format/fit/test_readings as fitReadingsTest
 import ./library/args/[test_args, test_usage]
 import ./library/atomic/test_atomic
 import ./library/bytes/[test_bytes, test_leb128]
-import ./library/child/test_child
+import ./library/child/[test_child, test_detached]
 import ./library/childasync/test_childasync
 import ./library/editable/test_editable
 import ./library/fold/test_fold

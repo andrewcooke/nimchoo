@@ -1,17 +1,18 @@
-## `nch COMMAND`: serve a command's pages on localhost (127.0.0.1) and open the browser at one.  From here on the server
-## runs `nch COMMAND --worker` for each page request, which makes them from the data as they are then (see handler.nim).
-## Shared by the commands that have pages.
+## `nch COMMAND`: open a page of a command in the browser, served on localhost (127.0.0.1).  The server runs `nch
+## COMMAND --worker` for each page request, which makes them from the data as they are then (see handler.nim).  Shared
+## by the commands that have pages.
 ##
-## **One server for every page.**  If a server of ours is already answering on the port (its `/status` says so, to the
-## token in our header), the command opens its page there and returns, instead of starting another: so the first view
-## (`nch map`, `nch plot`) stays running, in a terminal of its own or with `&`, and every later one returns at once.  A
-## server from another build of nch (after `nimble prod`) is stopped, and the command serves in its place (the old one
-## would serve the old pages); one for another database or user, or offline where this is not (or the other way), is
-## refused.  `--stop` stops the server, from anywhere (`/stop`).
+## **One server for every page, in the background.**  A command makes sure that there is a server, opens its page there
+## and returns.  If one of ours is already answering on the port (its `/status` says so, to the token in our header) it
+## is that one; else the command starts it, detached from the terminal (`child/detached`), and waits until it listens,
+## or says why it does not.  What happens to it later is in the log.  A server from another build of nch (after `nimble
+## prod`) is stopped, and another takes its place (the old one would serve the old pages); one for another database or
+## user, or offline where this is not (or the other way), is refused.  `--stop` stops the server (`/stop`).
 
-import std/[net, options, os, osproc, strformat, strutils]
+import std/[net, options, os, strformat, strutils]
 import ../../../core/[extension, globals, line, logfile, markup]
-import ../../library/ui/[interrupt, vocabulary]
+import ../../library/child/detached
+import ../../library/ui/vocabulary
 import ../../library/version/version
 import ../cache/cache
 import ../db/store
@@ -86,21 +87,6 @@ proc ask(
     except OSError, IOError, TimeoutError, ValueError:
       none(tuple[code: int, body: string])
 
-proc openBrowser(url: string): bool =
-  ## Ask the desktop to open `url`, without waiting for it and without its chatter.  (The address is handed to the shell
-  ## as an argument, not made part of a command line.)
-  try:
-    let p = startProcess(
-      "/bin/sh",
-      args = @["-c", "xdg-open \"$1\" </dev/null >/dev/null 2>&1 &", "sh", url],
-      options = {poParentStreams},
-    )
-    discard p.waitForExit # (the shell's, at once: what it started goes on)
-    p.close()
-    true
-  except OSError, IOError, ValueError:
-    false
-
 func pageUrl(port: int, path, query, token: string): string =
   ## The address that opens a page (with the token once, which the server turns into a cookie).
   let q =
@@ -118,7 +104,7 @@ proc showPage(g: Globals, url: string, start: bool) =
     # (a program reading our output waits for this line)
   except IOError:
     discard
-  if not start and not openBrowser(url):
+  if not start and not runDetached("xdg-open", [url]):
     g.warn ~"could not open a browser; open the address above"
 
 proc stopAndWait(port: int, token: string): Option[Line] =
@@ -162,12 +148,12 @@ proc findServer(port: int, token, identity, name: string): Found =
   if running.get.code == 404:
     return Found(
       kind: fkOther,
-      why: ~"a server from an older nch (before `--stop`) is running on port {port}: press Ctrl-C where it runs, or `fuser -k {port}/tcp`, then try again",
+      why: ~"a server from an older nch (before `--stop`) is running on port {port}: `fuser -k {port}/tcp`, then try again",
     )
   if running.get.code != 200:
     return Found(
       kind: fkOther,
-      why: ~"something on port {port} answers but not to our token (a server started before `--new-token`?): press Ctrl-C where it runs, or `fuser -k {port}/tcp`, or use `--port N`",
+      why: ~"something on port {port} answers but not to our token (a server started before `--new-token`?): `fuser -k {port}/tcp`, or use `--port N`",
     )
   let theirs = running.get.body.split('\n', maxsplit = 1)
   let mine = identity.split('\n', maxsplit = 1)
@@ -200,13 +186,46 @@ proc configOf(g: Globals, token, cacheDir, command: string): ServerConfig =
     policy: contentPolicy(libraries()),
   )
 
+const listening = "listening on " ## what a server says once it is, then the port
+
+proc startServer(
+    g: Globals, command: string, port: int, token, cacheDir: string
+): tuple[port: int, problem: Option[string]] =
+  ## Start the server in the background, and wait until it listens: the port it has (0: any free one), or why it does
+  ## not.
+  let said = detached(
+    proc(say: Say) =
+      let ended = serveForever(
+        configOf(g, token, cacheDir, command),
+        getAppFilename(),
+        port,
+        proc(port: int) {.closure, raises: [].} =
+          g.log.log(lvInfo, command, leServed, fmt"listening on 127.0.0.1:{port}")
+          say(listening & $port),
+      )
+      case ended.kind
+      of seAsked:
+        g.log.log(lvInfo, command, leServed, "stopped (asked to)")
+      of seCannotListen:
+        say(fmt"cannot listen on 127.0.0.1:{port}: {ended.why}")
+      of seFailed:
+        g.log.log(lvError, command, leFailed, "the server stopped: " & ended.why)
+  )
+  if said.isNone:
+    return (0, some("the server ended before it listened"))
+  if not said.get.startsWith(listening):
+    return (0, said)
+  try:
+    (parseInt(said.get[listening.len .. ^1]), none(string))
+  except ValueError:
+    raiseAssert "the server says its port"
+
 proc serveWeb*(
     g: Globals, command: string, o: WebOptions, cacheDir, path, query: string
 ): int =
-  ## `cacheDir` is the cache directory: the token is kept there, and what is served is in its `user/` part.  If a server
-  ## of ours answers on the port, open the page there and return; else serve until stopped (`--stop`, or Ctrl-C, which
-  ## ends the process with status 130).  `path` is the address without its first slash ("map/climbs") and `query` what
-  ## it says about the look of the page, e.g. "hourly=1" (empty: the defaults).
+  ## Open a page, starting the server if none of ours answers on the port.  `cacheDir` is the cache directory: the
+  ## token is kept there, and what is served is in its `user/` part.  `path` is the address without its first slash
+  ## ("map/climbs") and `query` what it says about the look of the page, e.g. "hourly=1" (empty: the defaults).
   let name = "nch " & command
   if o.port != 0:
     let known = loadToken(cacheDir, false)
@@ -228,48 +247,35 @@ proc serveWeb*(
         g.show(osErr, ~"(the server was already running, on port {o.port})")
       return exitOk
     of fkOlder:
-      # (it is stopped, and this one serves)
+      # (it is stopped, and another takes its place)
       let stopped = stopAndWait(o.port, known.token)
       if stopped.isSome:
         return failure(g, name, stopped.get)
       g.show(
         osErr,
-        ~"stopped the server on port {o.port}, which was from another build ({found.build}): this one serves from now on",
+        ~"stopped the server on port {o.port}, which was from another build ({found.build})",
       )
     of fkNone, fkOther:
       discard
   let t = loadToken(cacheDir, o.newToken)
   if not t.ok:
     return failure(g, name, t.problem)
-  let cfg = configOf(g, t.token, cacheDir, command)
-  exitOnInterrupt()
-  let ended = serveForever(
-    cfg,
-    getAppFilename(),
-    o.port,
-    proc(port: int) {.closure, raises: [].} =
-      showPage(g, pageUrl(port, path, query, t.token), o.start)
-      g.tell(
-        osOut,
-        ~"(the server stays running for the pages of `nch` in this terminal: Ctrl-C or `{name} --stop` stops it)",
-      )
-      g.log.log(lvInfo, command, leServed, fmt"listening on 127.0.0.1:{port}"),
-  )
-  case ended.kind
-  of seAsked:
-    g.log.log(lvInfo, command, leServed, "stopped (asked to)")
-    exitOk
-  of seCannotListen:
-    failure(
+  let started = startServer(g, command, o.port, t.token, cacheDir)
+  if started.problem.isSome:
+    return failure(
       g,
       name,
-      fmt"cannot listen on 127.0.0.1:{o.port}: {ended.why}" & (
+      started.problem.get & (
         if o.port == defaultPort: " (another program has the port? try `--port N`)"
         else: ""
       ),
     )
-  of seFailed:
-    failure(g, name, ~"the server stopped: {ended.why}")
+  showPage(g, pageUrl(started.port, path, query, t.token), o.start)
+  g.tell(
+    osOut,
+    ~"(the server goes on in the background, for the pages of `nch`: `{name} --stop` stops it)",
+  )
+  exitOk
 
 proc stopWeb*(g: Globals, command: string, port: int, cacheDir: string): int =
   ## `--stop`: ask the server of ours on the port to stop.
@@ -285,13 +291,13 @@ proc stopWeb*(g: Globals, command: string, port: int, cacheDir: string): int =
     failure(
       g,
       name,
-      ~"the server on port {port} is from an nch that cannot be stopped this way (before `--stop`): press Ctrl-C where it runs, or `fuser -k {port}/tcp`",
+      ~"the server on port {port} is from an nch that cannot be stopped this way (before `--stop`): `fuser -k {port}/tcp`",
     )
   elif r.get.code != 200:
     failure(
       g,
       name,
-      ~"the server on port {port} does not answer to our token (it was started before `--new-token`?): press Ctrl-C where it runs, or `fuser -k {port}/tcp`",
+      ~"the server on port {port} does not answer to our token (it was started before `--new-token`?): `fuser -k {port}/tcp`",
     )
   else:
     g.done(~"stopped the server on port {port}")

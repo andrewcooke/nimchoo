@@ -430,6 +430,14 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The web server goes on in the background (2026-12-30, the author, who put it there by hand each time): the first `nch
+map` was the server, and held its terminal; now every command makes sure that there is a server, opens its page and
+returns.  The server is a copy of the process in a session of its own (`child/detached`), with nothing open that it was
+given, as whoever reads the output of the command to its end would wait for the server too.  The command waits until it
+listens, so that a port that is taken is still said in the terminal; later problems are in the log.  There is no option
+to have it in the foreground: `--stop` and `nch log` do.  The browser is started the same way, so that closing the
+terminal does not close it.
+
 One name for a thing in the lists of the pages (2026-12-30, the author): the short names are gone (an activity had its
 day, but nothing is short for a segment).  Every list cuts the name to one width, about 30 letters, and all that is said
 of the thing is beside the list with the mouse on it.  The cut is in the middle, because names that start alike differ

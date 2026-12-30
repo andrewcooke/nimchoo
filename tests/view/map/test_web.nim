@@ -16,7 +16,7 @@ let exe = getCurrentDir() / "build" / "nch-test"
   # (built by the `test` task, like the tests: see nimchoo.nimble)
 
 type Web = object
-  process: Process
+  db, cache: string
   url, base, token: string
 
 proc fixture(name: string, selected = true): tuple[db, cache: string] =
@@ -62,35 +62,36 @@ proc environment(cache: string): StringTableRef =
   result["NCH_CACHE"] = cache
   result["NCH_LOG"] = "" # (no log)
 
-proc start(
-    db, cache: string, extra: seq[string] = @[]
-): tuple[web: Web, output: string] =
-  ## Start the server (not opening a browser, on any free port, offline) and read the address it
-  ## prints.  If it stops instead, `output` is what it said and `web.process` is finished.
+proc ran(cache: string, args: seq[string]): tuple[said: string, code: int] =
+  ## What the program says, and its exit status.  (It is read to the end of its output: a server that kept the output of
+  ## the command that started it would hold this up.)
   let p = startProcess(
-    exe,
-    args = @["--db", db, "--no-network", "map", "--start", "--port", "0"] & extra,
-    env = environment(cache),
-    options = {poStdErrToStdOut},
+    exe, args = args, env = environment(cache), options = {poStdErrToStdOut}
   )
-  result.web.process = p
-  var line = ""
-  while p.outputStream.readLine(line):
-    result.output.add line & "\n"
+  result.said = p.outputStream.readAll()
+  result.code = p.waitForExit(20_000)
+  p.close()
+
+proc start(
+    db, cache: string, extra: seq[string] = @[], port = "0"
+): tuple[web: Web, output: string, code: int] =
+  ## Start the server (not opening a browser, on any free port, offline): the address it prints, if it starts, what the
+  ## command says and its status.
+  let (said, code) =
+    ran(cache, @["--db", db, "--no-network", "map", "--start", "--port", port] & extra)
+  result = (Web(db: db, cache: cache), said, code)
+  for line in said.splitLines:
     if line.startsWith("http://"):
       result.web.url = line
       result.web.base = line[0 ..< line.find("/map")]
       result.web.token = line[line.find("token=") + 6 .. ^1]
-      return
+
+func port(w: Web): string =
+  w.base.split(':')[^1]
 
 proc stop(w: Web): int =
-  ## Ctrl-C, and the exit status.
-  when defined(posix):
-    discard posix.kill(Pid(w.process.processID), SIGINT)
-  else:
-    w.process.terminate()
-  result = w.process.waitForExit(10_000)
-  w.process.close()
+  ## `--stop`, and its exit status.
+  ran(w.cache, @["--db", w.db, "map", "--stop", "--port", w.port]).code
 
 proc client(cookie = "", host = ""): HttpClient =
   result = newHttpClient(maxRedirects = 0, timeout = 10_000)
@@ -109,7 +110,7 @@ when defined(posix):
   proc resetAfterSending(w: Web, path: string) =
     ## Ask for `path` and, before the reply, drop the connection with a reset (SO_LINGER 0): the browser that closed its
     ## tab.
-    let port = parseInt(w.base.split(':')[^1])
+    let port = parseInt(w.port)
     let s = newSocket()
     s.connect("localhost", Port(port))
     s.send(
@@ -124,9 +125,10 @@ suite "nch map: a real server":
   test "the address, the cookie, the page, the data":
     requireBuilt()
     let f = fixture("flow")
-    let (w, output) = start(f.db, f.cache)
+    let (w, output, code) = start(f.db, f.cache)
     check w.url.len > 0
     check output.contains("http://localhost:")
+    check code == 0 and output.contains("in the background")
     check w.url.contains("/map/activities?token=")
     check w.token.len == 32
     # the printed address: the token is traded for a cookie
@@ -157,29 +159,28 @@ suite "nch map: a real server":
     check fileExists(f.cache / "server-token")
       # (the token is at the top, not in what is served)
     check withCookie.request(w.base & "/files/server-token").code == Http404
-    check w.stop() == 130
+    check w.stop() == 0
 
   test "a connection reset before the reply (a closed tab) does not stop the server":
     requireBuilt()
     when defined(posix):
       let f = fixture("reset")
-      let (w, _) = start(f.db, f.cache)
+      let (w, _, _) = start(f.db, f.cache)
       check w.url.len > 0
       for k in 1 .. 3:
         # (a frame needs a worker, so the reply is made after the connection has gone)
         w.resetAfterSending("/map/activities?frame=routes")
       sleep(1500)
-      check w.process.running
       let c = client(w.token)
       check c.request(w.base & "/map/activities?frame=routes").code == Http200
       check c.request(w.base & "/map").code == Http200
-      check w.stop() == 130
+      check w.stop() == 0
     else:
       skip()
   test "without the token or with the wrong Host: forbidden":
     requireBuilt()
     let f = fixture("forbidden")
-    let (w, _) = start(f.db, f.cache)
+    let (w, _, _) = start(f.db, f.cache)
     check w.url.len > 0
     check client().request(w.base & "/map").code == Http403
     check client("0".repeat(32)).request(w.base & "/map").code == Http403
@@ -187,12 +188,12 @@ suite "nch map: a real server":
     check client(w.token, host = "evil.example:" & w.base.split(':')[^1])
       .request(w.base & "/map").code == Http403
     check client(w.token, host = "127.0.0.1:1").request(w.base & "/map").code == Http403
-    check w.stop() == 130
+    check w.stop() == 0
 
   test "nothing else is served":
     requireBuilt()
     let f = fixture("nothing")
-    let (w, _) = start(f.db, f.cache)
+    let (w, _, _) = start(f.db, f.cache)
     check w.url.len > 0
     let c = client(w.token)
     for path in [
@@ -205,93 +206,73 @@ suite "nch map: a real server":
       check c.request(w.base & path).code == Http404
     check c.request(w.base & "/map", httpMethod = HttpPost, body = "x").code in
       [Http405, Http411]
-    check w.stop() == 130
+    check w.stop() == 0
 
   test "the token is kept in a file only you can read, and kept between runs":
     requireBuilt()
     let f = fixture("token")
-    let (w1, _) = start(f.db, f.cache)
-    check w1.stop() == 130
+    let (w1, _, _) = start(f.db, f.cache)
+    check w1.stop() == 0
     when defined(posix):
       check getFilePermissions(f.cache / "server-token") == {fpUserRead, fpUserWrite}
     check readFile(f.cache / "server-token").strip == w1.token
-    let (w2, _) = start(f.db, f.cache)
+    let (w2, _, _) = start(f.db, f.cache)
     check w2.token == w1.token
-    check w2.stop() == 130
-    let (w3, _) = start(f.db, f.cache, @["--new-token"])
+    check w2.stop() == 0
+    let (w3, _, _) = start(f.db, f.cache, @["--new-token"])
     check w3.token.len == 32 and w3.token != w1.token
     check readFile(f.cache / "server-token").strip == w3.token
-    check w3.stop() == 130
+    check w3.stop() == 0
 
   test "an old cookie stops working after --new-token":
     requireBuilt()
     let f = fixture("renew")
-    let (w1, _) = start(f.db, f.cache)
+    let (w1, _, _) = start(f.db, f.cache)
     check client(w1.token).request(w1.base & "/map").code == Http200
-    check w1.stop() == 130
-    let (w2, _) = start(f.db, f.cache, @["--new-token"])
+    check w1.stop() == 0
+    let (w2, _, _) = start(f.db, f.cache, @["--new-token"])
     check client(w1.token).request(w2.base & "/map").code == Http403
     check client(w2.token).request(w2.base & "/map").code == Http200
-    check w2.stop() == 130
+    check w2.stop() == 0
 
   test "nothing to show: it says so in the terminal and does not start, which is no failure":
     requireBuilt()
     let f = fixture("empty", selected = false)
-    let (w, output) = start(f.db, f.cache)
+    let (w, output, code) = start(f.db, f.cache)
     check w.url == ""
-    check w.process.waitForExit(10_000) == 0
+    check code == 0
     check output.contains("the selection of activities is empty")
-    w.process.close()
 
   test "a second command on the server's port opens its page there and returns: one server for every page":
     requireBuilt()
     let f = fixture("second")
-    let (w, _) = start(f.db, f.cache)
+    let (w, _, _) = start(f.db, f.cache)
     check w.url.len > 0
-    let port = w.base.split(':')[^1]
-    let p = startProcess(
-      exe,
-      args = @["--db", f.db, "--no-network", "map", "--start", "--port", port],
-      env = environment(f.cache),
-      options = {poStdErrToStdOut},
-    )
-    let said = p.outputStream.readAll()
-    check p.waitForExit(10_000) == 0
-    p.close()
+    let (_, said, code) = start(f.db, f.cache, port = w.port)
+    check code == 0
     check said.contains(w.base & "/map/activities?token=")
     check said.contains("already running")
     check client(w.token).request(w.base & "/map/activities?frame=heat").code == Http200
       # (the first server makes the data the page asks for)
-    check w.stop() == 130
+    check w.stop() == 0
 
   test "--stop stops the server, from another command; with none running it says so":
     requireBuilt()
     let f = fixture("stop")
-    let (w, _) = start(f.db, f.cache)
-    let port = w.base.split(':')[^1]
-    proc stopCommand(): tuple[said: string, code: int] =
-      let p = startProcess(
-        exe,
-        args = @["--db", f.db, "map", "--stop", "--port", port],
-        env = environment(f.cache),
-        options = {poStdErrToStdOut},
-      )
-      result.said = p.outputStream.readAll()
-      result.code = p.waitForExit(10_000)
-      p.close()
-
-    let first = stopCommand()
-    check first.code == 0 and first.said.contains("stopped the server on port " & port)
-    check w.process.waitForExit(10_000) == 0 # (asked to stop: not interrupted)
-    w.process.close()
-    let again = stopCommand()
+    let (w, _, _) = start(f.db, f.cache)
+    let args = @["--db", f.db, "map", "--stop", "--port", w.port]
+    let first = ran(f.cache, args)
+    check first.code == 0 and first.said.contains(
+      "stopped the server on port " & w.port
+    )
+    let again = ran(f.cache, args)
     check again.code == 0 and
-      again.said.contains("done: found no server to stop on port " & port)
+      again.said.contains("done: found no server to stop on port " & w.port)
 
   test "a page cannot ask the server what it is or stop it: those need the token in a header of their own":
     requireBuilt()
     let f = fixture("control")
-    let (w, _) = start(f.db, f.cache)
+    let (w, _, _) = start(f.db, f.cache)
     check client(w.token).request(w.base & "/stop").code == Http403
       # (the cookie is not enough)
     check client(w.token).request(w.base & "/status").code == Http403
@@ -301,7 +282,7 @@ suite "nch map: a real server":
     check r.code == Http200 and r.body.contains("nch ") and r.body.contains(f.db)
     check r.body.contains("--no-network")
       # (its workers are offline as it is: they never fetch what it would not)
-    check w.stop() == 130
+    check w.stop() == 0
 
   test "a port held by another program: it says so and does not start":
     requireBuilt()
@@ -311,14 +292,7 @@ suite "nch map: a real server":
     other.bindAddr(Port(0), "127.0.0.1")
     other.listen()
     let port = $int(other.getLocalAddr()[1])
-    let p = startProcess(
-      exe,
-      args = @["--db", f.db, "map", "--start", "--port", port],
-      env = environment(f.cache),
-      options = {poStdErrToStdOut},
-    )
-    let said = p.outputStream.readAll()
-    check p.waitForExit(20_000) == 1
-    p.close()
+    let (_, said, code) = start(f.db, f.cache, port = port)
+    check code == 1
     other.close()
     check said.contains("cannot listen on 127.0.0.1:" & port)
