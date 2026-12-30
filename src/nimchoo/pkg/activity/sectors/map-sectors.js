@@ -121,6 +121,5 @@
     const weight = s.width_m / h.metresPerPixel(map.getZoom(), map.getCenter().lat);
     placed.forEach(([, , l]) => l.setStyle({ weight }));
   };
-  const caption = features.length ? h.counted(features.length, ctx.name) : '';
-  return { bounds: layer.getBounds(), rank: 2, update, caption };
+  return { bounds: layer.getBounds(), rank: 2, update };
 }

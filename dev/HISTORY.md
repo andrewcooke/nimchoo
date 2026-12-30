@@ -430,6 +430,9 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The box over the map does not say how many routes there are (2026-12-30, the author), as the lists do: it has the
+position of the pointer, written as a position is typed, what is compared, and what is wrong.
+
 The map has no frames to choose (2026-12-30, the author).  The activities' map is their routes, always; the list of the
 climbs and that of the segments each have a box, `apply`, that says whether what is ticked in it filters the routes, as
 they are filters and not layers.  The heat map is gone with the panel: it needs thinking again, and is in the commit

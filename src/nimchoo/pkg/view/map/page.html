@@ -12,7 +12,6 @@
 <body>
 <div id="picture">
 <div id="map"></div>
-<div id="cursor"></div>
 <div id="over">
 <div id="caption">loading the map ...</div>
 <div id="menus"><div id="lists"></div></div>
@@ -27,16 +26,15 @@
 {{{places}}}
 {{{plots}}}
   const caption = document.getElementById('caption');
-  const cursor = document.getElementById('cursor');
+  let where = '';                                                 // where the pointer is, or was last (so that what is under it stays)
   const map = L.map('map', { preferCanvas: true });
   new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('map')); // (the window is another size)
   L.tileLayer('{{{tiles}}}', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);
-  // where the pointer is, in degrees (to compare the map with numbers: latitude first, then longitude)
-  map.on('mousemove', (e) => { cursor.textContent = 'lat ' + e.latlng.lat.toFixed(5) + '  lon ' + e.latlng.lng.toFixed(5); });
-  map.on('mouseout', () => { cursor.textContent = ''; });
+  // as a position is typed: latitude, longitude, in degrees
+  map.on('mousemove', (e) => { where = e.latlng.lat.toFixed(5) + ',' + e.latlng.wrap().lng.toFixed(5); say(); });
   // --- what the drawings of the frames may use (`ctx.helpers`): the map knows no frame, each draws its own (map/frames.nim)
   const metresPerDegree = 111320;
   const text = (s) => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
@@ -100,10 +98,9 @@
     return points.filter((p, i) => keep[i]);
   }
 
-  const counted = (n, things) => n + ' ' + (n === 1 ? things.replace(/s$/, '') : things);   // "1 route", "2 routes"
   // a popup on what is drawn, where a click on the map says nothing else (with plots it chooses the place they are compared at)
   const popup = (layer, html) => { if (!lines.length) layer.bindPopup(html); };
-  const helpers = { counted, popup, metresPerDegree, text, metresPerPixel, rgb, mix, smoothPath, simplifyPath, densifyPath };
+  const helpers = { popup, metresPerDegree, text, metresPerPixel, rgb, mix, smoothPath, simplifyPath, densifyPath };
 
   // --- the frames: what is common to them (map-style.json), and each with its file, its own style and the name of its drawing
   const common = {{{style}}};
@@ -127,7 +124,7 @@
       }
     });
     ctx.add(layer, 50);
-    return { bounds: layer.getBounds(), rank: 2, caption: features.length ? counted(features.length, ctx.name) : '' };
+    return { bounds: layer.getBounds(), rank: 2 };
   }
 
   // --- the frames: each fetched from this page's own address (?frame=NAME, which makes its data from the data as they are), and
@@ -254,7 +251,7 @@
         (Math.atan2(p.east, p.north) * 180 / Math.PI).toFixed(1) + ')"/></svg>' }) }));
     const some = found.size + ' of ' + paths.size + ' ' + subject, times = [...found.values()].flat().length;
     placeNote = !passes ? '' : 'compared at \u25b6\ufe0e' + (sector ? ' on ' + sector.name + ': ' + (times === 1 ? '1 attempt' : times + ' attempts') + ' by ' + some
-      : ': ' + some + (parts.length ? ', on ' + parts.map((s) => s.name).join(', ') + ' (shift-click: only its attempts)' : '')) + (others ? ' (r: the other way)' : '');
+      : ': ' + some + (parts.length ? ', on ' + parts.map((s) => s.name).join(', ') + ' (shift-click: only its attempts)' : '')) + (others ? ' (r to reverse)' : '');
     say();
     showDiscs();
     changedPlaces();
@@ -363,17 +360,12 @@
     changedPlaces();
     say();
   }
-  // what is on the map, in words
+  // the lines of the caption: where the pointer is, what is compared, and what is wrong
   function say() {
-    const now = allDrawn();
-    const failed = now.filter((s) => s.failed).map((s) => s.failed);
-    const nothing = things.length && !things.some((t) => t.shown) ? ['tick one of the ' + subject + ' to draw it'] : [];
-    caption.textContent = nothing.concat(now.filter((s) => s.caption).map((s) => s.caption)).join(', ') +
-      (failed.length ? ' (could not load: ' + failed.join('; ') + ')' : '');
-    // what the frames said of their data, each on a line of its own under the caption
-    const warned = [...new Set(now.flatMap((s) => s.warnings || []))];
-    if (placeNote) caption.append(Object.assign(document.createElement('div'), { textContent: placeNote }));
-    caption.append(...warned.map((w) => Object.assign(document.createElement('div'), { className: 'warning', textContent: w })));
+    const now = allDrawn(), row = (textContent, className = '') => Object.assign(document.createElement('div'), { textContent, className });
+    const wrong = now.filter((s) => s.failed).map((s) => 'could not load ' + s.failed)
+      .concat(things.length && !things.some((t) => t.shown) ? ['tick one of the ' + subject + ' to draw it'] : [], now.flatMap((s) => s.warnings || []));
+    caption.replaceChildren(...[where, placeNote].filter((t) => t).map((t) => row(t)), ...[...new Set(wrong)].map((w) => row(w, 'warning')));
   }
   // where the frames are: the bounds of those of the lowest rank that have any
   function extent() {

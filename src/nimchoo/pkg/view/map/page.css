@@ -7,7 +7,8 @@ html, body { height: 100%; margin: 0; }
 /* (what is between the panels is the map's to click on) */
 #over, #plots { position: absolute; z-index: 1000; right: 10px; pointer-events: none; }
 #over { left: 54px; top: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-#menus { flex: none; display: flex; align-items: flex-start; gap: 10px; }
+/* (at the right, with the caption or, when it has nothing to say, without) */
+#menus { flex: none; margin-left: auto; display: flex; align-items: flex-start; gap: 10px; }
 #menus .controls { position: static; box-sizing: border-box; max-width: 40vw; max-height: 100%; pointer-events: auto; }
 /* the lists, one under another, of which one is open: as long as there is room for over the plots */
 #lists { display: flex; flex-direction: column; align-items: stretch; gap: 10px; max-height: calc(100vh - 20px - var(--under)); }
@@ -39,16 +40,9 @@ html, body { height: 100%; margin: 0; }
 /* the streets are the background: little colour, little contrast (what is drawn on them is not changed) */
 #map .leaflet-tile-pane { filter: grayscale(0.85) contrast(0.5) brightness(1.25); }
 
-#cursor {
-  position: absolute; z-index: 900; left: 46px; bottom: var(--under); padding: 2px 6px;
-  background: rgba(255, 255, 255, 0.85);
-  color: #222222;
-  font: 12px monospace;
-  border-radius: 3px;
-}
-#cursor:empty { display: none; }
-
+#caption:empty { display: none; }
 #caption {
+  font-variant-numeric: tabular-nums;
   padding: 4px 8px;
   background: rgba(255, 255, 255, 0.85);
   color: #222222;

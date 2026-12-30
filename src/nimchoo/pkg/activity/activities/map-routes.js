@@ -22,7 +22,6 @@
     }
   });
   ctx.add(layer, 20);
-  const n = routes.length;
   // all in the one colour, or fainter; the one picked out on top, in its colour in the list, and the others faded
   let faint = false, picked = null;
   const draw = () => layer.eachLayer((l) => {
@@ -38,7 +37,6 @@
   const update = (parts) => { if (faint !== parts) { faint = parts; draw(); } };
   return {
     pick, update,
-    bounds: layer.getBounds(), rank: 1,
-    caption: n ? h.counted(n, 'routes') : ''
+    bounds: layer.getBounds(), rank: 1
   };
 }

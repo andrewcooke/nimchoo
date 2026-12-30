@@ -12,16 +12,16 @@
 ## **A drawing** is a script template holding one JavaScript function, `(features, ctx) => { ... }`, called by the page
 ## once, with the features of its data (which the page fetches from its own address with `?frame=NAME`).  `ctx` has
 ## `map` and `L` (Leaflet), `name` (the frame's), `style` (its own, filled in), `common` (`map-style.json`), `helpers`
-## (`popup`, in place of Leaflet's `bindPopup`, `text`, `counted`, `smoothPath`, `simplifyPath`, `metresPerDegree`,
+## (`popup`, in place of Leaflet's `bindPopup`, `text`, `smoothPath`, `simplifyPath`, `metresPerDegree`,
 ## `metresPerPixel`, `rgb`, `mix`: see `page.html`) and `add(layer, z)`.  **Every layer of the frame goes through
 ## `add`**, never onto the map directly: the page puts them on the map, and takes them off when others of the things
 ## are ticked, in order of `z` (climbs 10, routes 20, gates 40; the generic drawing 50).  It returns `{ bounds, rank,
-## caption, update, pick }`, each optional: the view is fitted to the `bounds` of the frames with the lowest `rank`
-## that have any (routes 1, the others 2); `caption` says what is drawn; `update` is called when the frame is drawn and
-## on every zoom, with whether the page draws the parts of the routes on some climbs and segments (`lines.Place`: the
-## routes are then faint), and when that changes; `pick` with the thing to pick out from the others (null: none), as
-## the mouse is over it in the list.  **Without a script** the frame is drawn from its style alone: lines, polygons and
-## points in `color`, `weight`, `opacity`, `fill_opacity` and `radius` (points), with every property in a popup.
+## update, pick }`, each optional: the view is fitted to the `bounds` of the frames with the lowest `rank` that have
+## any (routes 1, the others 2); `update` is called when the frame is drawn and on every zoom, with whether the page
+## draws the parts of the routes on some climbs and segments (`lines.Place`: the routes are then faint), and when that
+## changes; `pick` with the thing to pick out from the others (null: none), as the mouse is over it in the list.
+## **Without a script** the frame is drawn from its style alone: lines, polygons and points in `color`, `weight`,
+## `opacity`, `fill_opacity` and `radius` (points), with every property in a popup.
 
 import std/options
 import ../../../core/[errors, extension, line]

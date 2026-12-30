@@ -271,8 +271,8 @@ suite "map page: the drawings of the frames are files too":
     discard pageHtml("t")
     let js = systemDir(top) / "templates" / "activities-map-routes.js"
     check readFile(js).contains("=== 'route'") # (unpacked, as the provider ships it)
-    writeFile(js, "// mine\n(features, ctx) => ({ caption: 'my routes' })\n")
-    check pageHtml("t").contains("caption: 'my routes'")
+    writeFile(js, "// mine\n(features, ctx) => ({ rank: 7 })\n")
+    check pageHtml("t").contains("({ rank: 7 })")
     writeFile(js, "(features, ctx) => '</SCRIPT>'\n")
     try:
       discard pageHtml("t")

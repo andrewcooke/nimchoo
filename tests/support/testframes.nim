@@ -55,7 +55,7 @@ proc frame(name: string, shown: bool, make: MakeFrame): MapFrame =
         some(
           Bundle(
             name: "templates/test-map-beta.js",
-            data: "(features, ctx) => ({ caption: features.length + ' betas' })",
+            data: "(features, ctx) => ({ rank: features.length })",
           )
         )
       else:

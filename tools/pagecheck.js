@@ -8,7 +8,7 @@
 //     NODE_PATH=$d/node_modules node tools/pagecheck.js $(nch map --worker) $(nch map --file)
 //
 // (the page, then the file of each frame; the page's fetch of `?frame=NAME` is given the file of that frame: `map-SUBJECT-NAME.geojson`.
-// After the frames ticked at first are drawn, it ticks every other box, one by one, and prints the caption again.)
+// The caption is where the mouse is, and what is wrong.)
 const fs = require('fs');
 const { JSDOM } = require('jsdom');
 const path = require('path');
@@ -34,15 +34,8 @@ let src = scripts[0].replace('const map = L.map(', 'const map = window.theMap = 
 w.eval(src);
 setTimeout(() => {
   w.document.getElementById('map').dispatchEvent(new w.MouseEvent('mousemove', { clientX: 450, clientY: 300, bubbles: true }));
-  console.log('CURSOR:', w.document.getElementById('cursor').textContent);
   const m = w.theMap, c = m.getCenter();
   console.log('VIEW:', c.lat.toFixed(5), c.lng.toFixed(5), 'zoom', m.getZoom());
   console.log('CAPTION:', w.document.getElementById('caption').textContent);
-  const boxes = [...w.document.querySelectorAll('.frames input')];
-  console.log('BOXES:', boxes.map((b) => b.parentNode.textContent.trim() + (b.checked ? '*' : '')).join(' '));
-  for (const b of boxes) if (!b.checked) { b.checked = true; b.dispatchEvent(new w.Event('change')); }
-  setTimeout(() => {
-    console.log('ALL TICKED:', w.document.getElementById('caption').textContent);
-    process.exit(0);
-  }, 1500);
+  process.exit(0);
 }, 1500);
