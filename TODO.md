@@ -6,9 +6,11 @@ and segments as filters.  It follows the selection.  What it does is in
 `view/map/package.nim`, why in dev/HISTORY.md ("The map ...",
 2026-12-29 and 30).
 
-Next: a critical review of what has changed since the last (from commit
-541f5a84, 2026-12-26).  A question for it: about 1,000 lines of the page
-are JavaScript, which `nimble test` does not run.
+Next: `dev/REVIEW.md`, the review of what changed since 541f5a84, with
+the reports in `dev/review/`.  First check the findings against the code
+and put the decisions for the author at its top; then work through it.
+The author sees that the map is slow with every ride selected: the times
+and two proposed fixes are there (not yet agreed).
 
 Offered, not decided: more values to plot (the impulse so far first;
 heart rate zone, metres climbed so far, time ahead of one chosen ride);

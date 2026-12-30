@@ -451,8 +451,7 @@ segments (`nch map climbs`) went, with their bands beside the road (`map-sectors
 now what picks out parts of the routes; one that no selected ride went over is not to be seen on a map.  With one thing
 left to draw, the frames were an idea too many: a point (`map/frames`), a GeoJSON file, a style and a script for each.
 The routes are now drawn by the page from the paths it had for the clicks (all 1,122 with a route have one), which it
-asks for once: ticking an activity asks for nothing but its values, and takes
-43 ms with every ride selected.  `nch map --file` still makes the routes as GeoJSON.
+asks for once: ticking an activity asks for nothing but its values.  `nch map --file` still makes the routes as GeoJSON.
 
 Only the dark parts of the routes can be clicked (2026-12-30, the author): a click on a part that is faint is one on the
 bare map, and compares nothing, as what is faint is not what is being looked at.
