@@ -12,12 +12,10 @@
                                          f.properties.end + ' gate'),
   });
   ctx.add(layer, 40);
-  // (two gates a sector; the count of each kind, in the order they come)
-  const kinds = new Map();
-  for (const g of gates) if (g.properties.end === 'start') {
-    const p = g.properties, k = kinds.get(p.sectors) || { n: 0, one: p.sector };
-    k.n += 1; kinds.set(p.sectors, k);
-  }
-  const counts = [...kinds].map(([many, k]) => k.n + ' ' + h.text(k.n === 1 ? k.one : many)).join(', ');
-  return { bounds: layer.getBounds(), rank: 2, caption: counts ? counts + ' with their gates' : '' };
+  // (the gates of what is on the map: `on` is whether a climb or a segment is)
+  const lines = layer.getLayers();
+  const update = (on) => {
+    for (const l of lines) if (on(l.feature.properties.id)) layer.addLayer(l); else layer.removeLayer(l);
+  };
+  return { bounds: layer.getBounds(), rank: 2, update, caption: gates.length ? 'gates' : '' };
 }

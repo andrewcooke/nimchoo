@@ -201,7 +201,8 @@
   let sector = null;                                              // and itself, if any attempt on it is there (null: all that pass)
   const offPlaces = new Set(Array.isArray(before.offPlaces) ? before.offPlaces : []); // those not ticked in their lists
   const frameOf = (s) => frames.find((f) => f.name === s.kind);   // (the frame of a kind is for all of it: what is not drawn is not there)
-  const there = () => new Map([...sectors].filter(([, s]) => s.shown && (!frameOf(s) || frameOf(s).shown)));
+  const isThere = (id) => !offPlaces.has(id) && (!sectors.has(id) || !frameOf(sectors.get(id)) || frameOf(sectors.get(id)).shown);
+  const there = () => new Map([...sectors].filter(([id]) => isThere(id)));
   let passes = null;                                              // where each passes the place, if any does
   let others = false;                                             // whether any goes the other way
   let picked = null;                                              // what the mouse is on in the list,
@@ -352,7 +353,7 @@
     catch (e) { s.failed = f.name + ': ' + e; }
   }
   const shownNow = () => frames.filter((f) => f.shown).map((f) => of(drawn, f));
-  const updateShown = () => { for (const s of shownNow()) if (s.drawn && s.update) s.update((id) => !offPlaces.has(String(id))); };
+  const updateShown = () => { for (const s of shownNow()) if (s.drawn && s.update) s.update((id) => isThere(String(id))); };
   const clear = () => { for (const s of drawn.values()) for (const l of s.layers || []) map.removeLayer(l.layer); };
   function arrange() {
     clear();

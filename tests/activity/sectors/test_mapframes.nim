@@ -1,5 +1,5 @@
 ## The frames of sectors on the map of the activities (sectors/mapframes.nim): the gates of the sectors that
-## the activities rode, from the data as they are, declaring the tables read (with those of each
+## are selected and that the activities rode, from the data as they are, declaring the tables read (with those of each
 ## kind).
 
 import std/[json, os, sequtils, unittest]
@@ -20,11 +20,14 @@ proc frameOf(name: string): MapFrame =
   raiseAssert "no such frame: " & name
 
 suite "sectors frames: the gates":
-  test "two lines for each climb and segment that was ridden":
+  test "the gates of the climbs and segments that are selected and were ridden, two lines each; none is, nothing":
     let w = world(dir, "gates")
     withClimb(w.db)
     withRideAlongClimb(w.db)
+    check map(w.db, "--frames", "gates") == exitOk
+    check kinds(parseFile(frameFile(w.cache, "gates"))).len == 0
     withSegment(w.db)
+    chooseSectors(w.db)
     check map(w.db, "--frames", "gates") == exitOk
     let gates = parseFile(frameFile(w.cache, "gates"))["features"]
     check gates.mapIt(it["properties"]["sector"].getStr) ==
@@ -32,10 +35,6 @@ suite "sectors frames: the gates":
     check gates.mapIt(it["properties"]["end"].getStr) ==
       @["start", "finish", "start", "finish"]
     check gates[0]["properties"]["name"].getStr == "Cerro"
-  test "no climbs: the frame is empty and the file is still valid":
-    let w = world(dir, "nogates")
-    check map(w.db, "--frames", "gates") == exitOk
-    check kinds(parseFile(frameFile(w.cache, "gates"))).len == 0
   test "the plots get where each ride was on the climbs that are selected, by its distance; none is, nothing":
     let w = world(dir, "stretches")
     withClimb(w.db)
@@ -53,6 +52,7 @@ suite "sectors frames: the gates":
   test "the gates follow the climb as it is":
     let w = world(dir, "gatesfollow")
     withClimb(w.db)
+    chooseSectors(w.db)
     proc first(): JsonNode =
       check map(w.db, "--frames", "gates") == exitOk
       parseFile(frameFile(w.cache, "gates"))["features"][0]["geometry"]["coordinates"]

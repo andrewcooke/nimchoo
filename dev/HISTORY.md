@@ -432,6 +432,8 @@ for them to be told from; the author had them in `ctxt` always.  A ride's map re
 
 The efforts are no longer drawn on the map (2026-12-30, the author): the frame marked the part of each ride between the
 times it crossed the gates, to look at how rides are matched, and it said nothing that the gates and the plots do not.
+The gates are now those of the climbs and segments that are on the map (selected, ticked, and their frame ticked), not
+of every one that the rides went over.
 
 Climbs and segments are drawn as curves (2026-12-30, the author asked why they were polygons): the road had been cut to
 a few straight sides before it was moved aside, so that hairpins made no loops, and only the corners were rounded.  Now

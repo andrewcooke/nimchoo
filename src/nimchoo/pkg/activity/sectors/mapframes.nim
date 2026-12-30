@@ -14,7 +14,7 @@ import ../../spine/user/session
 import ../activities/mapfeatures as activityFeatures
 import ../activities/mapframes as activityFrames
 import ../../view/map/[frames, geojson]
-import ./[kinds, mapfeatures, match, routes]
+import ./[chosen, kinds, mapfeatures, match, routes]
 
 {.push raises: [].}
 
@@ -26,19 +26,6 @@ proc kinded(
     for d in kind.describe(st, ids):
       result[d.id] =
         Kinded(id: d.id, name: d.cells[0].plainText, one: kind.one, many: kind.name)
-
-proc sectorsOfActivities(
-    st: Session, activities: seq[ActivityId]
-): seq[int64] {.raises: [StoreError].} =
-  ## The sectors (not retired) that the activities have efforts on.
-  if activities.len == 0:
-    return
-  st.db.query(
-    int64,
-    """select s.id from sector s where s.retired = 0 and exists (select 1 from effort e
-        where e.sector_id = s.id and e.activity_id in (select value from json_each(:ids))) order by s.id""",
-    ids = jsonList(activities),
-  )
 
 proc gatesOf*(
     st: Session, sectors: seq[int64], kinds: seq[SectorKind]
@@ -82,17 +69,14 @@ proc routesOver*(
   result.geojson = featureCollection(routesOf(st, rides).mapIt(routeFeature(it)))
 
 proc makeGates(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
-  result.geojson = featureCollection(
-    gatesOf(
-      st,
-      sectorsOfActivities(st, things.mapIt(ActivityId(it))),
-      st.extensions.get(sectorKindPoint),
-    )
-      .mapIt(gateFeature(it))
-  )
+  let (ids, kinds) = (things.mapIt(ActivityId(it)), st.extensions.get(sectorKindPoint))
+  var chosen: seq[int64]
+  for kind in kinds:
+    chosen.add chosenOfActivities(st, kind, ids)
+  result.geojson = featureCollection(gatesOf(st, chosen, kinds).mapIt(gateFeature(it)))
 
 const
-  gatesTables = @["activity", "effort", "sector"]
+  gatesTables = @["activity", "effort", "sector", "sector_selection"]
     ## what the gates read, besides the tables of each kind (`SectorKind.tables`)
   routesOverTables* = @["activity", "effort", "file", "route", "tagged"]
     ## what `routesOver` reads, besides what chose the sectors
@@ -118,7 +102,7 @@ proc contributions*(): seq[Contribution] =
       MapFrame(
         subject: "activities",
         name: "gates",
-        summary: ~"the start and finish line of each climb and segment the activities have an effort on (for looking at how they are matched)",
+        summary: ~"the start and finish line of each climb and segment that is drawn",
         shown: false,
         tables: gatesTables,
         make: makeGates,
