@@ -97,3 +97,12 @@ inzone+$    fg=BRIGHTER  bg=.bg
 effort+$    fg=BRIGHTER  bg=.bg
 
 rank+$      fg=scale(#0d0887, #7e03a8, #cc4778, #f0903a)
+
+map+route    fg=#475569
+map+climb    fg=#5c636a
+map+segment  fg=#845ef7
+map+effort   fg=#4dabf7
+map+start    fg=#2f9e44
+map+finish   fg=#e03131
+map+focus    fg=#f76707
+map+heat+$   fg=scale(#ffd43b, #e03131)

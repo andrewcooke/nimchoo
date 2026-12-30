@@ -77,3 +77,14 @@ title
 # the order of the selection on a web page, the first (0) to the last (1): a ride's colour, in the list and on the map
 # (the pages are light in every theme, so these are dark enough to see on white)
 rank+$ fg=scale(#0d0887, #7e03a8, #cc4778, #f0903a)
+
+# what is drawn on the web page of a map, all inside `map` (what has no rule here is as it is elsewhere): exact colours
+# only, on a light page; `focus` is the place that rides are compared at
+map+route    fg=#475569
+map+climb    fg=#5c636a
+map+segment  fg=#845ef7
+map+effort   fg=#4dabf7
+map+start    fg=#2f9e44
+map+finish   fg=#e03131
+map+focus    fg=#f76707
+map+heat+$   fg=scale(#ffd43b, #e03131)

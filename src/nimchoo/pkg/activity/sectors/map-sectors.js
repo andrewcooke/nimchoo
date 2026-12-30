@@ -96,7 +96,6 @@
     const weight = s.width_m / h.metresPerPixel(map.getZoom(), map.getCenter().lat);
     placed.forEach(([, , l]) => l.setStyle({ weight }));
   };
-  const m = features.length;
-  const caption = m ? h.counted(m, ctx.name) + ' (' + s.color_name + ', beside the road, to either side)' : '';
+  const caption = features.length ? h.counted(features.length, ctx.name) : '';
   return { bounds: layer.getBounds(), rank: 2, update, caption };
 }

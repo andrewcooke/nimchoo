@@ -1,4 +1,4 @@
-{{! The look of the page: the map is all of it, with panels over it that fold: the frames and the list of what is ticked at the top right, the plots at the bottom.  A colour is any CSS colour. }}
+{{! The look of the page: the map is all of it, with panels over it that fold: the frames and the list of what is ticked at the top right, the plots at the bottom.  A colour is any CSS colour; those of what is drawn are the theme's (`map+climb`). }}
 html, body { height: 100%; margin: 0; }
 /* the panels keep a gap from the edge and from each other; `--under` is what the open plots take from the bottom */
 #picture { position: relative; height: 100vh; overflow: hidden; --under: 10px; }
@@ -59,8 +59,5 @@ html, body { height: 100%; margin: 0; }
 #keys[hidden] { display: none; }
 #keys h2 { grid-column: 1 / -1; margin: 8px 0 0; font: bold 13px system-ui, sans-serif; color: #666666; }
 #keys kbd { font: inherit; font-weight: bold; }
-
-/* the place compared at: a triangle the way it is ridden */
-.place path { fill: #ffd43b; stroke: #222222; stroke-width: 1.5; stroke-linejoin: round; }
 
 #caption .warning { color: #8a4b00; }

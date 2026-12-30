@@ -1,5 +1,5 @@
 {{! How the gates (the lines across a sector that a ride has to cross) are drawn, as JSON (their drawing, activities-map-gates.js, reads it): short lines, in
-    the colour of the end they belong to. }}
+    the colour of the end they belong to, the theme's `map+start` and `map+finish`. }}
 {
-  "start": "#2f9e44", "finish": "#e03131", "weight": 4, "opacity": 1
+  "weight": 4, "opacity": 1
 }

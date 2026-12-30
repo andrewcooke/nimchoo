@@ -1,7 +1,8 @@
-{{! How the climbs are drawn, as JSON (their drawing, activities-map-sectors.js, reads it): transparent grey bands beside the road,
+{{! How the climbs are drawn, as JSON (their drawing, activities-map-sectors.js, reads it): transparent bands beside the road,
     marking sections of it, in metres on the ground: width_m wide, gap_m from the routes, lane_m from the middle of
     one lane to the next (climbs on the same stretch of road go in different lanes, alternately on each side).  Being sizes on the
-    ground, they are bands when zoomed in and all but disappear when zoomed out.  color_name is what the caption calls the colour. }}
+    ground, they are bands when zoomed in and all but disappear when zoomed out.  The colour is
+    the theme's, `map+climb`. }}
 {
-  "color": "#5c636a", "color_name": "grey", "opacity": 0.6, "width_m": 15, "gap_m": 15, "lane_m": 18
+  "opacity": 0.6, "width_m": 15, "gap_m": 15, "lane_m": 18
 }

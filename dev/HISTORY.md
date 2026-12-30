@@ -430,6 +430,12 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The colours of what is drawn on the map are the theme's (2026-12-30, the author), each inside an outer style `map` that
+only the page uses: `map+climb`, and where a theme has no such rule, what the thing is elsewhere (`map+start` or
+`start`), by the rule that themes have already (the most names win).  The page is light in every theme, so the two
+built-in ones say the same.  The styles of the frames keep widths and opacities; the captions no longer name colours,
+which are shown beside the names in the lists.  The triangle at the place has lost its outline and its notch.
+
 The routes on the map are no longer spread (2026-12-30, the author): each was moved up to 4m to its side, so that rides
 over one road were several threads from close.  The list picks one out now, in its colour, which says more, and a disc
 or the triangle is on the line again and not beside it.

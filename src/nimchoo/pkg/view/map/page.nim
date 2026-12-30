@@ -1,13 +1,15 @@
-## The web page that shows the map: Leaflet (from a CDN, with the integrity hashes of the exact files, so a changed file
-## is refused by the browser) drawing the frames of a GeoJSON file each that the server gives it.  The page is made of
-## templates, each built in and kept in the cache's `system/templates/` (see cache/unpack.nim), where the author can
-## change them: `map.html` (the page and its script, which knows no frame), `map.css` (the look of the page),
-## `map-style.json` (what is common to all: the corner cutting) and, **for each frame, a style and perhaps a drawing
-## that its provider ships** (`activities-map-routes.json`: colours, widths, offsets ...; `activities-map-routes.js`:
-## how they are drawn; see `frames.nim`).  The CSS and the styles (each with its own colours) are read first, then put
-## into the page with the drawings of the frames drawn, which also gets the title, the list of the frames (each with its
-## file, its style and the name of its drawing) and the libraries (serve/libraries.nim).  The page fetches each file,
-## and if one cannot be read or drawn it says so and draws the rest.
+## The web page that shows the map: Leaflet (from a CDN, with the integrity hashes of the exact files, so a changed
+## file is refused by the browser) drawing the frames of a GeoJSON file each that the server gives it.  The page is
+## made of templates, each built in and kept in the cache's `system/templates/` (see cache/unpack.nim), where the
+## author can change them: `map.html` (the page and its script, which knows no frame), `map.css` (the look of the
+## page), `map-style.json` (what is common to all: the corner cutting) and, **for each frame, a style and perhaps a
+## drawing that its provider ships** (`activities-map-routes.json`: widths, opacities ...; `activities-map-routes.js`:
+## how they are drawn; see `frames.nim`).  **The colours of what is drawn are the theme's**, inside the style `map`
+## (`map+climb`; `mapColours`), as the frames declare them; the page is light in every theme, and its panels and text
+## have their colours in the CSS.  The CSS and the styles are read first, then put into the page with the drawings of
+## the frames drawn, which also gets the title, the list of the frames (each with its file, its style and the name of
+## its drawing) and the libraries (serve/libraries.nim).  The page fetches each file, and if one cannot be read or
+## drawn it says so and draws the rest.
 
 import std/[json, options, sequtils, strformat, strutils]
 import ../../../core/[line, theme]
@@ -24,6 +26,10 @@ const templateBundle* = Bundle(name: "templates/map.html", data: pageTemplate)
 const cssBundle* = Bundle(name: "templates/map.css", data: staticRead("page.css"))
 const placesJs = staticRead("places.js") ## the places along the paths (`{{{places}}}`)
 const plotsJs = staticRead("plots.js") ## the plots under the map (`{{{plots}}}`)
+const
+  pageText* = "#222222"
+    ## the text of the page (page.css), for a colour that the theme does not give
+  scaleSteps = 11 ## how many colours stand for a scale of the theme
 const styleBundle* =
   Bundle(name: "templates/map-style.json", data: staticRead("page-style.json"))
   ## what is common to all the frames
@@ -50,6 +56,7 @@ type PageFrame* = object ## A frame as the page gets it.
   name*: string
     ## "routes": the page fetches its data from its own address with `?frame=routes`
   summary*: string ## what it is, beside its box in the list of frames
+  swatches*: seq[string] ## the colours it is drawn in, shown there
   shown*: bool ## ticked when the page opens
   style*: JsonNode ## its style, filled in
   drawer*: string
@@ -65,13 +72,35 @@ proc commonStyle(): JsonNode {.raises: [TemplateError].} =
   if result{"smooth_rounds"}.isNil:
     raiseTemplate("map-style.json has no smooth_rounds")
 
-proc frameStyle*(f: MapFrame): JsonNode {.raises: [TemplateError].} =
-  ## The style of a frame, with every key its drawing reads (`styleKeys`); a TemplateError that says which file
-  ## otherwise.
+func hexOf(look: Look): string =
+  ## The colour of text, `#rrggbb`; the page's own if the theme gives none that is exact (the terminal's own, or one of
+  ## its palette).
+  if look.fg.kind != ckRgb:
+    return pageText
+  "#" & toHex(int(look.fg.r), 2) & toHex(int(look.fg.g), 2) & toHex(int(look.fg.b), 2)
+
+func mapColours*(theme: Theme, style: string): seq[string] =
+  ## The colour of a style of the map, "climb": what the theme gives inside `map` (`map+climb`, or `climb` if there is
+  ## no such rule); of a scale, "heat+$", as many as `scaleSteps` along it.
+  let names = @["map"] & style.split('+')
+  let numbers =
+    if "$" in names:
+      (0 ..< scaleSteps).mapIt(formatFloat(it / (scaleSteps - 1), ffDecimal, 2))
+    else:
+      @[""]
+  for n in numbers:
+    result.add hexOf(theme.lookOf(names.mapIt(anyStyle(if it == "$": n else: it))))
+
+proc frameStyle*(f: MapFrame, theme = Theme()): JsonNode {.raises: [TemplateError].} =
+  ## The style of a frame, with every key its drawing reads (`styleKeys`; a TemplateError that says which file
+  ## otherwise) and its colours in the theme.
   result = parsed(f.style)
   for key in f.styleKeys:
     if result{key}.isNil:
       raiseTemplate(fmt"{f.style.nameOf} has no {key}")
+  for (key, style) in f.colours:
+    let made = theme.mapColours(style)
+    result[key] = (if made.len == 1: %made[0] else: %made)
 
 proc drawerText*(b: Bundle): string {.raises: [TemplateError].} =
   ## The drawing of a frame, as the page will hold it (from the cache's copy, which the author may have changed).  It
@@ -82,15 +111,14 @@ proc drawerText*(b: Bundle): string {.raises: [TemplateError].} =
     raiseTemplate(fmt"{b.nameOf} has a closing script tag in it")
 
 func rankColours*(theme: Theme, n: int): seq[string] =
-  ## The colours of `n` things in their order, `#rrggbb`, along the scale `rank` of the theme; none if it has not that
-  ## scale in exact colours (the drawings then use their own).
+  ## The colours of `n` things in their order, `#rrggbb`, along the scale `rank` of the theme, inside `map`; with no
+  ## such scale, all that of a route.
   if theme.rules.allIt("rank" notin it.names):
-    return
+    return newSeqWith(n, theme.mapColours("route")[0])
   for k in 0 ..< n:
-    let c = theme.lookOf(shaded("rank", k / max(1, n - 1))).fg
-    if c.kind != ckRgb:
-      return @[]
-    result.add "#" & toHex(int(c.r), 2) & toHex(int(c.g), 2) & toHex(int(c.b), 2)
+    result.add hexOf(
+      theme.lookOf(@[anyStyle("map")] & shaded("rank", k / max(1, n - 1)))
+    )
 
 proc renderPage*(
     source: string,
@@ -104,14 +132,17 @@ proc renderPage*(
     picks: seq[Pick] = @[],
     colours: seq[string] = @[],
     lines: seq[MapLine] = @[],
+    focus = pageText,
 ): string {.raises: [TemplateError].} =
   ## The page of the subject `name` from a template text, the libraries, the frames, the css, the common style and the
-  ## drawings (each a name and the text of its function; already checked), the things to tick and their colours.  Pure.
+  ## drawings (each a name and the text of its function; already checked), the things to tick and their colours, and
+  ## that of the place compared at.  Pure.
   var list = newJArray()
   for f in frames:
     list.add %*{
       "name": f.name,
       "summary": f.summary,
+      "swatches": f.swatches,
       "shown": f.shown,
       "style": f.style,
       "drawer": f.drawer,
@@ -149,6 +180,7 @@ proc renderPage*(
           ("places", text(placesJs)),
           ("plots", text(plotsJs)),
           ("colours", text($(%colours))),
+          ("focus", text(scriptJson($(%focus)))),
         ]
     ),
   )
@@ -193,11 +225,17 @@ proc pageHtml*(
       drawer = f.script.get.stemOf
       if drawers.allIt(it[0] != drawer):
         drawers.add (drawer, drawerText(f.script.get))
+    var swatches: seq[string]
+    for (_, style) in f.colours:
+      if "cursor" notin style.split('+'):
+        let made = theme.mapColours(style)
+        swatches.add deduplicate(@[made[0], made[^1]])
     frames.add PageFrame(
       name: f.name,
       summary: f.summary.text,
       shown: f.shown, # (at first: the browser remembers what is ticked)
-      style: frameStyle(f),
+      style: frameStyle(f, theme),
+      swatches: swatches,
       drawer: drawer,
     )
   renderPage(
@@ -212,4 +250,5 @@ proc pageHtml*(
     picks,
     rankColours(theme, picks.len),
     lines,
+    theme.mapColours("focus")[0],
   )

@@ -261,7 +261,7 @@
       c.lineJoin = 'round';
       const mine = picked && paths.some((q) => q.thing === picked);
       const stroke = (q) => {
-        c.strokeStyle = q.thing.colour || '#475569';
+        c.strokeStyle = q.thing.colour;
         c.beginPath();
         let on = false;
         for (const [px, v] of q.path) {
@@ -277,7 +277,7 @@
       if (mine) { c.globalAlpha = 1; c.lineWidth = 2.5; paths.filter((q) => q.thing === picked).forEach(stroke); }
       if (inTime) for (const s of parts) for (const o of s.on) for (const q of paths) if (q.thing === o.thing && q.from === o.at) {
         c.globalAlpha = mine && q.thing !== picked ? 0.15 : 1;
-        c.fillStyle = q.thing.colour || '#475569';
+        c.fillStyle = q.thing.colour;
         for (const km of [o.from, o.to]) {
           const at = alongAt(o.thing, km) - alongAt(o.thing, o.at), v = heightAt(q, at);
           if (!Number.isNaN(v)) { c.beginPath(); c.arc(x(at), y(v), 3.5, 0, 2 * Math.PI); c.fill(); }

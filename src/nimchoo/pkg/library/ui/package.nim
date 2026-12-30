@@ -43,8 +43,9 @@
 ## `system/themes/`): a rule gives only what it changes, for text in one style or in several (`alt+code`), and a value
 ## can be worked out from the rules above (`code.fg{v=v^2}`); a tie between rules is logged (`core/theme`).  Styled text
 ## in the code is `span(text, "bad")` or markup, `~"<good imported> {n} files"` (`core/markup`: read when compiled; the
-## values plain text, but an `Amount`'s units in `unit`).  `tools/look.nim` shows a theme.  (The web pages' colours are
-## their own, in their templates.)
+## values plain text, but an `Amount`'s units in `unit`).  `tools/look.nim` shows a theme.  What is drawn on the page of
+## a map is in the theme too, all of it inside the style `map` (`view/map`: `map+climb`), so that a theme can say what a
+## thing is there and there only; the other colours of the web pages are their own, in their templates.
 ##
 ## **Messages** (`core/globals.nim`).  Three kinds, each one line, wrapped to the window:
 ##

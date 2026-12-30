@@ -25,7 +25,7 @@
     }));
   }
   if (levels.size === 0) return {};
-  const heat = new Under([], { max: 1, minOpacity: s.min_opacity, gradient: { 0.0: s.low, 1.0: s.high } });
+  const heat = new Under([], { max: 1, minOpacity: s.min_opacity, gradient: Object.fromEntries(s.scale.map((c, k) => [k / (s.scale.length - 1), c])) });
   ctx.add(heat, 0);
   let shown = null;
   const cellM = (level) => h.metresPerDegree / 1024 * Math.pow(2, level);   // the height of a cell of a level

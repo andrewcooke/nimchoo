@@ -168,12 +168,13 @@ const
   effortsScript = Bundle(
     name: "templates/activities-map-efforts.js", data: staticRead("map-efforts.js")
   )
-  gatesStyleKeys* = @["start", "finish", "weight", "opacity"]
+  gatesStyleKeys* = @["weight", "opacity"]
+  gatesColours* = @[(key: "start", style: "start"), (key: "finish", style: "finish")]
   sectorsScript* = Bundle(
     name: "templates/activities-map-sectors.js", data: staticRead("map-sectors.js")
   )
     ## the drawing of a kind's sectors, whose features have an id, a name, a length_m and facts (for the popup)
-  sectorsStyleKeys* = @["color", "color_name", "opacity", "width_m", "gap_m", "lane_m"]
+  sectorsStyleKeys* = @["opacity", "width_m", "gap_m", "lane_m"]
     ## the keys of a kind's style that `sectorsScript` reads
 
 proc contributions*(): seq[Contribution] =
@@ -190,6 +191,7 @@ proc contributions*(): seq[Contribution] =
         make: makeGates,
         style: gatesStyle,
         styleKeys: gatesStyleKeys,
+        colours: gatesColours,
         script: some(gatesScript),
       ),
     ),
@@ -203,7 +205,8 @@ proc contributions*(): seq[Contribution] =
         tables: frameTables,
         make: makeEfforts,
         style: effortsStyle,
-        styleKeys: @["color", "weight", "opacity", "start", "finish", "radius"],
+        styleKeys: @["weight", "opacity", "radius"],
+        colours: gatesColours & @[(key: "color", style: "effort")],
         script: some(effortsScript),
       ),
     ),

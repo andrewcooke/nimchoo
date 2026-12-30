@@ -34,11 +34,12 @@
     return {
       title: (t) => { title = t; show(); },
       hint: (t) => { hint.textContent = t; },
-      // a box for each of the frames ({ name, summary, shown }): `changed(frame)` once its `shown` is as ticked
+      // a box for each of the frames ({ name, summary, shown, and perhaps swatches, the colours it is drawn in }): `changed(frame)` once its `shown` is as ticked
       frames(frames, changed) {
         const { s } = section('frames');
         for (const f of frames) {
           const i = item(s, 'checkbox', '', f.name, f.summary, f.shown);
+          for (const c of f.swatches || []) make('span', i.row, { className: 'colour' }).style.background = c;
           i.text();
           f.row = i.row;
           i.input.addEventListener('change', () => { f.shown = i.input.checked; changed(f); });

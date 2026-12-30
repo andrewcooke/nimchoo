@@ -204,7 +204,7 @@
       guest = { t, path, from: passes ? passing(path, place) : [0] };
       const pieces = [[]];
       path.km.forEach((km, i) => { if (Number.isNaN(km)) pieces.push([]); else pieces[pieces.length - 1].push([path.lat[i], path.lon[i]]); });
-      guestRoute.addLayer(L.polyline(pieces, { color: t.colour || '#475569', weight: 4, interactive: false }));
+      guestRoute.addLayer(L.polyline(pieces, { color: t.colour, weight: 4, interactive: false }));
       under.visit(t, guest.from);
       showDiscs();
     }, () => {});                                                 // (the plots say what cannot be loaded; asked again next time)
@@ -251,7 +251,7 @@
     under.align(passes, keepView, parts, !!sector);
     mark.clearLayers();
     if (passes) mark.addLayer(L.marker([p.lat, p.lon], { interactive: false, keyboard: false, icon: L.divIcon({
-      className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path d="M0,-12 L8,9 L0,5 L-8,9 Z" transform="rotate(' +
+      className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path fill="' + {{{focus}}} + '" d="M0,-13 L8,10 L-8,10 Z" transform="rotate(' +
         (Math.atan2(p.east, p.north) * 180 / Math.PI).toFixed(1) + ')"/></svg>' }) }));
     const some = found.size + ' of ' + paths.size + ' ' + subject, times = [...found.values()].flat().length;
     placeNote = !passes ? '' : 'compared at \u25b2' + (sector ? ' on ' + sector.name + ': ' + (times === 1 ? '1 attempt' : times + ' attempts') + ' by ' + some
@@ -271,7 +271,7 @@
     }
     all.sort((a, b) => (a[0] === picked) - (b[0] === picked));    // (the one picked out on top)
     for (const [t, p] of all) discs.addLayer(L.circleMarker([p.lat, p.lon], {
-      pane: 'discs', renderer: discsOn, interactive: false, radius: t === picked ? 9 : 6, color: '#ffffff', weight: 2, fillColor: t.colour || '#475569', fillOpacity: 1 }));
+      pane: 'discs', renderer: discsOn, interactive: false, radius: t === picked ? 9 : 6, color: '#ffffff', weight: 2, fillColor: t.colour, fillOpacity: 1 }));
   }
   function loadPaths() {
     const mine = {};

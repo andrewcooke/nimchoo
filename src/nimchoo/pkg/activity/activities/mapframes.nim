@@ -103,8 +103,9 @@ const
   routesScript* = Bundle(
     name: "templates/activities-map-routes.js", data: staticRead("map-routes.js")
   )
-  routesStyleKeys* = @["color", "weight", "opacity", "picked_weight", "others_opacity"]
+  routesStyleKeys* = @["weight", "opacity", "picked_weight", "others_opacity"]
     ## what the drawing of the routes reads from its style
+  routesColours* = @[(key: "color", style: "route")]
   heatScript =
     Bundle(name: "templates/activities-map-heat.js", data: staticRead("map-heat.js"))
 
@@ -123,6 +124,7 @@ proc contributions*(): seq[Contribution] =
         make: makeRoutes,
         style: routesStyle,
         styleKeys: routesStyleKeys,
+        colours: routesColours,
         script: some(routesScript),
       ),
     ),
@@ -136,7 +138,8 @@ proc contributions*(): seq[Contribution] =
         tables: @["route_cell"],
         make: makeHeat,
         style: heatStyle,
-        styleKeys: @["low", "high", "min_opacity", "radius_cells"],
+        styleKeys: @["min_opacity", "radius_cells"],
+        colours: @[(key: "scale", style: "heat+$")],
         libraries: @["leaflet-heat-js"],
         script: some(heatScript),
       ),

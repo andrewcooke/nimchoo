@@ -46,15 +46,38 @@ suite "map page: the text":
     let h = pageHtml("t")
     check h.contains("#map .leaflet-tile-pane { filter: ") # the css, in the page
     check h.contains("color: #222222;") # (the text, in map.css)
-    check h.contains("\"name\":\"routes\"") and
-      h.contains("\"style\":{\"color\":\"#475569\"")
-      # (the routes' colour, in their style, under the frame's name)
+    check h.contains("\"style\":{\"weight\":3,") # (the routes', under the frame's name)
     check h.contains("\"picked_weight\":5") and h.contains("\"smooth_rounds\":2")
     check h.contains("const common = {") and h.contains("const frames = [")
       # the page reads them
     check h.contains("drawers[\"activities-map-routes\"] = (") and
       h.contains("=== 'route'") # the routes' drawing, in the page
     check not h.contains("{{!") # (comments are gone)
+  test "what is drawn has the theme's colours, inside `map`: those of a frame are in its style, and shown beside its box":
+    let theme = parseTheme(
+      "route fg=#111111\nmap+route fg=#222233\nstart fg=#334455\nfinish fg=red\nmap+heat+$ fg=scale(#000000, #ffffff)"
+    )
+    check theme.mapColours("route") == @["#222233"]
+    check theme.mapColours("start") == @["#334455"] # (as it is elsewhere)
+    check theme.mapColours("finish") ==
+      @[pageText] # (what red is, only the terminal knows)
+    check theme.mapColours("route+cursor") == @["#222233"]
+    let heat = theme.mapColours("heat+$")
+    check heat.len == 11 and heat[0] == "#000000" and heat[^1] == "#FFFFFF"
+    check frameStyle(real("routes"), theme)["color"].getStr == "#222233"
+    check frameStyle(real("heat"), theme)["scale"].len == 11
+    let h = pageHtml(@[real("routes"), real("heat")], @[], @[], "t", theme)
+    check h.contains("\"swatches\":[\"#222233\"]") and
+      h.contains("\"swatches\":[\"#000000\",\"#FFFFFF\"]")
+  test "the built-in themes give a colour, for the map, to all that is drawn on it":
+    var styles = @["focus"]
+    for f in extensions.get(mapFramePoint):
+      styles.add f.colours.mapIt(it.style)
+    for t in builtInThemes:
+      let theme = parseTheme(t.text)
+      for style in styles.deduplicate:
+        checkpoint t.name & ": map+" & style
+        check theme.rules.anyIt(it.selector == "map+" & style)
   test "no placeholder is left":
     let h = pageHtml("t")
     check "{{" notin h and "}}}" notin h # (every tag was filled in)
@@ -74,12 +97,16 @@ suite "map page: the text":
     check h.contains("<title>Map of climbs</title>") and
       h.contains("const subject = \"climbs\"")
     check "{{" notin h and "Cerro </script>" notin h
-  test "the things are coloured in their order, along the theme's scale `rank`; with no such scale, not at all":
+  test "the things are coloured in their order, along the theme's scale `rank`; with no such scale, as a route":
     let theme = parseTheme("rank+$ fg=scale(#000000, #ffffff)")
     check rankColours(theme, 3) == @["#000000", "#808080", "#FFFFFF"]
     check rankColours(theme, 1) == @["#000000"]
     check rankColours(theme, 0).len == 0
-    check rankColours(parseTheme("$ fg=scale(#000000, #ffffff)"), 3).len == 0
+    check rankColours(
+      parseTheme("$ fg=scale(#000000, #ffffff)\nmap+route fg=#123456"), 2
+    ) == @["#123456", "#123456"]
+    check rankColours(parseTheme("rank+$ fg=#000000\nmap+rank+$ fg=#00ff00"), 1) ==
+      @["#00FF00"]
     for t in builtInThemes:
       checkpoint t.name
       check rankColours(parseTheme(t.text), 5).deduplicate.len == 5
@@ -163,8 +190,8 @@ suite "map page: the template and the libraries are files":
       @[("d", "(features, ctx) => ({})\n")],
     )
     check page ==
-      "Map of T|[{\"name\":\"b\",\"summary\":\"B\",\"shown\":true,\"style\":{\"k\":1},\"drawer\":\"d\"}," &
-      "{\"name\":\"c\",\"summary\":\"C\",\"shown\":false,\"style\":{},\"drawer\":\"\"}]|1|a{}|{\"k\":1}|" &
+      "Map of T|[{\"name\":\"b\",\"summary\":\"B\",\"swatches\":[],\"shown\":true,\"style\":{\"k\":1},\"drawer\":\"d\"}," &
+      "{\"name\":\"c\",\"summary\":\"C\",\"swatches\":[],\"shown\":false,\"style\":{},\"drawer\":\"\"}]|1|a{}|{\"k\":1}|" &
       "  drawers[\"d\"] = (\n(features, ctx) => ({})\n  );\n"
   test "a closing script tag or a comment in a style or a summary cannot end the script of the page":
     let page = renderPage(
@@ -228,7 +255,7 @@ suite "map page: the css and the style are files too":
       discard pageHtml("t")
       check false
     except TemplateError as e:
-      check e.msg == "activities-map-routes.json has no color"
+      check e.msg == "activities-map-routes.json has no opacity"
     writeFile(routes, original)
     let common = systemDir(top) / "templates" / "map-style.json"
     writeFile(common, "{}")

@@ -29,5 +29,5 @@
   ctx.add(layer, 30);
   ctx.add(L.layerGroup(dots), 30);
   const n = efforts.length;
-  return { bounds: layer.getBounds(), rank: 2, caption: n ? ctx.helpers.counted(n, 'efforts') + ' (thick, a green dot where each starts and a red one where it finishes)' : '' };
+  return { bounds: layer.getBounds(), rank: 2, caption: n ? h.counted(n, 'efforts') : '' };
 }

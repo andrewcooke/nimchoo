@@ -43,6 +43,11 @@ type
     ## Make the frame of these things of the subject (their numbers: the user's selection, which the map finds) from the
     ## data as they are now, in a transaction that only reads.
 
+  MapColour* = tuple[key, style: string]
+    ## a key of the style, and the style of the theme it is the colour of, inside `map`: ("color", "climb") is what
+    ## `map+climb` gives; ("cursor", "climb+cursor"), of the one the mouse is on; ("scale", "heat+$"), a list of colours
+    ## along the scale
+
   MapFrame* = object
     subject*: string ## the subject it is a frame of ("activities")
     name*: string
@@ -54,9 +59,11 @@ type
     make*: MakeFrame
     style*: Bundle
       ## how it looks: JSON with the groups the page reads, built in and kept in the cache's `system/templates/`, where
-      ## the user can change it (its colours are its own)
+      ## the user can change it: widths, opacities, sizes
     styleKeys*: seq[string]
-      ## the keys that the style must have, which the drawing reads ("color", "weight")
+      ## the keys that the style must have, which the drawing reads ("weight")
+    colours*: seq[MapColour]
+      ## the colours its drawing reads, added to its style from the theme
     libraries*: seq[string]
       ## the libraries its drawing uses besides Leaflet (names in the libraries file, `web/libraries.cdn`:
       ## "leaflet-heat-js"), which the page loads, each with its hash

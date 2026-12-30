@@ -19,5 +19,5 @@
     k.n += 1; kinds.set(p.sectors, k);
   }
   const counts = [...kinds].map(([many, k]) => k.n + ' ' + h.text(k.n === 1 ? k.one : many)).join(', ');
-  return { bounds: layer.getBounds(), rank: 2, caption: counts ? counts + ' with their gates (green: start, red: finish)' : '' };
+  return { bounds: layer.getBounds(), rank: 2, caption: counts ? counts + ' with their gates' : '' };
 }
