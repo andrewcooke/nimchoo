@@ -19,6 +19,7 @@ type
     ckGeojson = "geojson"
       ## made by commands: `user/*.geojson`, and so on: one for each `UserFile`, in its order
     ckCsv = "csv"
+    ckJson = "json"
     ckHtml = "html"
 
   Use* = object
@@ -49,7 +50,7 @@ func kindHelp*(k: Kind): string =
     "files fetched from the net (the GeoNames country files, terrain tiles); fetched again when they are needed"
   of ckSystem:
     "files unpacked from the program (the profile, the licence notice, page templates, themes); unpacked again.  Your own (changed or added) are kept"
-  of ckGeojson, ckCsv, ckHtml:
+  of ckGeojson, ckCsv, ckJson, ckHtml:
     userFiles[UserFile(ord(k) - ord(ckGeojson))].help
 
 func kindWords*(): seq[string] =
@@ -59,7 +60,7 @@ func kindWords*(): seq[string] =
   result.add "all"
 
 func kindNames*(): string =
-  ## "downloads, system, geojson, csv, html"
+  ## "downloads, system, geojson, csv, json, html"
   for k in Kind:
     if result.len > 0:
       result.add ", "
@@ -97,7 +98,7 @@ proc filesOf(dir: string, kind: Kind): seq[string] =
     walkFiles(dataDir(dir))
   of ckSystem:
     walkFiles(systemDir(dir))
-  of ckGeojson, ckCsv, ckHtml:
+  of ckGeojson, ckCsv, ckJson, ckHtml:
     walkFiles(userDir(dir), $kind)
 
 func tracked*(kind: Kind): bool =
@@ -187,5 +188,5 @@ proc deleteKind*(dir: string, kind: Kind, everything: bool): Use =
     removeEmptyDirs dataDir(dir)
   of ckSystem:
     removeEmptyDirs systemDir(dir)
-  of ckGeojson, ckCsv, ckHtml:
+  of ckGeojson, ckCsv, ckJson, ckHtml:
     discard

@@ -23,8 +23,8 @@ suite "map: the command line":
     check parseArgs(@["--file", "--frames", "heat", "routes"]).params.asked.frames ==
       @["heat", "routes"]
     check parseArgs(@["--file", "--frames=heat"]).params.asked.frames == @["heat"]
-    check parseArgs(@["climbs", "--file", "--frames", "gates", "routes"]).params.asked.frames ==
-      @["gates", "routes"]
+    check parseArgs(@["climbs", "--file", "--frames", "climbs", "routes"]).params.asked.frames ==
+      @["climbs", "routes"]
   test "--frames problems: a name that is not a word, or none; without --file (the page has its boxes)":
     check parseArgs(@["--file", "--frames", ""]).problem ==
       "`--frames` cannot take an empty value"

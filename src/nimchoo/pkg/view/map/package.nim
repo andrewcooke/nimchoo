@@ -2,7 +2,7 @@
 ##
 ## `nch map [SUBJECT]` (with `--file`, `--frames FRAME...` says which files to make).  The map knows no subject and no
 ## kind of data: the point `map/frames` (`frames.nim`) takes the frames, each a GeoJSON file about a subject that its
-## provider makes (`activities`: routes and heat; `climbs`: the climbs of the activities, their gates), with
+## provider makes (`activities`: routes and heat; `climbs`: the climbs of the activities), with
 ## a style of its own and a drawing (a JavaScript function) that the provider ships, so a new subject or frame is a
 ## package that contributes, and nothing here changes, in Nim or in the page.  `subject/subjects` says which subjects
 ## there are.  A GeoJSON file for each frame goes in the cache (each feature says what it is, in `kind`, and nothing
@@ -22,7 +22,7 @@
 ## each plot is how far apart the highest line and the lowest are.  The mouse on a thing in the list picks it out; one
 ## that is not ticked is drawn while it is there.  A click on a route compares them at a **place** (`places.js`): the
 ## lines are then drawn from where each passes it, one for each time, the way most go (a triangle), or the other (`r`);
-## a click away from the routes is no place again.  Of the climbs and segments that are selected (`lnStretches`), those
+## a click away from the routes is no place again.  Of the climbs and segments that are selected (`lnPlaces`), those
 ## that are there are marked on the plots, and with shift only the attempts on one of them are compared, the way it is
 ## ridden, all of it in sight: first the one that most of the things were on, and again, the next.  A click near where
 ## one starts or finishes is exactly there.  So on such a page nothing drawn on the map has a popup (`helpers.popup`).
@@ -30,18 +30,20 @@
 ## **The frames are for a kind of thing, the lists for each.**  Under the list of the things is one of the climbs and
 ## one of the segments that are selected and that the things were on, the most ridden first; one list is open at a
 ## time. What is not ticked in its list, or whose frame is not ticked, is not drawn, not marked on the plots and not
-## found by a click.  The mouse on a name picks it out on the road (`map+climb+cursor`), and a click on the name
-## compares the attempts on it from its start.  While a frame of them is on (none is at first) the routes are faint
-## (`map+route+ctxt`) but where they are on what is drawn, or, when the attempts on one are compared, on that one.
+## found by a click.  While a frame of them is on (none is at first) the routes are faint (`map+route+ctxt`) but where
+## they are on what is drawn, which has its gates (`map+start`, `map+finish`).  With the mouse on a name it is as if
+## only that one were ticked, and its frame on; a click on the name compares the attempts on it from its start, and it
+## stays alone while they are.
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
 ## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script,
 ## which knows no frame: it fetches each frame's file, calls the frame's drawing, fits the view and offers the drawings
-## generic helpers), `map.css` (the look of the page), `map-style.json` (the corner cutting, `smooth_rounds`) and, for
-## each frame, a style and a drawing shipped by its provider (`activities-map-routes.json`, `activities-map-routes.js`
-## ...; a frame with no drawing is drawn generically from its style: `frames.nim` has the contract).  The css has the
-## colours of the page itself; those of what is drawn are the theme's (`page.mapColours`).  `geojson.nim` writes a file
-## of features, for the providers.  Offers its page to the server (`web/pages`).
+## generic helpers), `map.css` (the look of the page), `map-style.json` (the corner cutting, `smooth_rounds`, and what
+## the page itself draws) and, for each frame, a style and a drawing shipped by its provider
+## (`activities-map-routes.json`, `activities-map-routes.js` ...; a frame with no drawing is drawn generically from its
+## style: `frames.nim` has the contract).  The css has the colours of the page itself; those of what is drawn are the
+## theme's (`page.mapColours`).  `geojson.nim` writes a file of features, for the providers.  Offers its page to the
+## server (`web/pages`).
 
 import ../../../core/[extension, manifest]
 import ../../resource/web/request

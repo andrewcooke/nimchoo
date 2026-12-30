@@ -1,4 +1,4 @@
-import std/[math, sequtils, tables, unittest]
+import std/[json, math, sequtils, tables, unittest]
 import nimchoo/core/extension
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
@@ -60,30 +60,39 @@ suite "map lines: the path":
       "0.000,0.00000,0.00000"
     check corners([], @[@[at(0, 0, 0)]]) == "" and corners(ride(0.0, 0.1), @[]) == ""
 
-suite "map lines: the stretches on the places selected":
-  test "each is a row with where it is along its thing, in the order given; one outside the distances is left out":
-    proc on(thing, place: int64, name: string, start, finish: float): Stretch =
-      Stretch(
-        thing: thing,
-        place: place,
-        kind: "climbs",
-        name: name,
-        start: start,
-        finish: finish,
-      )
+suite "map lines: the places selected":
+  test "each has its gates and where things were on it, along them; what is outside the distances is left out":
+    func on(thing: int64, start, finish: float): Stretch =
+      Stretch(thing: thing, start: start, finish: finish)
 
     let along = {7'i64: ride(0.0, 0.1, 0.3), 8'i64: ride(0.0, 1.0)}.toTable
-    check stretchesCsv(
-      [
-        on(7, 2, "Cerro, el", 15, 20),
-        on(7, 1, "a", 2.5, 10), # (an instant before the last one read)
-        on(8, 1, "a", 0, 10),
-        on(8, 1, "a", 5, 10.5),
-        on(9, 1, "a", 0, 10),
-      ],
-      along,
-    ) ==
-      "7,2,0.200,0.300,climbs,Cerro, el\n7,1,0.025,0.100,climbs,a\n8,1,0.000,1.000,climbs,a\n"
+    let made = parseJson(
+      placesJson(
+        [
+          Place(
+            id: 2,
+            kind: "climbs",
+            name: "Cerro, \"el\"",
+            gates: @[[(-70.1234567, -33.5), (-70.0, -33.0)]],
+            stretches: @[on(7, 15, 20)],
+          ),
+          Place(
+            id: 1,
+            kind: "climbs",
+            name: "a",
+            stretches: @[on(7, 2.5, 10), on(8, 0, 10), on(8, 5, 10.5), on(9, 0, 10)],
+          ),
+            # (an instant before the last one read; one after the end; a thing with no distances)
+          Place(id: 3, kind: "climbs", name: "b", stretches: @[on(9, 0, 10)]),
+        ],
+        along,
+      )
+    )
+    check made.mapIt((it["id"].getStr, it["name"].getStr)) ==
+      @[("2", "Cerro, \"el\""), ("1", "a")]
+    check $made[0]["gates"] == "[[[-70.123457,-33.5],[-70.0,-33.0]]]"
+    check $made[0]["on"] == "[[7,0.2,0.3]]"
+    check $made[1]["on"] == "[[7,0.025,0.1],[8,0.0,1.0]]"
 
 suite "map lines: those of the program":
   test "a subject with lines has one distance and one path, and two values shown at first; no line has the name of a frame":

@@ -1,7 +1,7 @@
 ## The frames of the climbs on a map (`map/frames`).  For the activities: the climbs selected that they went up;
 ## `climbs` supports that subject, it does not manage it, and a note says when some activities have no climbs worked out
-## (the import and `nch climbs` do that).  (Their gates are a frame of `sectors`.)  For the climbs, the subject it
-## manages: the climbs, their gates (drawn as `sectors` draws gates), and the routes of your rides that went up them
+## (the import and `nch climbs` do that).  For the climbs, the subject it
+## manages: the climbs, with their gates, and the routes of your rides that went up them
 ## (`sectors.routesOver`).  The frames only read.  The style of each is shipped here, next to the frame.
 
 import std/[options, sequtils, strformat, tables]
@@ -11,8 +11,9 @@ import ../../resource/cache/unpack
 import ../../resource/db/statement
 import ../../spine/user/session
 import ../activities/mapframes as activityFrames
-import ../sectors/[display, mapfeatures, shown]
+import ../sectors/[display, shown]
 import ../sectors/chosen as sectorsChosen
+import ../sectors/mapfeatures as sectorFeatures
 import ../sectors/mapframes as sectorFrames
 import ../../view/map/[frames, geojson]
 import ./[mapfeatures, sectorkind]
@@ -37,6 +38,7 @@ proc climbsOf(st: Session, sectors: seq[int64]): seq[Climb] {.raises: [StoreErro
         lengthM: r.lengthM,
         gainM: r.gainM,
         gradient: r.gradient,
+        gates: sectorFeatures.gatesOf(st, id),
         geometry: r.geometry,
       )
 
@@ -67,13 +69,6 @@ proc makeSubjectClimbs(
 ): FrameData {.raises: [StoreError].} =
   result.geojson = featureCollection(climbsOf(st, things).mapIt(climbFeature(it)))
 
-proc makeSubjectGates(
-    st: Session, things: seq[int64]
-): FrameData {.raises: [StoreError].} =
-  result.geojson = featureCollection(
-    sectorFrames.gatesOf(st, things, @[climbKind]).mapIt(gateFeature(it))
-  )
-
 proc makeSubjectRoutes(
     st: Session, things: seq[int64]
 ): FrameData {.raises: [StoreError].} =
@@ -84,9 +79,9 @@ const
     "activity", "climb", "climbs_done", "effort", "sector", "sector_selection"
   ] ## what the climbs frame of the activities reads (it works nothing out)
   subjectTables = @["climb", "sector", "sector_selection"]
-    ## what the climbs subject's climbs and gates read (the last by the kind's description of them, which says which are
+    ## what the climbs subject's climbs read (the last by the kind's description of them, which says which are
     ## selected)
-  climbColours = @[(key: "color", style: "climb")]
+  climbColours = @[(key: "color", style: "climb")] & gatesColours
   climbsStyle = Bundle(
     name: "templates/activities-map-climbs.json", data: staticRead("map-climbs.json")
   )
@@ -105,7 +100,7 @@ proc contributions*(): seq[Contribution] =
         make: makeClimbs,
         style: routesStyle,
         styleKeys: routesStyleKeys,
-        colours: riddenColours("climb"),
+        colours: riddenColours,
         script: some(riddenScript),
       ),
     ),
@@ -137,21 +132,6 @@ proc contributions*(): seq[Contribution] =
         styleKeys: sectorsStyleKeys,
         colours: climbColours,
         script: some(sectorsScript),
-      ),
-    ),
-    contribute(
-      mapFramePoint,
-      MapFrame(
-        subject: "climbs",
-        name: "gates",
-        summary: ~"the start and finish line of each of them",
-        shown: false,
-        tables: subjectTables,
-        make: makeSubjectGates,
-        style: gatesStyle,
-        styleKeys: gatesStyleKeys,
-        colours: gatesColours,
-        script: some(gatesScript),
       ),
     ),
   ]

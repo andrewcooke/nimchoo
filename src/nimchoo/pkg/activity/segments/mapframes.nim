@@ -1,6 +1,6 @@
 ## The frames of the segments on a map (`map/frames`).  For the activities: the segments selected that they rode.  For
 ## the segments, the subject: the segments, drawn as bands beside the road as the
-## climbs are (`sectors.sectorsScript`, in the segments' colours), their gates (drawn as `sectors` draws gates), and the
+## climbs are (`sectors.sectorsScript`, in the segments' colours), with their gates, and the
 ## routes of your rides over them (`sectors.routesOver`).  The frames only read.  The style is shipped here, next to the
 ## frame.
 
@@ -10,8 +10,9 @@ import ../../resource/cache/unpack
 import ../../resource/db/statement
 import ../../spine/user/session
 import ../activities/mapframes as activityFrames
-import ../sectors/[display, mapfeatures, shown]
+import ../sectors/[display, shown]
 import ../sectors/chosen as sectorsChosen
+import ../sectors/mapfeatures as sectorFeatures
 import ../sectors/mapframes as sectorFrames
 import ../../view/map/[frames, geojson]
 import ./[mapfeatures, sectorkind]
@@ -36,6 +37,7 @@ proc segmentsOf(
         id: id,
         name: names.getOrDefault(id, notYetNamed),
         lengthM: r.lengthM,
+        gates: sectorFeatures.gatesOf(st, id),
         geometry: r.geometry,
       )
 
@@ -49,19 +51,14 @@ proc makeRidden(st: Session, things: seq[int64]): FrameData {.raises: [StoreErro
     segmentsOf(st, chosenOfActivities(st, segmentKind, ids)).mapIt(segmentFeature(it))
   )
 
-proc makeGates(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
-  result.geojson = featureCollection(
-    sectorFrames.gatesOf(st, things, @[segmentKind]).mapIt(gateFeature(it))
-  )
-
 proc makeRoutes(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
   routesOver(st, things, segmentKind)
 
 const
   subjectTables = @["segment", "sector", "sector_selection"]
-    ## what the segments subject's segments and gates read (the last by the kind's description of them, which says which
+    ## what the segments subject's segments read (the last by the kind's description of them, which says which
     ## are selected)
-  segmentColours = @[(key: "color", style: "segment")]
+  segmentColours = @[(key: "color", style: "segment")] & gatesColours
   segmentsStyle = Bundle(
     name: "templates/activities-map-segments.json",
     data: staticRead("map-segments.json"),
@@ -81,7 +78,7 @@ proc contributions*(): seq[Contribution] =
         make: makeRidden,
         style: routesStyle,
         styleKeys: routesStyleKeys,
-        colours: riddenColours("segment"),
+        colours: riddenColours,
         script: some(riddenScript),
       ),
     ),
@@ -113,21 +110,6 @@ proc contributions*(): seq[Contribution] =
         styleKeys: sectorsStyleKeys,
         colours: segmentColours,
         script: some(sectorsScript),
-      ),
-    ),
-    contribute(
-      mapFramePoint,
-      MapFrame(
-        subject: "segments",
-        name: "gates",
-        summary: ~"the start and finish line of each of them",
-        shown: false,
-        tables: subjectTables,
-        make: makeGates,
-        style: gatesStyle,
-        styleKeys: gatesStyleKeys,
-        colours: gatesColours,
-        script: some(gatesScript),
       ),
     ),
   ]

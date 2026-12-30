@@ -1,44 +1,20 @@
-## The frames of sectors on the map of the activities (`map/frames`): the gates of the sectors the activities have
-## efforts on (the lines a ride has to cross), and the part of each ride that is an effort.  Each sector's kind
-## (`sectors/kinds`) says what it is called; the frames only read.  The gates are drawn by the frames of a kind too
-## (`gatesOf`, `gatesStyle`, `gatesScript`: the climbs subject's), and so are the routes of the rides over a kind's
-## sectors (`routesOver`, drawn as the activities' routes are) and the sectors themselves: on the map of the activities
-## as the parts of their routes that are on them (`riddenScript`), and on a kind's own as bands beside the road in the
-## kind's colour (`sectorsScript`, `sectorsStyleKeys`).  The style of each is shipped here, next to the frame.
+## What the frames of the sectors of a kind (the climbs, the segments) on a map (`map/frames`) have in common: the
+## sectors themselves, on the map of the activities as the parts of their routes that are on them (`riddenScript`: the
+## page draws them) and on the kind's own as bands beside the road in the kind's colour (`sectorsScript`,
+## `sectorsStyleKeys`), both with their gates; and the routes of the rides over them (`routesOver`, drawn as the
+## activities' routes are).
 
-import std/[options, sequtils, tables]
-import ../../../core/[errors, extension, ids, line, markup]
+import std/sequtils
+import ../../../core/[errors, ids, line, markup]
 import ../../resource/cache/unpack
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
 import ../activities/mapfeatures as activityFeatures
 import ../activities/mapframes as activityFrames
 import ../../view/map/[frames, geojson]
-import ./[chosen, kinds, mapfeatures, match, routes]
+import ./kinds
 
 {.push raises: [].}
-
-proc kinded(
-    st: Session, ids: seq[int64], kinds: seq[SectorKind]
-): Table[int64, Kinded] {.raises: [StoreError].} =
-  ## The sectors that are of one of the kinds, each named as shown, with its kind's names.
-  for kind in kinds:
-    for d in kind.describe(st, ids):
-      result[d.id] =
-        Kinded(id: d.id, name: d.cells[0].plainText, one: kind.one, many: kind.name)
-
-proc gatesOf*(
-    st: Session, sectors: seq[int64], kinds: seq[SectorKind]
-): seq[GateLine] {.raises: [StoreError].} =
-  ## The two gates of each of the sectors that is of one of the kinds (the lines `overPaths` counts a pass across): a
-  ## subject of one kind asks only its own, so reads only its tables.
-  let known = kinded(st, sectors, kinds)
-  for id in sectors:
-    if id in known:
-      let (s, g) = (known.getOrDefault(id), gateLines(readRoute(st, id)))
-      if g.isSome:
-        result.add GateLine(sector: s, start: true, ends: g.get.start)
-        result.add GateLine(sector: s, start: false, ends: g.get.finish)
 
 proc ridesOver(
     st: Session, sectors: seq[int64]
@@ -68,58 +44,20 @@ proc routesOver*(
     )
   result.geojson = featureCollection(routesOf(st, rides).mapIt(routeFeature(it)))
 
-proc makeGates(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
-  let (ids, kinds) = (things.mapIt(ActivityId(it)), st.extensions.get(sectorKindPoint))
-  var chosen: seq[int64]
-  for kind in kinds:
-    chosen.add chosenOfActivities(st, kind, ids)
-  result.geojson = featureCollection(gatesOf(st, chosen, kinds).mapIt(gateFeature(it)))
-
 const
-  gatesTables = @["activity", "effort", "sector", "sector_selection"]
-    ## what the gates read, besides the tables of each kind (`SectorKind.tables`)
   routesOverTables* = @["activity", "effort", "file", "route", "tagged"]
     ## what `routesOver` reads, besides what chose the sectors
-  gatesStyle* = Bundle(
-    name: "templates/activities-map-gates.json", data: staticRead("map-gates.json")
-  )
-  gatesScript* =
-    Bundle(name: "templates/activities-map-gates.js", data: staticRead("map-gates.js"))
-  gatesStyleKeys* = @["weight", "opacity"]
   gatesColours* = @[(key: "start", style: "start"), (key: "finish", style: "finish")]
+    ## of the gates, in the drawing of a kind's sectors
+  riddenColours* = @[(key: "color", style: "route")] & gatesColours
+    ## of the sectors on the map of the activities (the page draws them)
   riddenScript* = Bundle(
     name: "templates/activities-map-ridden.js", data: staticRead("map-ridden.js")
   )
-    ## the drawing of a kind's sectors on the map of the activities, the parts of the rides on them, with the style of
-    ## the routes (`routesStyle`)
+    ## of a kind's sectors on the map of the activities: the page draws the parts of the rides on them
   sectorsScript* = Bundle(
     name: "templates/activities-map-sectors.js", data: staticRead("map-sectors.js")
   )
-    ## the drawing of a kind's sectors, whose features have an id, a name, a length_m and facts (for the popup)
+    ## the drawing of a kind's sectors, whose features have an id, a name, a length_m, facts (for the popup) and gates
   sectorsStyleKeys* = @["opacity", "width_m", "gap_m", "lane_m"]
     ## the keys of a kind's style that `sectorsScript` reads
-
-func riddenColours*(one: string): seq[MapColour] =
-  ## Of `riddenScript`, for a kind ("climb"): the parts of the routes are in the routes' colour, and the one that the
-  ## mouse is on in its list in `map+climb+cursor`.
-  @[(key: "color", style: "route"), (key: "cursor", style: one & "+cursor")]
-
-proc contributions*(): seq[Contribution] =
-  ## The frames of the sectors, offered to the map for the activities.
-  @[
-    contribute(
-      mapFramePoint,
-      MapFrame(
-        subject: "activities",
-        name: "gates",
-        summary: ~"the start and finish line of each climb and segment that is drawn",
-        shown: false,
-        tables: gatesTables,
-        make: makeGates,
-        style: gatesStyle,
-        styleKeys: gatesStyleKeys,
-        colours: gatesColours,
-        script: some(gatesScript),
-      ),
-    )
-  ]

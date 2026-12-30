@@ -17,12 +17,14 @@ type UserFile* = enum
   ## here, with its media type and help (`userFiles`), and nowhere else.
   ufGeojson = "geojson"
   ufCsv = "csv"
+  ufJson = "json"
   ufHtml = "html"
 
 const
   userFiles*: array[UserFile, tuple[mediaType, help: string]] = [
     ("application/geo+json", "maps made by commands"),
     ("text/csv; charset=utf-8", "tables made by commands"),
+    ("application/json", "what the pages of commands read"),
     ("text/html; charset=utf-8", "web pages made by commands"),
   ] ## what the server says each is, and what `nch cache` says of it
   maxNameLength = 200
@@ -60,9 +62,9 @@ func systemDir*(dir: string): string =
   dir / "system"
 
 func dataDir*(dir: string): string =
-  ## Where what is downloaded goes (the country files for names): the third part of the cache directory.
-  ## Not made by a command and not unpacked from the program, so `cache --delete geojson` (and csv, html) leave it;
-  ## `cache --delete downloads` deletes it.
+  ## Where what is downloaded goes (the country files for names): the third part of the cache directory. Not made by a
+  ## command and not unpacked from the program, so `cache --delete geojson` (and csv, json, html) leave it; `cache
+  ## --delete downloads` deletes it.
   dir / "data"
 
 func cacheFile*(dir, stem: string, kind: UserFile): string =

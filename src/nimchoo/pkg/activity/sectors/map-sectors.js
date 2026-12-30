@@ -113,6 +113,10 @@
     const drawn = beside(original, off);
     l.setLatLngs(L.GeoJSON.coordsToLatLngs(drawn, 0));
   });
+  // (the gates across the road, over all of them)
+  const gates = features.flatMap((f) => (f.properties.gates || []).map((g, i) =>
+    L.polyline(g.map(([lon, lat]) => [lat, lon]), { color: i ? s.finish : s.start, weight: ctx.common.gate_weight, interactive: false })));
+  ctx.add(L.featureGroup(gates), 40);
   const update = () => {
     const weight = s.width_m / h.metresPerPixel(map.getZoom(), map.getCenter().lat);
     placed.forEach(([, , l]) => l.setStyle({ weight }));

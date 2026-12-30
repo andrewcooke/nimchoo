@@ -20,13 +20,12 @@
 ## layer whose content changes with the zoom (the heat's levels) is a group whose content `update` changes.  It returns
 ## `{ bounds, rank, caption, update, pick, places }`, each optional: the view is fitted to the `bounds` of the frames
 ## shown when the page opens with the lowest `rank` that have any (routes 1, the others 2, the heat 3); `caption` says
-## what is drawn; `update` is called whenever the frame is shown and on every zoom while it is, with which climbs and
-## segments are on the map (a function of the id of one), and the parts of the rides on them (a Map, by the name of the
-## frame, of lines of `[lat, lon]`; null when no such frame is on), as it is when any of that changes; `pick` with the
-## thing to pick out from the others (null: none), as the mouse is over it in the list; `places` says that the frame
-## draws those parts (`sectors/map-ridden.js`).  **Without a script** the frame is drawn from its style alone: lines,
-## polygons and points in `color`, `weight`, `opacity`, `fill_opacity` and `radius` (points), with every property in a
-## popup.
+## what is drawn; `update` is called whenever the frame is shown and on every zoom while it is, with whether the page
+## draws the parts of the routes on some climbs and segments (the routes are then faint), as it is when that changes;
+## `pick` with the thing to pick out from the others (null: none), as the mouse is over it in the list; `places` says
+## that the frame is of places whose parts of the routes the page draws, with their gates (`lines.Place`).  **Without a
+## script** the frame is drawn from its style alone: lines, polygons and points in `color`, `weight`, `opacity`,
+## `fill_opacity` and `radius` (points), with every property in a popup.
 
 import std/options
 import ../../../core/[errors, extension, line]
@@ -48,7 +47,7 @@ type
 
   MapColour* = tuple[key, style: string]
     ## a key of the style, and the style of the theme it is the colour of, inside `map`: ("color", "climb") is what
-    ## `map+climb` gives; ("cursor", "climb+cursor"), of the one the mouse is on; ("scale", "heat+$"), a list of colours
+    ## `map+climb` gives; ("scale", "heat+$"), a list of colours
     ## along the scale
 
   MapFrame* = object

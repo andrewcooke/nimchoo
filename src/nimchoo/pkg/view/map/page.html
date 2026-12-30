@@ -108,6 +108,7 @@
 
   // --- the frames: what is common to them (map-style.json), and each with its file, its own style and the name of its drawing
   const common = {{{style}}};
+  const look = {{{look}}};                                        // the colours of what the page itself draws
   const frames = {{{frames}}};
   const subject = {{{subject}}};
   const things = {{{picks}}};                                     // what is selected ({ id, start, label }), a box each
@@ -160,6 +161,7 @@
   function over(t) {
     picked = t;
     for (const s of shownNow()) if (s.drawn && s.pick) s.pick(t);
+    fadeParts();
     if (under) under.pick(t);
     guest = null;
     guestRoute.clearLayers();
@@ -201,15 +203,27 @@
   const frameOf = (s) => frames.find((f) => f.name === s.kind);   // (the frame of a kind is for all of it: what is not drawn is not there)
   const isThere = (id) => !offPlaces.has(id) && (!sectors.has(id) || !frameOf(sectors.get(id)) || frameOf(sectors.get(id)).shown);
   const there = () => new Map([...sectors].filter(([id]) => isThere(id)));
-  // the parts of the rides on what is there, as [lat, lon] lines, by the name of the frame that draws them (`places` in its drawing);
-  // null when none is on: then no part of a route is more than another.  With a sector compared, its parts alone
-  let ridden = null;
-  function changedPlaces() {
-    const kinds = lines.length ? frames.filter((f) => f.shown && of(drawn, f).places).map((f) => f.name) : [];
-    const on = sector ? [sector] : [...there().values()];
-    const frameFor = (s) => (kinds.includes(s.kind) ? s.kind : kinds[0]);
-    ridden = !kinds.length ? null : new Map(kinds.map((kind) => [kind, partsOn(paths, on.filter((s) => frameFor(s) === kind))]));
+  // the parts of the rides on some of them, with their gates, as a layer: on the map over the routes, which are faint while it is.
+  // They are the one that the mouse is on in the lists, alone (`pointed`); else the one compared; else what is there, if a frame that
+  // is on is of them (`places` in its drawing); else none (null), and no part of a route is more than another
+  let pointed = null, standing = null, parts = null;
+  function drawPlaces(some) {
+    const roads = partsOn(paths, some).map((p) => L.polyline(smoothPath(p, common.smooth_rounds), { color: look.route, weight: common.part_weight, interactive: false }));
+    const gates = some.flatMap((s) => s.gates.map((g, i) => L.polyline(g, { color: i ? look.finish : look.start, weight: common.gate_weight, interactive: false })));
+    return L.featureGroup([...roads, ...gates]);
+  }
+  function showPlaces() {
+    if (parts) map.removeLayer(parts);
+    parts = pointed ? drawPlaces([pointed]) : standing;
     updateShown();
+    if (parts) parts.addTo(map);
+    fadeParts();
+  }
+  const fadeParts = () => { if (parts) { parts.setStyle({ opacity: picked ? common.others_opacity : common.part_opacity }); if (!picked) parts.bringToFront(); } };
+  function changedPlaces() {
+    const some = sector ? [sector] : lines.length && shownNow().some((d) => d.places) ? [...there().values()] : null;
+    standing = some && drawPlaces(some);
+    showPlaces();
   }
   let passes = null;                                              // where each passes the place, if any does
   let others = false;                                             // whether any goes the other way
@@ -240,7 +254,7 @@
     under.align(passes, keepView, parts, !!sector);
     mark.clearLayers();
     if (passes) mark.addLayer(L.marker([p.lat, p.lon], { interactive: false, keyboard: false, icon: L.divIcon({
-      className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path fill="' + {{{focus}}} + '" d="M0,-13 L8,10 L-8,10 Z" transform="rotate(' +
+      className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path fill="' + look.focus + '" d="M0,-13 L8,10 L-8,10 Z" transform="rotate(' +
         (Math.atan2(p.east, p.north) * 180 / Math.PI).toFixed(1) + ')"/></svg>' }) }));
     const some = found.size + ' of ' + paths.size + ' ' + subject, times = [...found.values()].flat().length;
     placeNote = !passes ? '' : 'compared at \u25b2' + (sector ? ' on ' + sector.name + ': ' + (times === 1 ? '1 attempt' : times + ' attempts') + ' by ' + some
@@ -252,25 +266,23 @@
   // --- the lists of the climbs and of the segments, those most ridden first: the mouse over one picks it out, and a click on its
   // name compares the attempts on it, from its start
   const placeLists = new Map();                                   // the panel of each kind
-  const pointed = L.layerGroup().addTo(map);
   function listPlaces() {
     for (const s of sectors.values()) s.shown = !offPlaces.has(s.id);
     for (const kind of new Set([...placeLists.keys(), ...[...sectors.values()].map((s) => s.kind)])) {
       if (!placeLists.has(kind)) placeLists.set(kind, controls({ parent: lists, kept: 'nch-map-' + kind, folded: true, among: oneOpen }));
       const mine = [...sectors.values()].filter((s) => s.kind === kind).sort((a, b) => b.of.size - a.of.size || a.name.localeCompare(b.name));
-      placeLists.get(kind).things(kind, mine, () => {
+      placeLists.get(kind).things(kind.replace(/s$/, '') + ' filters', mine, () => {
         for (const s of mine) if (s.shown) offPlaces.delete(s.id); else offPlaces.add(s.id);
         comparedAt(place, true, wanted);
       }, { over: overPlace, choose: comparePlace });
     }
     changedPlaces();
   }
+  // (leaving one, a moment is waited, so that all are not drawn again between it and the next)
   function overPlace(s) {
-    pointed.clearLayers();
-    if (!s) return;
-    const [[thing, stretches]] = s.of;
-    const f = frameOf(s);
-    if (paths.has(thing)) pointed.addLayer(L.polyline(pieceOf(paths.get(thing), ...stretches[0]), { color: f && f.style.cursor || {{{focus}}}, weight: 6, interactive: false }));
+    clearTimeout(overPlace.waiting);
+    const change = () => { pointed = s; showPlaces(); };
+    if (s) change(); else overPlace.waiting = setTimeout(change, 60);
   }
   function comparePlace(s) {
     const [[thing, stretches]] = s.of, path = paths.get(thing);
@@ -314,9 +326,9 @@
     loadPaths.last = mine;
     const none = !things.some((t) => t.shown);
     const file = (name) => (none ? Promise.resolve('') : request(name).then((got) => got.response.text()));
-    return Promise.all([file('path'), file('stretches')]).then(([csv, stretches]) => {
+    return Promise.all([file('path'), file('places')]).then(([csv, places]) => {
       if (loadPaths.last !== mine) return;
-      sectors = sectorsOf(stretches, byId);
+      sectors = sectorsOf(JSON.parse(places || '[]'), byId);
       listPlaces();
       const got = pathsOf(csv, byId);
       paths = new Map(things.filter((t) => got.has(t)).map((t) => [t, got.get(t)]));
@@ -351,7 +363,7 @@
     catch (e) { s.failed = f.name + ': ' + e; }
   }
   const shownNow = () => frames.filter((f) => f.shown).map((f) => of(drawn, f));
-  const updateShown = () => { for (const s of shownNow()) if (s.drawn && s.update) s.update((id) => isThere(String(id)), ridden); };
+  const updateShown = () => { for (const s of shownNow()) if (s.drawn && s.update) s.update(!!parts); };
   const clear = () => { for (const s of drawn.values()) for (const l of s.layers || []) map.removeLayer(l.layer); };
   function arrange() {
     clear();

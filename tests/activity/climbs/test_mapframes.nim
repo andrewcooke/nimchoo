@@ -120,13 +120,14 @@ suite "climbs frames: the climbs subject":
     check map(w.db, "climbs") == exitOk
     check not fileExists(frameFile(w.cache, "climbs", "climbs"))
 
-  test "the climbs of the selection, their gates, and the routes of the rides up them":
+  test "the climbs of the selection, with their gates, and the routes of the rides up them":
     let w = world(dir, "subject")
     withClimb(w.db)
     chooseSectors(w.db)
-    check map(w.db, "climbs", "--frames", "climbs", "gates", "routes") == exitOk
-    check kinds(parseFile(frameFile(w.cache, "climbs", "climbs"))) == @["climb"]
-    check kinds(parseFile(frameFile(w.cache, "gates", "climbs"))).len == 2
+    check map(w.db, "climbs", "--frames", "climbs", "routes") == exitOk
+    let climbs = parseFile(frameFile(w.cache, "climbs", "climbs"))
+    check kinds(climbs) == @["climb"]
+    check climbs["features"][0]["properties"]["gates"].len == 2
     check kinds(parseFile(frameFile(w.cache, "routes", "climbs"))) ==
       @["route"] # (ride 1 went up it; ride 2 did not)
 
@@ -151,7 +152,7 @@ suite "climbs frames: the climbs subject":
       let read = stopRecording()
       check read.len > 0
       check undeclared(read, f.tables).len == 0
-    check n >= 3
+    check n == 2
 
   test "the climbs subject's frames do not read the activities' selection":
     let w = world(dir, "subject-own")

@@ -8,7 +8,7 @@
 ## which the page finds, without asking again, where a thing is at a distance and at what distances it passes a place.
 ## Pure, but for the point.
 
-import std/[math, options, strutils, tables]
+import std/[json, math, options, strutils, tables]
 import ../../../core/[errors, extension, line]
 import ../../library/geo/geo
 import ../../library/ride/coord
@@ -28,21 +28,28 @@ type
     proc(st: Session, thing: int64): seq[seq[Coord]] {.nimcall, raises: [StoreError].}
     ## The positions of one thing in time order, in pieces: from one to the next it was not recorded, or carried.
 
-  Stretch* = object ## the part of a thing that was on a named place (a climb)
-    thing*, place*: int64
-    kind*, name*: string ## the place's: "climbs" (as its frame is called), and which
+  GateLine* = array[2, tuple[lon, lat: float]]
+    ## a line across the road, at the start or the finish of a place
+
+  Stretch* = object ## the part of a thing that was on a place
+    thing*: int64
     start*, finish*: float ## the instants it came to it and left it
 
-  MakeStretches* = proc(st: Session, things: seq[int64]): seq[Stretch] {.
-    nimcall, raises: [StoreError]
-  .}
-    ## The stretches of the things on the places that are selected, those of a place together, in the places' order.
+  Place* = object ## a place with a name (a climb), and where the things were on it
+    id*: int64
+    kind*, name*: string ## "climbs" (as its frame is called), and which
+    gates*: seq[GateLine] ## its start and its finish; none if it has none
+    stretches*: seq[Stretch]
+
+  MakePlaces* =
+    proc(st: Session, things: seq[int64]): seq[Place] {.nimcall, raises: [StoreError].}
+    ## The places selected that any of the things was on.
 
   LineKind* = enum
     lnValue ## a value, to plot
     lnDistance ## the distance in km, which the values are plotted along
     lnPath ## the positions
-    lnStretches ## where they were on the places selected
+    lnPlaces ## the places selected, and where they were on them
 
   MapLine* = object
     subject*: string ## the subject whose things have it ("activities")
@@ -64,8 +71,8 @@ type
       along*: MakeLine
     of lnPath:
       path*: MakePath
-    of lnStretches:
-      stretches*: MakeStretches
+    of lnPlaces:
+      places*: MakePlaces
 
 const mapLinePoint* = extensionPoint(MapLine, "map/lines")
   ## The values the packages that know a subject offer the plots of its map.
@@ -73,7 +80,7 @@ const mapLinePoint* = extensionPoint(MapLine, "map/lines")
 const
   pathName* = "path"
     ## the name of the positions, for every subject (the page asks for it)
-  stretchesName* = "stretches" ## the name of the stretches, likewise
+  placesName* = "places" ## the name of the places selected, likewise
   timeName* = "elapsed"
     ## the name of the time since a thing started, a value every subject with lines has (the plots may be along it)
   finestKm* = 0.01 ## the finest step, about what is ridden between two readings
@@ -159,25 +166,41 @@ func corners*(along: openArray[LinePoint], path: seq[seq[Coord]]): string =
       result.add formatFloat(km, ffDecimal, 3) & "," & formatFloat(c.lat, ffDecimal, 5) &
         "," & formatFloat(c.lon, ffDecimal, 5)
 
-func stretchesCsv*(
-    stretches: openArray[Stretch], along: Table[int64, seq[LinePoint]]
+func gatesJson*(gates: openArray[GateLine]): JsonNode =
+  ## Each line as its two ends, `[lon, lat]`.
+  result = newJArray()
+  for gate in gates:
+    let line = newJArray()
+    for p in gate:
+      line.add %[round(p.lon, 6), round(p.lat, 6)]
+    result.add line
+
+func placesJson*(
+    places: openArray[Place], along: Table[int64, seq[LinePoint]]
 ): string =
-  ## A row a stretch: its thing's number, its place's, the distances (km, to a metre) from which to which it is, and
-  ## the kind and the name of the place (last, as it may have commas).  One that is not within the distances of its
-  ## thing (`along`) is left out.
+  ## An array of the places: `id` (text), `kind`, `name`, `gates` (`gatesJson`) and `on`, a `[thing, from, to]` for each
+  ## stretch, with the distances (km, to a metre) from which to which it is.  A stretch that is not within the distances
+  ## of its thing (`along`) is left out, and so is a place with none.
   var distances: Table[int64, Along]
   for thing, points in along:
     distances[thing] = Along(points: points)
-  for s in stretches:
-    distances.withValue(s.thing, distance):
-      let ends = [distance[].at(s.start), distance[].at(s.finish)]
-      if ends[0].isSome and ends[1].isSome:
-        var cells = @[$s.thing, $s.place]
-        for km in ends:
-          cells.add formatFloat(km.get, ffDecimal, 3)
-        cells.add s.kind
-        cells.add s.name.splitLines.join(" ")
-        result.add cells.join(",") & "\n"
+  let list = newJArray()
+  for p in places:
+    let on = newJArray()
+    for s in p.stretches:
+      distances.withValue(s.thing, distance):
+        let ends = [distance[].at(s.start), distance[].at(s.finish)]
+        if ends[0].isSome and ends[1].isSome:
+          on.add %*[s.thing, round(ends[0].get, 3), round(ends[1].get, 3)]
+    if on.len > 0:
+      list.add %*{
+        "id": $p.id,
+        "kind": p.kind,
+        "name": p.name,
+        "gates": gatesJson(p.gates),
+        "on": on,
+      }
+  $list
 
 func coarsened*(values: openArray[float], times: int): seq[float] =
   ## The values at steps `times` as wide: each the mean of those nearest it (NaN if there are none).

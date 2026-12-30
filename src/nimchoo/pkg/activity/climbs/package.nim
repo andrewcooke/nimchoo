@@ -27,11 +27,11 @@
 ## Offers `--climbs TEXT...` to `nch activities` (the point `activities/criteria`): the activities that have an effort
 ## on a climb whose name holds the text.  Offers the activities the value `climb-time` (`climbtime.nim`), of one climb:
 ## `nch activities --climb-time farellones₂ ..1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column
-## of the times of each ride's efforts on it.  Offers the frame `climbs` of the activities to the map (`mapframes.nim`;
-## their gates are `sectors`' frame).  Keeps the climbs and their names up to date (`kept.nim`, the tasks
-## `climbs` and `climb-names` of `upkeep/tasks`: an import runs them, and `nch climbs` and the value `climb-time` ask
-## for them first).  Contributes to `importer/after` (`imported.nim`): the climbs of the new activities are the climbs
-## selection; and to `names/landmarks`: a landmark made or deleted forgets the names of the climbs that top out in it.
+## of the times of each ride's efforts on it.  Offers the frame `climbs` of the activities to the map (`mapframes.nim`).
+## Keeps the climbs and their names up to date (`kept.nim`, the tasks `climbs` and `climb-names` of `upkeep/tasks`: an
+## import runs them, and `nch climbs` and the value `climb-time` ask for them first).  Contributes to `importer/after`
+## (`imported.nim`): the climbs of the new activities are the climbs selection; and to `names/landmarks`: a landmark
+## made or deleted forgets the names of the climbs that top out in it.
 ##
 ## **The climbs are a subject** (`subject.nim`): each user has a climbs selection (their rows of `sectors/chosen`),
 ## which `nch climbs` lists and the views show (`nch map climbs`, `nch calendar climbs`: `mapframes.nim`,

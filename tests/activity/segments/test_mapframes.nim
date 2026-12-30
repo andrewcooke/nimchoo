@@ -17,16 +17,16 @@ suite "segments frames: the segments subject":
     check map(w.db, "segments") == exitOk
     check not fileExists(frameFile(w.cache, "segments", "segments"))
 
-  test "the segments of the selection, with their name and length; their gates; the routes of the rides over them":
+  test "the segments of the selection, with their name, length and gates; the routes of the rides over them":
     let w = world(dir, "subject")
     withSegment(w.db)
-    check map(w.db, "segments", "--frames", "segments", "gates", "routes") == exitOk
+    check map(w.db, "segments", "--frames", "segments", "routes") == exitOk
     let segments = parseFile(frameFile(w.cache, "segments", "segments"))
     check kinds(segments) == @["segment"]
     let p = segments["features"][0]["properties"]
     check p["name"].getStr == "Avenida Holanda" and p["facts"].getStr == "1.8km"
     check p["length_m"].getInt == 1800
-    check kinds(parseFile(frameFile(w.cache, "gates", "segments"))).len == 2
+    check p["gates"].len == 2
     check kinds(parseFile(frameFile(w.cache, "routes", "segments"))) ==
       @["route"] # (ride 1 rode it; ride 2 did not)
 
@@ -77,4 +77,4 @@ suite "segments frames: the segments subject":
       check read.len > 0
       check undeclared(read, f.tables).len == 0
       check made.warnings.len == 0
-    check n == 4
+    check n == 3

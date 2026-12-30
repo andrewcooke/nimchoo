@@ -1,100 +1,50 @@
-## The frames of sectors on the map of the activities (sectors/mapframes.nim): the gates of the sectors that
-## are selected and that the activities rode, from the data as they are, declaring the tables read (with those of each
-## kind).
+## The climbs and segments on the map of the activities, with their gates and where the rides were on them
+## (sectors/mapplaces.nim), and the routes over those of a kind (sectors/mapframes.nim), from the data as they are.
 
 import std/[json, os, sequtils, unittest]
-import nimchoo/core/[access, extension, globals, line]
+import nimchoo/core/[access, extension, line]
 import nimchoo/pkg/resource/db/[access, statement]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/sectors/[kinds, mapframes]
 import nimchoo/pkg/view/map/[frames, lines]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
-import ../../support/[declared, mapworld]
+import ../../support/mapworld
 
 let dir = getTempDir() / "nch-test-sectors-frames"
 
-proc frameOf(name: string): MapFrame =
-  for f in extensions.get(mapFramePoint):
-    if f.subject == "activities" and f.name == name:
-      return f
-  raiseAssert "no such frame: " & name
+proc places(db: string, things: seq[int64]): seq[Place] =
+  ## What the page is told of the places, for these things.
+  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
+  defer:
+    s.close()
+  extensions.get(mapLinePoint).filterIt(it.kind == lnPlaces)[0].places(s, things)
 
-suite "sectors frames: the gates":
-  test "the gates of the climbs and segments that are selected and were ridden, two lines each; none is, nothing":
-    let w = world(dir, "gates")
+suite "sectors places":
+  test "the climbs and segments that are selected and were ridden, each with two gates and where the rides were on it":
+    let w = world(dir, "places")
     withClimb(w.db)
     withRideAlongClimb(w.db)
-    check map(w.db, "--frames", "gates") == exitOk
-    check kinds(parseFile(frameFile(w.cache, "gates"))).len == 0
+    check places(w.db, @[1'i64, 2]).len == 0 # (none is selected)
     withSegment(w.db)
     chooseSectors(w.db)
-    check map(w.db, "--frames", "gates") == exitOk
-    let gates = parseFile(frameFile(w.cache, "gates"))["features"]
-    check gates.mapIt(it["properties"]["sector"].getStr) ==
-      @["climb", "climb", "segment", "segment"]
-    check gates.mapIt(it["properties"]["end"].getStr) ==
-      @["start", "finish", "start", "finish"]
-    check gates[0]["properties"]["name"].getStr == "Cerro"
-  test "the plots get where each ride was on the climbs that are selected, by its distance; none is, nothing":
-    let w = world(dir, "stretches")
-    withClimb(w.db)
-    withRideAlongClimb(w.db)
-    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
-    defer:
-      s.close()
-    let l = extensions.get(mapLinePoint).filterIt(it.kind == lnStretches)[0]
-    check l.stretches(s, @[1'i64, 2]).len == 0
-    chooseSectors(w.db)
-    let made = l.stretches(s, @[1'i64, 2])
-    check made.mapIt((it.thing, it.kind, it.name, it.start, it.finish)) ==
-      @[(1'i64, "climbs", "Cerro", 1.0, 61.0)]
-    check l.stretches(s, @[2'i64]).len == 0
+    let made = places(w.db, @[1'i64, 2])
+    check made.mapIt((it.kind, it.name)) ==
+      @[("climbs", "Cerro"), ("segments", "Avenida Holanda")]
+    check made.allIt(it.gates.len == 2 and it.gates[0] != it.gates[1])
+    check made[0].stretches == @[Stretch(thing: 1, start: 1.0, finish: 61.0)]
+    check places(w.db, @[2'i64]).len == 0
   test "the gates follow the climb as it is":
     let w = world(dir, "gatesfollow")
     withClimb(w.db)
+    withRideAlongClimb(w.db)
     chooseSectors(w.db)
-    proc first(): JsonNode =
-      check map(w.db, "--frames", "gates") == exitOk
-      parseFile(frameFile(w.cache, "gates"))["features"][0]["geometry"]["coordinates"]
-
-    let before = first()
+    let before = places(w.db, @[1'i64])[0].gates
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute(
       "update sector set route = GeomFromText('LINESTRING Z(-9.14 38.72 10, -9.12 38.73 100)', 4326)"
     )
     s.close()
-    check first() != before
-
-suite "sectors frames: they only read, and declare it":
-  test "every table a frame reads is in its declaration or a kind's":
-    var kindTables: seq[string]
-    for k in extensions.get(sectorKindPoint):
-      kindTables.add k.tables
-    for name in ["gates"]:
-      let w = world(dir, "declared" & name)
-      withClimb(w.db)
-      withRideAlongClimb(w.db)
-      let f = frameOf(name)
-      let s = openSession(
-        w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
-      )
-      defer:
-        s.close()
-      let things = f.selectedOf(s)
-      startRecording()
-      discard f.make(s, things)
-      let read = stopRecording()
-      check read.len > 0
-      check undeclared(read, f.tables & kindTables).len == 0
-  test "activities with no climbs worked out: no note (the climbs frame says it), and nothing is worked out":
-    let w = world(dir, "unworked")
-    let s = openSession(
-      w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
-    )
-    defer:
-      s.close()
-    check frameOf("gates").makeSelected(s).warnings.len == 0
-    check s.db.scalar(int, "select count(*) from sector") == 0
+    check places(w.db, @[1'i64])[0].gates != before
 
 suite "sectors frames: the routes over a kind's sectors":
   test "the routes of the rides over the sectors; none ridden is said, in the kind's name":

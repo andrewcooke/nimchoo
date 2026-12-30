@@ -2,7 +2,7 @@
 // system/templates/ (delete it to have the system standard again).  The numbers and colours are in activities-map-routes.json.
 //
 // Each route is where it was ridden: those over the same road are one line, and the one picked out in the list is on top.  While
-// climbs or segments are drawn (activities-map-ridden.js) they are faint, under the parts on those.
+// climbs or segments are drawn they are faint, under the parts on those (which the page draws).
 (features, ctx) => {
   const { L, helpers: h } = ctx, s = ctx.style;
   const rounds = ctx.common.smooth_rounds;
@@ -35,7 +35,7 @@
     draw();
     layer.eachLayer((l) => { if (!t || l.feature.properties.id === t.id) l.bringToFront(); });
   };
-  const update = (on, ridden) => { if (faint !== !!ridden) { faint = !!ridden; draw(); } };
+  const update = (parts) => { if (faint !== parts) { faint = parts; draw(); } };
   return {
     pick, update,
     bounds: layer.getBounds(), rank: 1,

@@ -46,17 +46,17 @@
 ## times as large as it, over the roads that the user has ridden there, and the ride of the effort that the cursor is
 ## on.
 ##
-## **The gates of the sectors are a frame of the map of the activities** (`mapframes.nim`), of those that are selected
-## and that they rode, each named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its gates with
-## it (`gatesOf`).  Where the rides were on them is for the plots of that map (`mapstretches.nim`).
+## **On the map of the activities** (`mapplaces.nim`) the page is given those that are selected and that they rode,
+## each named as its kind says (`SectorKind.name`), with its gates and where the rides were on it.  What the frames of
+## the kinds have in common is in `mapframes.nim`.
 
 import ../../../core/[extension, manifest]
 import ../../registry/upkeep/upkeep
-import ./[efforts, kinds, mapframes, mapstretches, summarysection]
+import ./[efforts, kinds, mapplaces, summarysection]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[contribute(upkeepPoint, effortsTask), summarysection.contribution()] &
-    mapframes.contributions() & mapstretches.contributions()
+    mapplaces.contributions()
 
 const package* = Package(
   depends: @[

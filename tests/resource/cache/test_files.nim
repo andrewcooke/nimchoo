@@ -14,7 +14,7 @@ suite "cache files: kinds":
     check parseKind("GeoJSON", k) and k == ckGeojson
     check parseKind("downloads", k) and k == ckDownloads
     check not parseKind("data", k)
-    check kindNames() == "downloads, system, geojson, csv, html"
+    check kindNames() == "downloads, system, geojson, csv, json, html"
   test "what is said of a use":
     check describe(Use()) == "no files"
     check describe(Use(count: 1, bytes: 12_345)) == "1 file (12kB)"

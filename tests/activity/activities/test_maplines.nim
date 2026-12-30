@@ -53,13 +53,13 @@ suite "activities: the lines of the map's plots":
         discard l.along(s, 1)
       of lnPath:
         discard l.path(s, 1)
-      of lnStretches:
-        discard l.stretches(s, @[1'i64])
+      of lnPlaces:
+        discard l.places(s, @[1'i64])
       let read = stopRecording()
       check read.len > 0
       # (what is said of a sector is read by its kind, which declares it)
       let kinds = (
-        if l.kind == lnStretches: s.extensions.get(sectorKindPoint).mapIt(it.tables)
+        if l.kind == lnPlaces: s.extensions.get(sectorKindPoint).mapIt(it.tables)
         else: @[]
       )
       check undeclared(read, l.tables & kinds.concat).len == 0

@@ -61,7 +61,7 @@ suite "map page: the text":
     check theme.mapColours("start") == @["#334455"] # (as it is elsewhere)
     check theme.mapColours("finish") ==
       @[pageText] # (what red is, only the terminal knows)
-    check theme.mapColours("route+cursor") == @["#222233"]
+    check theme.mapColours("route+ctxt") == @["#222233"]
     let heat = theme.mapColours("heat+$")
     check heat.len == 11 and heat[0] == "#000000" and heat[^1] == "#FFFFFF"
     check frameStyle(real("routes"), theme)["color"].getStr == "#222233"
@@ -70,7 +70,7 @@ suite "map page: the text":
     check h.contains("\"swatches\":[\"#222233\"]") and
       h.contains("\"swatches\":[\"#000000\",\"#FFFFFF\"]")
   test "the built-in themes give a colour, for the map, to all that is drawn on it":
-    var styles = @["focus"]
+    var styles = @pageColours
     for f in extensions.get(mapFramePoint):
       styles.add f.colours.mapIt(it.style)
     for t in builtInThemes:

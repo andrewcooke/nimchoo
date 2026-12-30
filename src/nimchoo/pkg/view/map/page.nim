@@ -66,11 +66,19 @@ func stemOf(b: Bundle): string =
   ## "activities-map-routes": a drawing's name, from its file's.
   b.nameOf.rsplit('.', maxsplit = 1)[0]
 
+const
+  commonKeys =
+    ["smooth_rounds", "part_weight", "part_opacity", "others_opacity", "gate_weight"]
+  pageColours* = ["focus", "route", "start", "finish"]
+    ## the styles of what the page itself draws, inside `map`: the place compared at, and the parts of the routes on the
+    ## climbs and segments, with their gates
+
 proc commonStyle(): JsonNode {.raises: [TemplateError].} =
-  ## `map-style.json`; it must have `smooth_rounds`.
+  ## `map-style.json`; it must have each of `commonKeys`.
   result = parsed(styleBundle)
-  if result{"smooth_rounds"}.isNil:
-    raiseTemplate("map-style.json has no smooth_rounds")
+  for key in commonKeys:
+    if result{key}.isNil:
+      raiseTemplate("map-style.json has no " & key)
 
 func hexOf(look: Look): string =
   ## The colour of text, `#rrggbb`; the page's own if the theme gives none that is exact (the terminal's own, or one of
@@ -132,11 +140,11 @@ proc renderPage*(
     picks: seq[Pick] = @[],
     colours: seq[string] = @[],
     lines: seq[MapLine] = @[],
-    focus = pageText,
+    look: seq[(string, string)] = @[],
 ): string {.raises: [TemplateError].} =
   ## The page of the subject `name` from a template text, the libraries, the frames, the css, the common style and the
   ## drawings (each a name and the text of its function; already checked), the things to tick and their colours, and
-  ## that of the place compared at.  Pure.
+  ## those of what the page draws (`pageColours`).  Pure.
   var list = newJArray()
   for f in frames:
     list.add %*{
@@ -180,7 +188,7 @@ proc renderPage*(
           ("places", text(placesJs)),
           ("plots", text(plotsJs)),
           ("colours", text($(%colours))),
-          ("focus", text(scriptJson($(%focus)))),
+          ("look", text(scriptJson($(%look.mapIt((it[0], %it[1])))))),
         ]
     ),
   )
@@ -227,7 +235,7 @@ proc pageHtml*(
         drawers.add (drawer, drawerText(f.script.get))
     var swatches: seq[string]
     for (_, style) in f.colours:
-      if style.split('+').allIt(it notin ["cursor", "ctxt"]):
+      if "ctxt" notin style.split('+'):
         # (what it is when it is itself)
         let made = theme.mapColours(style)
         swatches.add deduplicate(@[made[0], made[^1]])
@@ -251,5 +259,5 @@ proc pageHtml*(
     picks,
     rankColours(theme, picks.len),
     lines,
-    theme.mapColours("focus")[0],
+    pageColours.mapIt((it, theme.mapColours(it)[0])),
   )

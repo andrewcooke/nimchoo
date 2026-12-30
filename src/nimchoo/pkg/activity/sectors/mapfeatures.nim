@@ -1,33 +1,20 @@
-## The gates of sectors as GeoJSON features for the map's frames (`mapframes.nim`).  A feature says what it is in a
-## property `kind` ("gate"), and the kind of its sector in `sector` and `sectors` (one and many: "climb", "climbs"); it
-## carries only facts, never colours or widths: the frame's drawing decides how things look.  Pure.
+## The gates of a sector, the lines across the road that a ride has to cross at its start and at its finish, as the map
+## draws them: read from its route, and as a property of the features of the kinds (`climbs`, `segments`).
 
-import std/[json, strutils]
+import std/[json, options]
+import ../../../core/errors
+import ../../resource/db/store
+import ../../view/map/lines
+import ./[match, routes]
 
 {.push raises: [].}
 
-type
-  Kinded* = object ## a sector, named as shown, with its kind's names
-    id*: int64
-    name*: string ## as shown: "Farellones₃"
-    one*, many*: string ## the kind's names: "climb", "climbs"
+proc gatesOf*(st: Store, sector: int64): seq[GateLine] {.raises: [StoreError].} =
+  ## The start and the finish of the sector (the lines `overPaths` counts a pass across); none if it has no length.
+  let g = gateLines(readRoute(st, sector))
+  if g.isSome:
+    result = @[g.get.start, g.get.finish]
 
-  GateLine* = object ## one gate of a sector, drawn as a short line across the road
-    sector*: Kinded
-    start*: bool ## the start gate; else the finish gate
-    ends*: array[2, tuple[lon, lat: float]]
-
-func pt(p: tuple[lon, lat: float]): string =
-  "[" & formatFloat(p.lon, ffDecimal, 6) & "," & formatFloat(p.lat, ffDecimal, 6) & "]"
-
-func sectorProps(s: Kinded): string =
-  ",\"id\":" & $s.id & ",\"name\":" & escapeJson(s.name) & ",\"sector\":" &
-    escapeJson(s.one) & ",\"sectors\":" & escapeJson(s.many)
-
-proc gateFeature*(g: GateLine): string =
-  ## One feature, on one line: a gate as a LineString.  Properties: kind ("gate"), the sector's (id, name, sector,
-  ## sectors), end ("start" or "finish").
-  "{\"type\":\"Feature\",\"properties\":{\"kind\":\"gate\"" & sectorProps(g.sector) &
-    ",\"end\":" & escapeJson(if g.start: "start" else: "finish") &
-    "},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[" & pt(g.ends[0]) & "," &
-    pt(g.ends[1]) & "]}}"
+func gatesProperty*(gates: openArray[GateLine]): string =
+  ## The property `gates` of a feature: the two lines, each two points `[lon, lat]`.
+  ",\"gates\":" & $gatesJson(gates)

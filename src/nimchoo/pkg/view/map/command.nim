@@ -123,7 +123,7 @@ proc makeFrames(
   )
 
 proc linesOf(g: Globals, subject: string, kind: LineKind): seq[MapLine] =
-  ## What the plots know of the things of the subject: the values, the stretches, or (one of each, if there are values)
+  ## What the plots know of the things of the subject: the values, the places, or (one of each, if there are values)
   ## the distance and the path.
   g.extensions.get(mapLinePoint).filterIt(it.subject == subject and it.kind == kind)
 
@@ -136,6 +136,7 @@ proc makeLines(
     dir: string,
     text:
       proc(st: Session, things: seq[int64]): string {.closure, raises: [StoreError].},
+    kind = ufCsv,
 ): Made =
   ## Make a file for the plots of the page, of the things ticked.
   makeFrameFiles(
@@ -148,7 +149,7 @@ proc makeLines(
     proc(st: Session, name: string): Written {.raises: [StoreError].} =
       Written(
         stem: fileStem(c.subject.name, some(name), ticked),
-        kind: ufCsv,
+        kind: kind,
         text: text(st, thingsOf(st, c.subject, ticked)),
       ),
   )
@@ -157,8 +158,8 @@ proc makeAsked(
     g: Globals, c: Chosen, name: string, ticked: Option[seq[int64]], dir: string
 ): Option[Made] =
   ## Make what the plots of the page ask for by `name`, if it is theirs: a value along the distance (`linesCsv`), the
-  ## paths (a row a thing: its number, then its `corners`), or the stretches on the places selected (`stretchesCsv`).  A
-  ## thing that has none has no row.
+  ## paths (a row a thing: its number, then its `corners`), or the places selected and where they were on them
+  ## (`placesJson`).  A thing that has none has no row.
   let distances = linesOf(g, c.subject.name, lnDistance)
   if distances.len == 0:
     return
@@ -197,8 +198,8 @@ proc makeAsked(
             result.add($id & "," & row & "\n")
       ,
     )
-  if name == stretchesName:
-    let known = linesOf(g, c.subject.name, lnStretches)
+  if name == placesName:
+    let known = linesOf(g, c.subject.name, lnPlaces)
     var tables = distance.tables
     for l in known:
       tables.add l.tables
@@ -210,14 +211,16 @@ proc makeAsked(
       ticked,
       dir,
       proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
-        var stretches: seq[Stretch]
+        var places: seq[Place]
         for l in known:
-          stretches.add l.stretches(st, things)
+          places.add l.places(st, things)
         var along: Table[int64, seq[LinePoint]]
-        for s in stretches:
-          if s.thing notin along:
-            along[s.thing] = distance.along(st, s.thing)
-        stretchesCsv(stretches, along),
+        for p in places:
+          for s in p.stretches:
+            if s.thing notin along:
+              along[s.thing] = distance.along(st, s.thing)
+        placesJson(places, along),
+      kind = ufJson,
     )
 
 proc valuesHad(g: Globals, c: Chosen): seq[MapLine] {.raises: [StoreError].} =

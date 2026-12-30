@@ -104,18 +104,19 @@
   const passing = (p, place) => passesOf(p, place.lat, place.lon, passM).filter((q) => sameWay(q, place)).map((q) => q.km);
 
   // the places selected (climbs, segments) that things were on, in their order, by number: { id, kind ("climbs"), name, label (its
-  // name, and all that is said of it), of (a Map from things to the stretches of each, [from, to] in km) }, from a file with a row
-  // a stretch: the thing, the place, from, to, the kind, the name
-  function sectorsOf(csv, byId) {
+  // name, and all that is said of it), gates (its start and its finish, each two points [lat, lon]), of (a Map from things to the
+  // stretches of each, [from, to] in km) }, from what the program says of them
+  function sectorsOf(places, byId) {
     const sectors = new Map();
-    for (const row of csv.trimEnd().split('\n')) {
-      const [thing, id, from, to, kind, ...name] = row.split(','), t = byId.get(Number(thing));
-      if (!t) continue;
-      if (!sectors.has(id)) sectors.set(id, { id, kind, name: name.join(','), label: '', of: new Map() });
-      const of = sectors.get(id).of;
-      of.set(t, (of.get(t) || []).concat([[Number(from), Number(to)]]));
+    for (const { id, kind, name, gates, on } of places) {
+      const of = new Map();
+      for (const [thing, from, to] of on) {
+        const t = byId.get(thing);
+        if (t) of.set(t, (of.get(t) || []).concat([[from, to]]));
+      }
+      if (of.size) sectors.set(id, { id, kind, name, of, label: name + ' (ridden by ' + of.size + ' of them)',
+                                     gates: gates.map((g) => g.map(([lon, lat]) => [lat, lon])) });
     }
-    for (const s of sectors.values()) s.label = s.name + ' (ridden by ' + s.of.size + ' of them)';
     return sectors;
   }
   // the stretch of a thing on a sector that a distance is in (a little outside too, as a gate is crossed beside its middle)
