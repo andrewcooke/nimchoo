@@ -2,8 +2,8 @@
 ##
 ## A subject is a kind of thing the user chooses and then looks at in different views (the activities, the climbs).  The
 ## package that manages one contributes it; every view reads the registry of them, so that none has to know the packages
-## above it.  Each view names the subject it shows when it is not told (a plot is of one activity, a map and a calendar
-## of the activities).
+## above it.  Each view names the subject it shows when it is not told (the
+## activities).
 
 import std/[options, sequtils]
 import ../../../core/[errors, extension, line, markup, tabular]
@@ -19,7 +19,7 @@ type
     ## The things (their numbers) that the user's selection of the subject holds, in its order.
 
   Pick* = object
-    ## One thing of a selection, for a view that shows them one by one (the plot of an activity).
+    ## One thing of a selection, for a view that shows them one by one (the map).
     id*: int64 ## the thing's number (an activity's)
     start*: Option[int64]
       ## when it began, Unix seconds; none for a thing with no time of its own (a climb)
@@ -58,13 +58,6 @@ type
       ## those of `all`, in its order, for the page of the subjects
     sorts*: Sorts
 
-  TimeGap* = tuple[t0, t1: int64]
-    ## A stretch of a thing's own time (Unix seconds) in which nothing was recorded: a ride's pause.
-
-  GapList* =
-    proc(st: Session, id: int64): seq[TimeGap] {.nimcall, raises: [StoreError].}
-    ## The gaps in the time of one thing (by its `Pick.id`), in time order.
-
   Subject* = object
     name*: string ## what the user types: `nch calendar activities`
     summary*: Line ## one line, for the list of subjects
@@ -76,9 +69,6 @@ type
     emptyHint*: Line ## what to do about it: "see `nch activities --select`"
     pick*: Option[Picking]
       ## its things one by one, for a view that shows them so; none: the subject is not shown so
-    gaps*: Option[GapList]
-      ## where a line over a thing's own time breaks (a ride's pauses), so that every line of it breaks at the same
-      ## places, whoever drew it; none: nowhere
 
 func label*(p: Pick): string =
   ## All of it: "Farellones₃ (HC, 14.5km, +1,052m, 7.2%)".

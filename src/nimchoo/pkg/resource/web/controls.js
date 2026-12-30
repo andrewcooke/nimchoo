@@ -1,6 +1,5 @@
   // the controls of a page (web/controls.js): a panel over the picture, folded to its first line and opened by a click on it
-  // (the browser remembers which, as `kept`; at first it is `folded` or not; boxes for all of it are beside that line), of sections: boxes to tick, or one of several to
-  // choose, and a hint at the end.  It goes in `parent`.  Of the panels given the same list `among`, opening one folds the others
+  // (the browser remembers which, as `kept`; at first it is `folded` or not; boxes for all of it are beside that line), of sections: boxes to tick, and a hint at the end.  It goes in `parent`.  Of the panels given the same list `among`, opening one folds the others
   // What is said of an item is beside the panel while the mouse is on it.  A name is cut in its middle to the width that its place
   // has (names that start alike differ at the end), the start with an ellipsis as the CSS does it and the end whole
   function controls({ parent = document.body, kept = 'nch-controls', folded = false, among = [] } = {}) {
@@ -52,13 +51,13 @@
       body.append(hint); // (always the last)
       return { s, h: make('h2', s, { textContent: name }) };
     }
-    // a box or a round one, and its text
-    function item(parent, type, group, name, summary, on) {
+    // a box and its text
+    function item(parent, name, summary, on) {
       const row = make('div', parent, { className: 'item' });
       row.addEventListener('mouseenter', () => say(row, summary));
       row.addEventListener('mouseleave', () => say(null, ''));
       const id = 'control-' + (controls.items = (controls.items || 0) + 1);
-      const input = make('input', row, { type, name: group, id, checked: on });
+      const input = make('input', row, { type: 'checkbox', id, checked: on });
       return { row, input, text: () => make('label', row, { htmlFor: id, textContent: name }) };
     }
     return {
@@ -69,27 +68,18 @@
       frames(frames, changed) {
         const { s } = section('frames');
         for (const f of frames) {
-          const i = item(s, 'checkbox', '', f.name, f.summary, f.shown);
+          const i = item(s, f.name, f.summary, f.shown);
           i.text();
           f.row = i.row;
           i.input.addEventListener('change', () => { f.shown = i.input.checked; changed(f); });
         }
       },
-      // one of several ({ name }), the one that is `chosen`
-      choice(name, choices, chosen, changed) {
-        const { s } = section(name);
-        for (const c of choices) {
-          const i = item(s, 'radio', name, c.name, '', c === chosen);
-          i.text();
-          i.input.addEventListener('change', () => changed(c));
-        }
-      },
       // a box for each of the things of a kind ({ name, label, shown }: its name, and all there is to say of it), in place of
       // those listed before; how many are ticked is the panel's first line.  One with a `colour` has
       // it beside its box.  A click on a name is one on its box.  `over(thing)`: the mouse is over it (null:
-      // over none).  With three or more, a box in the title's row is for all of them (a dash: some are ticked); with more than `most` it only
-      // unticks.  `wholeEnd` is how much of the end of a name is always seen.  With an `apply` ({ on, changed }) a box beside that says whether what is ticked is used: `changed(on)`
-      things(name, things, changed, { most = Infinity, wholeEnd, over = () => {}, apply = null } = {}) {
+      // over none).  With three or more, a box in the title's row is for all of them (a dash: some are ticked).
+      // `wholeEnd` is how much of the end of a name is always seen.  With an `apply` ({ on, changed }) a box beside that says whether what is ticked is used: `changed(on)`
+      things(name, things, changed, { wholeEnd, over = () => {}, apply = null } = {}) {
         if (listed) { listed.remove(); whole.remove(); }
         say(null, '');
         const { s, h } = section('');
@@ -104,7 +94,6 @@
           if (every) {
             every.checked = n === things.length;
             every.indeterminate = n > 0 && n < things.length;
-            every.disabled = n === 0 && things.length > most;
           }
           this.title(things.length === 1 && n === 1 ? things[0].name : n + ' of ' + things.length + ' ' + name);
         };
@@ -114,9 +103,9 @@
           changed();
         };
         if (every) {
-          Object.assign(every, { type: 'checkbox', title: things.length > most ? 'none' : 'all or none' });
+          Object.assign(every, { type: 'checkbox', title: 'all or none' });
           every.setAttribute('aria-label', 'all ' + name);
-          every.addEventListener('change', () => { const on = every.checked && things.length <= most; tick(() => on); });
+          every.addEventListener('change', () => { const on = every.checked; tick(() => on); });
           make('label', whole, {}).append(every, 'all');
         }
         if (apply) {
@@ -125,7 +114,7 @@
           used.addEventListener('change', () => apply.changed(used.checked));
         }
         for (const t of things) {
-          const i = item(list, 'checkbox', '', t.name, t.label, t.shown);
+          const i = item(list, t.name, t.label, t.shown);
           inputs.set(t, i.input);
           if (t.colour) make('span', i.row, { className: 'colour' }).style.background = t.colour;
           i.row.addEventListener('mouseenter', () => over(t));

@@ -94,7 +94,6 @@ proc contributions*(): seq[Contribution] =
         tables: selectionImpulseTables,
         unit: "impulse per day",
         mark: mkBar,
-        axis: axDays,
         make: makeImpulse,
       ),
     ),

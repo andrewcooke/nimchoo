@@ -18,7 +18,6 @@
 <body>
 <div id="info">loading ...</div>
 <div id="warnings"></div>
-<div id="legend"></div>
 <div id="panels"></div>
 <script src="{{d3-js}}" integrity="{{d3-js-hash}}" crossorigin=""></script>
 <script src="{{plot-js}}" integrity="{{plot-js-hash}}" crossorigin=""></script>
@@ -26,236 +25,83 @@
 {{{fetch-frame}}}
 {{{controls}}}
   // the frames of the subject (plot/frames.nim): each fetched from this page's own address with &frame=NAME (a CSV of
-  // time, series, value), the first time it is ticked, and drawn in a panel of its own; all the panels share the x axis.
-  // Over days (axis 'days') x is the time; over the time of one activity (axis 'activity') each frame is fetched for each
-  // activity ticked (&activity=ID), and x is the seconds from that activity's start, so they lie over one another.  A
-  // value that is NaN breaks a line (a pause).
+  // time, series, value), the first time it is ticked, and drawn in a panel of its own; all the panels share the x axis,
+  // the time
   const frames = {{{frames}}};
-  const axis = '{{axis}}';
-  const picks = {{{picks}}};     // for axis 'activity': the activities to tick, in the selection's order ({ id, start, name, label })
   const day = 86400000;
   const panels = document.getElementById('panels');
-  const legend = document.getElementById('legend');
   const info = document.getElementById('info');
   const warnings = document.getElementById('warnings');
-  const said = new Map();       // what each frame fetched said of its data (by the key of `data`)
-  const data = new Map();       // frame (and activity) -> a promise of its points ({ x, series, value })
-  let zoom = null;              // [from, to] (numbers on the x axis: a time is its milliseconds) zoomed to, else null: everything
+  const said = new Map();       // what each frame fetched said of its data (by its name)
+  const data = new Map();       // the name of a frame -> a promise of its points ({ x, series, value })
+  let zoom = null;              // [from, to] (milliseconds) zoomed to, else null: everything
   let full = null;              // [from, to] of everything drawn
-  const overActivity = axis === 'activity';
-  for (const [i, p] of picks.entries()) p.shown = i === 0;
-  // a ride's lines and colour are known by its label: two alike (one ride recorded by two devices) are numbered
-  for (const alike of d3.group(picks, (p) => p.label).values()) alike.slice(1).forEach((p, i) => { const n = ' (' + (i + 2) + ')'; p.label += n; p.name += n; });
-  // each activity ticked keeps its colour while it is ticked: the first free one when it is ticked (so the ones shown are
-  // the most distinct, and ticking another changes no colour already there)
-  // (without the colours of the breaks, orange, red, green and grey, so that no ride looks like one: interim, 2026-11-25)
-  const palette = ['#4e79a7', '#76b7b2', '#edc949', '#af7aa1', '#ff9da7', '#9c755f'];
-  const colourOf = new Map();   // the label of a ticked activity -> its place in the palette
-  function takeColour(p) {
-    // (the least used, so that they repeat only when there are more rides than colours)
-    const used = palette.map((_, i) => [...colourOf.values()].filter((c) => c === i).length);
-    colourOf.set(p.label, used.indexOf(Math.min(...used)));
-  }
-  function takeColours() {
-    for (const p of picks) if (!p.shown) colourOf.delete(p.label);
-    for (const p of picks) if (p.shown && !colourOf.has(p.label)) takeColour(p);
-  }
-  takeColours();
-  // over activities, x is the time from each one's start, or the values of a frame that grows along it (the distance)
-  const alongFrames = frames.filter((f) => f.along);
-  let xFrame = null;            // the frame that is the x axis, else null: the time
 
-  function load(f, pick) {
-    const key = f.name + (pick ? '/' + pick.id : '');
-    if (!data.has(key)) {
+  function load(f) {
+    if (!data.has(f.name)) {
       const q = new URLSearchParams(location.search);
       q.set('frame', f.name);
-      if (pick) q.set('activity', pick.id);
       q.delete('token');
-      data.set(key, fetchFrame(location.pathname + '?' + q.toString(), f.name)
-        .then((got) => { said.set(key, got.warnings); return got.response.text(); })
+      data.set(f.name, fetchFrame(location.pathname + '?' + q.toString(), f.name)
+        .then((got) => { said.set(f.name, got.warnings); return got.response.text(); })
         // (csvParseRows, not csvParse: with a row function that one evals code, which the page's content-security policy forbids)
-        .then((text) => d3.csvParseRows(text).slice(1).map((d) => pick
-          ? { s: (new Date(d[0]) - pick.start * 1000) / 1000, x: (new Date(d[0]) - pick.start * 1000) / 1000, series: pick.label, kind: d[1], value: +d[2] }
-          : { x: new Date(d[0]), series: d[1], value: +d[2] })));
+        .then((text) => d3.csvParseRows(text).slice(1).map((d) => ({ x: new Date(d[0]), series: d[1], value: +d[2] }))));
     }
-    return data.get(key);
-  }
-
-  // points with x the value of `along` at their time (each from the activity's start), interpolated between its readings;
-  // a point outside them, or an activity without them, is left out (and said)
-  const without = new Set();    // the activities that have none of the frame that is the x axis
-  function placed(points, along, pick) {
-    const known = along.filter((d) => !Number.isNaN(d.value));
-    if (known.length === 0) { without.add(pick.label); return []; }
-    const at = d3.bisector((d) => d.s).left;
-    return points.flatMap((d) => {
-      if (Number.isNaN(d.value)) return [{ ...d, x: NaN }];
-      const i = at(known, d.s);
-      if (i >= known.length || (i === 0 && known[0].s > d.s)) return [];
-      if (known[i].s === d.s || i === 0) return [{ ...d, x: known[i].value }];
-      const [a, b] = [known[i - 1], known[i]];
-      return [{ ...d, x: a.value + (b.value - a.value) * (d.s - a.s) / (b.s - a.s) }];
-    });
-  }
-
-  // the points of a frame: over days, its own; over activities, those of each activity ticked, on the x chosen
-  function pointsOf(f) {
-    if (!overActivity) return load(f, null);
-    return Promise.all(picks.filter((p) => p.shown).map((p) => xFrame
-      ? Promise.all([load(f, p), load(xFrame, p)]).then(([points, along]) => placed(points, along, p))
-      : load(f, p))).then((all) => all.flat());
-  }
-
-  // seconds from the start as h:mm
-  // a time from the start as the program writes one to the second (`ui/interval.exactInterval`): 1h05m00s, 4m30s, 0s
-  const two = (n) => String(n).padStart(2, '0');
-  const hms = (t) => {
-    const s = Math.max(0, Math.round(t));
-    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
-    return h > 0 ? h + 'h' + two(m) + 'm' + two(r) + 's' : m > 0 ? m + 'm' + two(r) + 's' : r + 's';
-  };
-
-  // ticks on round times (a step of minutes or hours, at most 8 ticks) between two numbers of seconds
-  function timeTicks(domain) {
-    if (!domain) return undefined;
-    const [a, b] = domain;
-    const step = [60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600].find((s) => (b - a) / s <= 8) || 21600;
-    const ticks = [];
-    for (let t = Math.ceil(a / step) * step; t <= b; t += step) ticks.push(t);
-    return ticks;
-  }
-
-  // rules (the breaks of a ride): each series as its frame's style says, in every panel: over time a band for its length
-  // (from the point, its value in seconds) or a line; over distance a line; darker the longer, if the style fades; a style
-  // that is `alone` only when one thing is ticked
-  const seconds = (v) => v < 60 ? Math.round(v) + ' s' : Math.floor(v / 60) + ' min ' + Math.round(v % 60) + ' s';
-  function ruleMarks(rules) {
-    const ticked = picks.filter((p) => p.shown).length;
-    return rules.flatMap(([f, points]) => f.styles.filter((st) => !st.alone || ticked <= 1).map((st) => {
-      const mine = points.filter((d) => d.kind === st.series && !Number.isNaN(d.x));
-      const opacity = st.fadeToS ? (d) => 0.06 + 0.14 * Math.min(1, d.value / st.fadeToS) : () => (st.band ? 0.3 : 1);
-      const title = (d) => d.kind + ', ' + seconds(d.value) + '\n' + d.series;
-      return st.band && !xFrame
-        ? Plot.rectX(mine, { x1: 'x', x2: (d) => d.x + d.value, fill: st.colour, fillOpacity: opacity, title })
-        : Plot.ruleX(mine, { x: 'x', stroke: st.colour, strokeWidth: 1.5, strokeOpacity: opacity, title });
-    }));
-  }
-  function ruleKey(rules) {
-    const ticked = picks.filter((p) => p.shown).length;
-    return rules.map(([f]) => ' ' + f.name + ': ' + f.styles.map((st) => st.series +
-      (st.alone && ticked > 1 ? ' (with one ride only)' : '')).join(', ')).join(';');
-  }
-
-  // lines over activities: each ride's series (its `kind`, as the frame names them) a line of its own, in the ride's colour;
-  // a kind the frame names in `lines` as it says there (fainter, and if `alone` only when one ride is ticked), the others
-  // in full (the altitude: the ride's in full, the device's and the terrain's faint, with one ride only)
-  const lineStyle = (f, kind) => (f.lines || []).find((l) => l.series === kind);
-  const lineKey = (d) => d.series + (d.kind ? '\u0000' + d.kind : '');
-  const lineLabel = (f, d) => (overActivity ? d.series.split(' ').slice(0, 2).join(' ') : d.series) +
-    (lineStyle(f, d.kind) ? ' ' + d.kind : '');
-  const keptLine = (f, ticked) => (d) => { const l = lineStyle(f, d.kind); return !(l && l.alone && ticked > 1); };
-  function linesKey(frames, ticked) {
-    return frames.filter((f) => (f.lines || []).length).map((f) => ' ' + f.name + ': ' +
-      f.lines.map((l) => l.series).join(', ') + ' faint' +
-      (f.lines.some((l) => l.alone) && ticked > 1 ? ' (with one ride only)' : '')).join(';');
+    return data.get(f.name);
   }
 
   // (no tip of Plot's: it looks for the nearest point on every movement of the pointer; the readout below waits for a rest)
   function marks(f, points) {
-    if (f.mark === 'bar')
-      return [Plot.rectY(points, { x1: 'x', x2: (d) => new Date(+d.x + day), y: 'value', fill: 'series', inset: 0.5 })];
-    // (the faint ones first, so that the full lines are drawn over them)
-    const kinds = [...d3.group(points, (d) => d.kind || '')].sort(([a], [b]) => !!lineStyle(f, b) - !!lineStyle(f, a));
-    return kinds.map(([kind, mine]) => {
-      const l = lineStyle(f, kind);
-      return Plot.lineY(mine, { x: 'x', y: 'value', stroke: 'series', z: 'series', strokeWidth: l ? 1 : 1.5,
-                                strokeOpacity: l ? l.opacity : 1 });
-    });
+    return f.mark === 'bar'
+      ? [Plot.rectY(points, { x1: 'x', x2: (d) => new Date(+d.x + day), y: 'value', fill: 'series', inset: 0.5 })]
+      : [Plot.lineY(points, { x: 'x', y: 'value', stroke: 'series', z: 'series', strokeWidth: 1.5 })];
   }
 
-  // At most two points a column of pixels for each series (its lowest and highest there, in order, so a spike stays),
-  // and every break (NaN): drawing more than the chart has pixels for shows nothing more and slows everything.
-  function thinned(points, span, pixels) {
-    if (!span || points.length <= 2 * pixels) return points;
-    const [d0, d1] = span;
+  // At most two points a column of pixels for each series (its lowest and highest there, in order, so a spike stays):
+  // drawing more than the chart has pixels for shows nothing more and slows everything.
+  function thinned(points, [d0, d1], pixels) {
+    if (points.length <= 2 * pixels) return points;
     const per = (d1 - d0) / pixels;
-    const out = [];
-    for (const series of d3.group(points, lineKey).values()) {
-      let column = null, lo = null, hi = null;
-      const flush = () => {
-        if (lo) out.push(...(lo === hi ? [lo] : +lo.x <= +hi.x ? [lo, hi] : [hi, lo]));
-        lo = hi = null;
-      };
-      for (const d of series) {
-        if (Number.isNaN(d.value) || Number.isNaN(+d.x)) { flush(); out.push(d); column = null; continue; }
-        const c = Math.floor((+d.x - d0) / per);
-        if (c !== column) { flush(); column = c; }
-        if (!lo || d.value < lo.value) lo = d;
-        if (!hi || d.value > hi.value) hi = d;
-      }
-      flush();
-    }
-    return out;
+    return [...d3.group(points, (d) => d.series).values()].flatMap((series) =>
+      [...d3.group(series, (d) => Math.floor((+d.x - d0) / per)).values()].flatMap((column) => {
+        const lo = d3.least(column, (d) => d.value), hi = d3.greatest(column, (d) => d.value);
+        return lo === hi ? [lo] : +lo.x <= +hi.x ? [lo, hi] : [hi, lo];
+      }));
   }
 
   async function draw() {
-    without.clear();
-    const ticked = picks.filter((p) => p.shown).length;
-    // (the x axis against itself is a diagonal; a frame for several rides is a line rising left to right with one)
-    const shown = frames.filter((f) => f.shown && f !== xFrame && !(f.several && ticked < 2));
-    const loaded = await Promise.allSettled(shown.map(pointsOf));
-    // what the shown frames said of their data (for the activities ticked), each on a line of its own above the panels
-    const wanted = new Set(shown.flatMap((f) => [f.name, ...picks.filter((p) => p.shown).map((p) => f.name + '/' + p.id)]));
-    const warned = [...new Set([...said].filter(([k]) => wanted.has(k)).flatMap(([, w]) => w))];
+    const shown = frames.filter((f) => f.shown);
+    const loaded = await Promise.allSettled(shown.map(load));
+    // what the shown frames said of their data, each on a line of its own above the panels
+    const warned = [...new Set(shown.flatMap((f) => said.get(f.name) || []))];
     warnings.replaceChildren(...warned.map((w) => Object.assign(document.createElement('div'), { textContent: w })));
-    const failed = [];
-    const empty = [];             // the frames ticked that have nothing to draw
-    const ready = [];
-    const rules = [];
+    const failed = [], empty = [], ready = [];
     loaded.forEach((r, i) => {
       if (r.status !== 'fulfilled') failed.push(String(r.reason));
-      else if (shown[i].mark === 'rule') rules.push([shown[i], r.value]);
-      else {
-        // (a frame with nothing to draw, for the things ticked, gets no panel: it is named on the info line)
-        const points = r.value.filter(keptLine(shown[i], ticked));
-        if (points.some((d) => !Number.isNaN(d.value))) ready.push([shown[i], points]);
-        else if (!overActivity || picks.some((p) => p.shown)) empty.push(shown[i].name);
-      }
+      else if (r.value.length) ready.push([shown[i], r.value]);
+      else empty.push(shown[i].name); // (it gets no panel: it is named on the info line)
     });
-    const all = ready.flatMap(([, points]) => points).filter((d) => !Number.isNaN(d.x));
-    const extent = overActivity ? [0, d3.max(all, (d) => d.x) || 0] : d3.extent(all, (d) => d.x);
-    full = all.length ? extent.map(Number) : null;
+    const all = ready.flatMap(([, points]) => points);
+    full = all.length ? d3.extent(all, (d) => +d.x) : null;
     const span = zoom || full;
-    const domain = span ? (overActivity ? span : span.map((v) => new Date(v))) : undefined;
     // what is said, over the panels, so that they have the room that is left
-    const nothing = overActivity && !picks.some((p) => p.shown) ? 'tick an activity to draw it'
-                  : ready.length ? '' : 'tick a frame to draw it';
-    info.textContent = [nothing,
+    info.textContent = [ready.length ? '' : 'tick a frame to draw it',
       empty.length ? 'nothing to draw for: ' + empty.join(', ') : '',
-      failed.length ? 'could not load: ' + failed.join('; ') : '',
-      without.size ? 'no ' + xFrame.name + ' for: ' + [...without].join('; ') : ''].filter((s) => s).join('; ');
-    // (the rides have the same colours in every panel: one legend for all)
-    const colours = { domain: [...colourOf.keys()], range: [...colourOf.values()].map((i) => palette[i]) };
-    legend.replaceChildren(...(overActivity && ready.length ? [Plot.legend({ color: { type: 'categorical', ...colours } })] : []));
-    const headings = overActivity ? 20 : 56; // (a panel's heading; over days its legend too)
+      failed.length ? 'could not load: ' + failed.join('; ') : ''].filter((s) => s).join('; ');
+    const headings = 56; // (a panel's heading and its legend)
     const height = Math.max(160, (window.innerHeight - panels.getBoundingClientRect().top - window.scrollY - 12) /
                                  Math.max(1, ready.length) - headings);
     const width = Math.max(300, panels.clientWidth || window.innerWidth - 32); // (the room there is: not scaled to fit)
-    const drawn = ready.map(([f, points]) => {
-      const visible = zoom ? points.filter((d) => Number.isNaN(+d.x) || (+d.x >= zoom[0] && +d.x <= zoom[1])) : points;
+    panels.replaceChildren(...ready.map(([f, points]) => {
+      const visible = zoom ? points.filter((d) => +d.x >= zoom[0] && +d.x <= zoom[1]) : points;
       const plot = Plot.plot({
         width,
         height,
-        x: !overActivity ? { type: 'time', label: null, domain }
-          : xFrame ? { type: 'linear', label: xFrame.name + ' (' + xFrame.unit + ')', domain }
-          : { type: 'linear', label: 'time from the start', domain, ticks: timeTicks(domain), tickFormat: hms },
-        // (the y range is that of everything ticked, and stays as it zooms, so that a zoomed part reads against the whole;
-        // except for a frame that grows along the ride, the distance, where zooming in shows small differences: the author)
-        y: { grid: true, label: f.unit, nice: true, domain: f.along ? undefined : d3.extent(points.filter((d) => !Number.isNaN(d.value)), (d) => d.value) },
-        color: overActivity ? colours : { legend: true },
-        marks: marks(f, thinned(visible, span, width)).concat(ruleMarks(rules.map(([r, points]) =>
-          [r, zoom ? points.filter((d) => +d.x >= zoom[0] && +d.x <= zoom[1]) : points])))
+        x: { type: 'time', label: null, domain: span.map((v) => new Date(v)) },
+        // (the y range is that of everything, and stays as it zooms, so that a zoomed part reads against the whole)
+        y: { grid: true, label: f.unit, nice: true, domain: d3.extent(points, (d) => d.value) },
+        color: { legend: true },
+        marks: marks(f, thinned(visible, span, width))
       });
       const panel = document.createElement('div');
       panel.className = 'panel';
@@ -268,17 +114,13 @@
       panel.chart = plot.tagName.toLowerCase() === 'svg' ? plot : [...plot.querySelectorAll(':scope > svg')].pop();
       panel.cursor = cursorIn(panel);
       panel.frame = f;
-      panel.series = [...d3.group(visible.filter((d) => !Number.isNaN(d.value) && !Number.isNaN(+d.x)), lineKey).values()];
+      panel.series = [...d3.group(visible, (d) => d.series).values()];
       panel.readout = document.createElement('div');
       panel.readout.className = 'readout';
       panel.appendChild(panel.readout);
-      return [panel, plot];
-    });
-    panels.replaceChildren(...drawn.map(([panel]) => panel));
+      return panel;
+    }));
     if (cursorAt !== null) showCursor(cursorAt);
-    const faint = linesKey(ready.map(([f]) => f), ticked).trim();
-    boxes.hint(['wheel to zoom, drag to move, double-click to see everything', ruleKey(rules).trim(), faint]
-      .filter((s) => s).join('; '));
   }
 
   // The wheel zooms every panel about the pointer, a drag moves them, a double-click shows everything.  (Plot draws, it does
@@ -319,7 +161,7 @@
       if (inside) { panel.cursor.setAttribute('x1', px); panel.cursor.setAttribute('x2', px); }
     }
   }
-  // the readout: when the pointer rests, each panel says its values at the cursor, for every series (a ride)
+  // the readout: when the pointer rests, each panel says its values at the cursor, for every series
   let resting = null;
   function hideReadouts() {
     for (const panel of panels.children) if (panel.readout) panel.readout.style.display = 'none';
@@ -331,17 +173,14 @@
       if (px < r0 || px > r1) { panel.readout.style.display = 'none'; continue; }
       const [d0, d1] = zoom || full;
       const at = d0 + (px - r0) / (r1 - r0) * (d1 - d0);
-      const near = (d1 - d0) / 100; // (no value further than this from the cursor: a gap)
+      const near = (d1 - d0) / 100; // (no value further than this from the cursor)
       const lines = [];
       for (const points of panel.series) {
-        const i = d3.bisector((d) => +d.x).center(points, at);
-        const d = points[i];
+        const d = points[d3.bisector((d) => +d.x).center(points, at)];
         if (d && Math.abs(+d.x - at) <= near)
-          lines.push(lineLabel(panel.frame, d) + ': ' + Number(d.value.toPrecision(4)) + ' ' + panel.frame.unit);
+          lines.push(d.series + ': ' + Number(d.value.toPrecision(4)) + ' ' + panel.frame.unit);
       }
-      const where = !overActivity ? new Date(at).toISOString().slice(0, 10)
-                  : xFrame ? at.toFixed(2) + ' ' + xFrame.unit : hms(at);
-      panel.readout.textContent = where + (lines.length ? '\n' + lines.join('\n') : '');
+      panel.readout.textContent = [new Date(at).toISOString().slice(0, 10), ...lines].join('\n');
       panel.readout.style.display = 'block';
       panel.readout.style.left = (clientX - panel.getBoundingClientRect().left + 12) + 'px';
       panel.readout.style.top = '24px';
@@ -420,35 +259,12 @@
   } catch (e) { /* (no storage, or what is there is not ours: the defaults) */ }
   const boxes = controls();
   boxes.title('frames');
-  for (const f of frames) if (f.several) f.summary += ' (drawn with several rides ticked only)';
+  boxes.hint('wheel to zoom, drag to move, double-click to see everything');
   boxes.frames(frames, () => {
     try { localStorage.setItem(remembered, JSON.stringify(frames.filter((g) => g.shown).map((g) => g.name))); }
     catch (e) { /* (no storage: the page works, it just does not remember) */ }
     draw();
   });
-  // the x axis over activities: the time, or a frame that grows along them (remembered, as the frames are)
-  const rememberedX = 'nch-x' + location.pathname;
-  if (overActivity && alongFrames.length) {
-    try { xFrame = alongFrames.find((f) => f.name === localStorage.getItem(rememberedX)) || null; } catch (e) { /* (no storage) */ }
-    const time = { name: 'time' };
-    boxes.choice('along', [time, ...alongFrames], xFrame || time, (c) => {
-      xFrame = c === time ? null : c;
-      hideAxisBox();
-      zoom = null;
-      try { localStorage.setItem(rememberedX, xFrame ? xFrame.name : ''); } catch (e) { /* (no storage) */ }
-      draw();
-    });
-  }
-
-  // the box of the frame that is the x axis is hidden while it is (drawn against itself it would be a diagonal)
-  function hideAxisBox() {
-    for (const f of frames) if (f.along) f.row.style.display = f === xFrame ? 'none' : '';
-  }
-  hideAxisBox();
-
-  // the activities to tick (not remembered: which they are changes with the selection); the first is ticked at first
-  // (each ride is fetched for itself, a frame at a time: very many cannot all be ticked at once)
-  if (overActivity) boxes.things('activities', picks, () => { takeColours(); zoom = null; draw(); }, { most: 50 });
   draw().catch((e) => { info.textContent = 'could not draw the plot: ' + e; });
   window.addEventListener('resize', () => { draw(); });
 </script>

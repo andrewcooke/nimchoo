@@ -430,6 +430,12 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The plot of an activity is gone (2026-12-30): `nch plot activity`, its frames, the subject `activity` and all that the
+plot knew of rides (an axis of one activity, `--activity`, rules, the styles of lines, the gaps of a subject).  The map
+plots the same readings of the same rides, along the way.  What is lost with it: values against time, the breaks of a
+ride drawn as bands, and the device's altitude and the terrain's beside the blend (they are in git, before this).  `nch
+plot` alone is now the selected activities by day.
+
 The map follows the selection (2026-12-30).  The page asks the server once and is answered when there is a change (the
 author's idea, in place of a page that asks every second): while a page waits, and only then, the server looks at the
 time and size of the database file each half second, which costs nothing, and answers when it has changed and settled,

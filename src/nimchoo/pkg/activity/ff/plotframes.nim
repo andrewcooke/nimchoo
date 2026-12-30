@@ -79,7 +79,6 @@ proc frame(name: string, summary: Line, make: MakePlot): PlotFrame =
     tables: impulseTables,
     unit: name,
     mark: mkLine,
-    axis: axDays,
     make: make,
   )
 

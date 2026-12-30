@@ -10,9 +10,6 @@ Next: a critical review of what has changed since the last (from commit
 541f5a84, 2026-12-26).  A question for it: about 1,000 lines of the page
 are JavaScript, which `nimble test` does not run.
 
-Agreed earlier and not done: `nch plot activity` goes, as the map has
-its plots (`nch plot` keeps what is by day).
-
 Offered, not decided: more values to plot (the impulse so far first;
 heart rate zone, metres climbed so far, time ahead of one chosen ride);
 values by time, so that the heart rate is seen to fall at a stop; making

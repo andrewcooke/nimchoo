@@ -10,17 +10,17 @@ import
   ]
 import
   ./activity/activities/[
-    test_activityframes, test_activityvalues, test_calendarframe, test_command,
-    test_criteria, test_delete, test_landmarkrides, test_maplines, test_maproutes,
-    test_retire, test_routefeatures, test_table, test_temperature,
+    test_activityvalues, test_calendarframe, test_command, test_criteria, test_delete,
+    test_landmarkrides, test_maplines, test_maproutes, test_retire, test_routefeatures,
+    test_table, test_temperature,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import ./activity/activities/test_imported as activitiesImported
 import ./activity/activities/test_summarysection as activitiesSection
 import
   ./activity/altitude/[
-    test_ascent, test_blend, test_drawing, test_ensure, test_fill, test_plotframe,
-    test_profile, test_rules, test_stored, test_terraintiles,
+    test_ascent, test_blend, test_drawing, test_ensure, test_fill, test_profile,
+    test_rules, test_stored, test_terraintiles,
   ]
 import ./activity/bests/test_besttime as bestsBestTime
 import ./activity/bests/test_gains as bestsGains
@@ -173,7 +173,6 @@ import ./view/calendar/test_command as calendarCommandTests
 import ./view/calendar/test_frames as calendarFrames
 import ./view/map/[test_command, test_lines, test_page, test_params, test_web]
 import ./view/plot/test_command as plotCommandTest
-import ./view/plot/test_frames as plotFramesTest
 import ./view/plot/test_params as plotParamsTest
 import ./view/summary/[test_blocks, test_layout]
 import ./view/summary/test_command as summaryCommand

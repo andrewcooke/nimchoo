@@ -31,9 +31,6 @@
   To discuss: `g.done` logging too; which commands end with it; a test
   that finds them.
 
-* **Plot frames name theme styles, not colours**
-    (`activities/activityframes.nim:194-202`, `#d62728`).
-
 * **`calendar/days`** (a view's point that names activities, one
   contributor): either each subject's frame says which days to draw
   plain, or accept that days are days of activity.

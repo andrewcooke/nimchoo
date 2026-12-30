@@ -18,7 +18,8 @@
 ## while the rider rode on) is the device's noise and no break at all.  A fourth kind, `error`, is not a gap of the
 ## timer: the GPS jumped and never came back (clean.nim), so no line of positions may cross it.  Each user of the breaks
 ## takes the kinds it needs: the stretches of riding (the climbs, the impulses, the route's parts) end at `manual`,
-## `carried` and `error` (`stretchBreaks`); a plot over time breaks at `manual`, `carried` and `pause` (`timeBreaks`).
+## `carried` and `error` (`stretchBreaks`); nothing was recorded in time at `manual`, `carried` and `pause`
+## (`timeBreaks`).
 ##
 ## Pure: the importer measures the gap and asks.
 

@@ -307,16 +307,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## The views
 
-* **P3. The plot knows rides**: `axActivity` with `ActivityId`,
-  `LineStyle`, `deviceSeries`, `recordedOpacity` (two ride packages
-  contribute: `activities`, `altitude`), and `along`, `several`,
-  `RuleStyle`, `--activity N`, `Subject.gaps` (`activities` alone)
-  (`plot/frames.nim:57-119`, `plot/command.nim:131-198`); hex colours
-  in `activities/activityframes.nim:194-202` and the page's palette
-  (`plot/page.html:56`).  An id is in the page's addresses and the
-  cache's file names (`plot/params.nim:88-95`, `plot/command.nim:137`,
-  `plot/page.nim:72`), against "no ids anywhere".
-  
 * **P3. The four views' point types repeat `subject`, `name`,
   `summary`, `shown`, `readsSelection` and `tables`, and have
   drifted** (`map/frames.nim:42-61`, `plot/frames.nim:83-109`,

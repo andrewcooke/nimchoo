@@ -156,10 +156,11 @@ every command follows:
   no `-f`.  even with `-y` there is a pause before deleting unless two
   `-y` are provided.
   
-* **a view shows a subject** (`map`, `plot`, `calendar`, and the
-  summary, `nch` alone, which reaches the other subjects by jumps)
-  from what the packages contribute; views are live (made again from
-  the data on every request).
+* **a view shows a subject** (`plot`, `calendar`, and the summary,
+  `nch` alone, which reaches the other subjects by jumps), or, for
+  `map`, always the selected activities (the climbs and segments
+  selected are filters on it), from what the packages contribute;
+  views are live (made again from the data on every request).
 
 * **no ids anywhere**: an id is internal, never typed nor shown.
 

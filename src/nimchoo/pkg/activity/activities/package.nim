@@ -27,17 +27,14 @@
 ##   start, along its distance, and its positions (`maplines.nim`); and the routes as GeoJSON (`maproutes.nim`).
 ## * **A calendar frame** (`calendarframe.nim`): the days of the selected activities and the line that sums them up,
 ##   offered to `calendar/frames`.
-## * **The inside of an activity** (`activityframes.nim`): a second subject, `activity`, whose things are the selected
-##   activities one by one, with where a line over its time breaks (its gaps: the breaks over time), and its frames on
-##   the axis of one activity: each reading the device recorded (`series`), and the breaks.  Other packages present what
-##   they know of activities themselves: `altitude` the altitude, `ff` the impulse (a frame of the plot, a shade of the
-##   calendar).
+##   Other packages present what they know of activities themselves: `altitude` the altitude, on the map; `ff` the
+##   impulse (a frame of the plot, a shade of the calendar).
 ## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed, the rider's totals of the values
 ##   in a ride, `Value.inRide`: its distance, elapsed time and ascent, up to it and their places among the rider's
 ##   rides, with medals, by `ranks`, in one table, and its tags, each opening its page), offered to `summary/sections`;
 ##   and the rides with a tag, the section of a tag's page (`tagsection.nim`, the tags being a subject of the `tags`
 ##   package); the subject's things one by one (`subject.activityPicking`: the selected in the selection's order, or
-##   all) serve the summary and the plot.
+##   all) serve the summary and the map.
 ## * **Its values** (`activityvalues.nim`): the distance, the active time, the elapsed time, the average speed while
 ##   active and the greatest speed (the best average over 10 s of the speed readings without their spikes, the SQL
 ##   function `max_speed_kmh`), offered to `subject/values`; with those of other packages they make the range options
@@ -57,8 +54,8 @@ import ../../../core/[extension, manifest]
 import ../../spine/importer/after
 import
   ./[
-    activityframes, activityvalues, calendarframe, command, criterion, imported,
-    landmarkrides, mapinset, maplines, maproutes, subject, summarysection, tagsection,
+    activityvalues, calendarframe, command, criterion, imported, landmarkrides,
+    mapinset, maplines, maproutes, subject, summarysection, tagsection,
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
@@ -72,13 +69,13 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     mapinset.contribution(),
     contribute(afterImportPoint, selectNewActivities),
   ] & maproutes.contributions() & maplines.contributions() &
-    activityframes.contributions() & activityvalues.contributions()
+    activityvalues.contributions()
 
 const package* = Package(
   depends: @[
     "args", "calendar", "db", "fold", "geo", "groups", "importer", "lookup", "map",
-    "names", "near", "plot", "ranks", "readings", "ride", "selection", "series",
-    "smallmap", "subject", "summary", "tags", "time", "ui", "upkeep", "user",
+    "names", "near", "ranks", "readings", "ride", "selection", "series", "smallmap",
+    "subject", "summary", "tags", "time", "ui", "upkeep", "user",
   ],
   commands: @[
     CommandDecl(

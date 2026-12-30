@@ -206,7 +206,7 @@ suite "the blend":
       withTerrain = false,
     )
     let id = ActivityId(1)
-    check rideLayers(s.db, id).isNone
+    check rideAltitude(s.db, id).isNone
     check rideProfiles(s.db, id, readTrack(s.db, id)).isNone
     let track = block:
       var t: seq[Height]
@@ -217,7 +217,7 @@ suite "the blend":
       t
     writeHeights(s.db, id, UnixTime(1000), track)
     let positions = readTrack(s.db, id)
-    let ride = rideLayers(s.db, id).get.ride
+    let ride = rideAltitude(s.db, id).get
     check ride.len == 2
     for k, part in ride:
       check part.len == positions[k].len

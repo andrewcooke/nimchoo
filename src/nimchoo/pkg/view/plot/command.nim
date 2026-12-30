@@ -3,10 +3,6 @@
 ## the selected activities each day ...), each made as a CSV file of its own in the cache directory
 ## (`time,series,value`, a row a point), and a page draws them in the browser, a panel each.
 ##
-## A subject's frames are over days (made for the period asked for) or over the time of one activity (the `activity`
-## subject: made for each of the subject's things that the page ticks, `&activity=ID`, or for every one with `--file`, a
-## series each; `--days` means nothing there and is refused).
-##
 ## A plot is a live view: each frame is made again from the data as they are whenever it is shown.  The page is the
 ## subject's (`/plot/ff`, `plot-ff.html`, with `--days` in its address and its name) and lists every frame of it; the
 ## frames ticked are fetched from the same address with `frame=NAME` (the worker with `--frame`), and the browser
@@ -17,7 +13,7 @@
 ## provide them.  Days are the user's timezone's (this computer's).
 
 import std/[options, sequtils, strformat, strutils, times]
-import ../../../core/[errors, extension, globals, ids]
+import ../../../core/[errors, extension, globals]
 import ../../library/args/[args, usage]
 import ../../library/atomic/atomic
 import ../../library/ui/[ranges, style]
@@ -40,14 +36,13 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
 
 const
   intro = @[
-    ~"Show a subject over time: by default each activity of the selection over its own time (`nch plot activity`: its altitude and other readings, the activities ticked on the page; see `nch activities --select`); `nch plot activities`, the activities by day; `nch plot ff`, the fitness, fatigue and form of the models selection (see `nch ff`).  What is drawn are the subject's frames, in the table below, each made by the package that knows about it: the page lists them, and you tick the ones to draw, each in a panel of its own (the browser remembers them; at first, those marked *).  On the page the wheel zooms, a drag moves and a double-click shows everything.  It serves the page on localhost and opens it in a browser (one server serves every page, and keeps running after the command returns: `--stop` stops it); with `--file` it makes a CSV file for each frame (those of `--frames`: a row a point, `time,series,value`) in the cache directory instead, prints where, and then what the frames say about the latest values."
+    ~"Show a subject over time: by default the activities of the selection, by day (see `nch activities --select`); `nch plot ff`, the fitness, fatigue and form of the models selection (see `nch ff`).  What is drawn are the subject's frames, in the table below, each made by the package that knows about it: the page lists them, and you tick the ones to draw, each in a panel of its own (the browser remembers them; at first, those marked *).  On the page the wheel zooms, a drag moves and a double-click shows everything.  It serves the page on localhost and opens it in a browser (one server serves every page, and keeps running after the command returns: `--stop` stops it); with `--file` it makes a CSV file for each frame (those of `--frames`: a row a point, `time,series,value`) in the cache directory instead, prints where, and then what the frames say about the latest values."
   ]
   notes = @[
     ~"A frame is made from the data as they are when it is shown: reload the page to see them as they are now.  Days are this computer's timezone's."
   ]
 
-const defaultSubject* = "activity"
-  ## the subject when none is given: one ride (the activities by day is not what a plot is for)
+const defaultSubject* = "activities" ## the subject when none is given
 
 proc usageText*(g: Globals, room: Room): seq[Line] =
   ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to the room.
@@ -73,7 +68,6 @@ proc usageText*(g: Globals, room: Room): seq[Line] =
 
 type Chosen = object
   subject: Subject
-  axis: Axis ## what the subject's frames are over (they share it)
   listed: seq[PlotFrame] ## every frame of the subject
   frames: seq[PlotFrame] ## what `--file` makes, in order
 
@@ -83,18 +77,7 @@ proc choose(g: Globals, p: Params): Parsed[Chosen] =
   if chosen.kind != pkOk:
     return problemWith[Chosen](chosen.why)
   let (subject, listed) = (chosen.params.subject, chosen.params.listed)
-  let axis = listed[0].axis # (chooseView refused a subject with none)
-  if axis == axActivity and (p.firstDay.isSome or p.lastDay.isSome):
-    return problemWith[Chosen](
-      ~"`--days` is for a plot over days: the frames of {subject.name} are over the time of one activity"
-    )
-  if axis == axActivity and subject.pick.isNone:
-    return problemWith[Chosen](
-      ~"{subject.name} cannot be shown one by one, which its frames need"
-    )
-  parsedOk(
-    Chosen(subject: subject, axis: axis, listed: listed, frames: chosen.params.frames)
-  )
+  parsedOk(Chosen(subject: subject, listed: listed, frames: chosen.params.frames))
 
 proc dayStart(civil: int64, tz: Timezone): int64 =
   ## The instant a calendar date (Unix seconds at its start in UTC) starts in a timezone.
@@ -129,13 +112,10 @@ proc periodParts(p: Params): seq[string] =
     result.add "to-" & dayText(p.lastDay.get)
 
 proc fileStem(subject: string, frame: Option[string], p: Params): string =
-  ## What a file is named: `plot-ff` (the page), `plot-ff-fitness-from-2026-01-01` (a frame),
-  ## `plot-activity-altitude-123` (a frame of one activity, for the page).
+  ## What a file is named: `plot-ff` (the page), `plot-ff-fitness-from-2026-01-01` (a frame).
   var parts = @[commandName, subject]
   if frame.isSome:
     parts.add frame.get
-    if p.activity.isSome:
-      parts.add $p.activity.get
   (parts & periodParts(p)).join("-")
 
 proc webQuery*(p: Params): string =
@@ -164,39 +144,6 @@ proc csvOf(made: PlotData, tz: Timezone): string =
       let time = fromUnix(t).inZone(tz).format("yyyy-MM-dd'T'HH:mm:sszzz")
       result.add fmt"{time},""{name}"",{v:.4f}" & "\n"
 
-proc ofActivities(
-    st: Session, c: Chosen, f: PlotFrame, p: Params
-): PlotData {.raises: [StoreError].} =
-  ## A frame of one activity, made for the one the page asks for (its series as the frame names them: the page knows
-  ## which activity it asked for), or for every one of the subject's (`--file`: each series named by its activity, and
-  ## by its own name too unless that is "default").  Its lines break at the thing's gaps (`Subject.gaps`).
-  let picks = c.subject.pick.get.selection(st)
-  var wanted = picks
-  if p.activity.isSome:
-    wanted = picks.filterIt(it.id == p.activity.get)
-    if wanted.len == 0:
-      raiseStore(
-        fmt"the activity asked for is not in the selection of {c.subject.name}"
-      )
-  for pick in wanted:
-    let made = f.makeActivity(st, ActivityId(pick.id))
-    let gaps =
-      if f.mark == mkLine and made.series.len > 0 and c.subject.gaps.isSome:
-        c.subject.gaps.get()(st, pick.id)
-      else:
-        @[]
-    for s in made.series:
-      let name =
-        if p.activity.isSome:
-          s.name
-        elif s.name == "default":
-          pick.label
-        else:
-          pick.label & ": " & s.name
-      result.series.add Series(name: name, points: breakAt(s.points, gaps))
-    result.notes.add made.notes
-    result.warnings.add made.warnings
-
 proc makeFrames(
     g: Globals, c: Chosen, frames: seq[PlotFrame], p: Params, dir: string
 ): Made =
@@ -211,12 +158,7 @@ proc makeFrames(
     proc(st: Session, f: PlotFrame): seq[Line] {.raises: [StoreError].} =
       upkept(g, st, commandName, f.tables),
     proc(st: Session, f: PlotFrame): Written {.raises: [StoreError].} =
-      let made =
-        case f.axis
-        of axDays:
-          f.make(st, period)
-        of axActivity:
-          ofActivities(st, c, f, p)
+      let made = f.make(st, period)
       Written(
         stem: fileStem(c.subject.name, some(f.name), p),
         kind: ufCsv,
@@ -228,19 +170,15 @@ proc makeFrames(
 
 proc makePage(g: Globals, c: Chosen, p: Params, dir: string): Made =
   ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it
-  ## shows), and, when the frames are of one activity, the subject's things to tick.
+  ## shows).
   try:
-    let picks = (if c.axis == axActivity: g.selectedPicks(c.subject)
-    else: @[])
     let path = cacheFile(dir, fileStem(c.subject.name, none(string), p), ufHtml)
-    writeAtomic(path, pageHtml(c.listed, c.axis, picks, fmt"Plot of {c.subject.name}"))
+    writeAtomic(path, pageHtml(c.listed, fmt"Plot of {c.subject.name}"))
     Made(paths: @[path])
   except IOError, OSError:
     Made(status: cannotWrite(g, "nch plot", dir))
   except TemplateError as e:
     Made(status: templateFailure(g, "nch plot", e.msg))
-  except StoreError as e:
-    Made(status: failure(g, "nch plot", e.msg))
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch plot ARGS`; returns the exit status.

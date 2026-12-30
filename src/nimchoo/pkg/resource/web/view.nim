@@ -26,7 +26,7 @@ type
 
   View* = object ## How a view makes what is asked of it.
     command*: string ## "map"
-    address*: string ## the page's, without its first slash: "plot/activity"
+    address*: string ## the page's, without its first slash: "plot/ff"
     query*: string ## what the address says besides ("days=2026-11-01.."): "" for nothing
     nothing*: proc(): Option[int] {.closure, raises: [].}
       ## before serving or `--file`: some status to stop with (an empty selection, said), or none to go on

@@ -130,8 +130,8 @@ func smallProfileFile*(): seq[byte] =
   fitFile(body)
 
 const requestAddresses* = [
-  "/map?data=routes&token=T0kEn", "/map?data=heat", "/plot/activity?frame=heat",
-  "/ff?model=default&from=2020-01-02&to=2020-12-31&hourly=1&utc=1", "/ff?hourly=1",
-  "/files/map-routes.geojson", "/files/ff--model-default.html", "/", "/map",
-  "/files/a%2Eb", "/x?a=1&b=%20c&d",
+  "/map?data=path&token=T0kEn", "/map?data=heartrate&things=12.345", "/plot/ff",
+  "/plot/ff?days=2020-01-02..2020-12&frame=form", "/plot/activities?frame=impulse",
+  "/files/map-routes.geojson", "/files/plot-ff.html", "/", "/map", "/files/a%2Eb",
+  "/x?a=1&b=%20c&d",
 ]

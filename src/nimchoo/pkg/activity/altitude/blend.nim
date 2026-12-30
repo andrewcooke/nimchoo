@@ -16,8 +16,7 @@
 ## ground (from the positions): the values are put on even steps of `stepM` (straight lines between the positions that
 ## have one), and smoothed by a Gaussian of `sigmaM` that ignores the steps with none (each sum divided by the weights
 ## of the values it had).  The climbs take the result on those steps (`profileOf`, `rideProfiles`: a `Profile`); the
-## plot takes it read back at each position (`blendStretch`, `rideLayers`, which also gives the two it is made from, to
-## show beside it).  Neither gets the device's altitude in the same type as the ride's.  Pure, but for `rideLayers` and
+## map's plots take it read back at each position (`blendStretch`, `rideAltitude`).  Pure, but for `rideAltitude` and
 ## `rideProfiles`, which read the database.
 
 import std/[math, options, sequtils]
@@ -246,42 +245,35 @@ func heightsAt(
         none(float)
     )
 
-type Layers* = object
-  ## A ride's altitude and what it is made from, each by stretch of riding (as `readTrack` gives them).
-  ride*, device*, ground*: seq[seq[Height]]
-    ## the ride's altitude, and as they are the device's and the height of the ground, at each position that has one
-
 proc deviceHeights(db: DbConn, id: ActivityId): seq[Height] {.raises: [StoreError].} =
   ## The device's altitude, as it recorded it (`series`), in time order.
   for (t, metres) in readSeries(db, id, rdAltitude):
     result.add (t, metres)
 
-proc rideLayers*(
+proc rideAltitude*(
     db: DbConn, id: ActivityId, sigma = sigmaM
-): Option[Layers] {.raises: [StoreError].} =
-  ## The activity's altitude and the two it is blended from; none if the heights of the ground have not been stored for
-  ## it (yet: `fill.nim`).  (`sigma` other than `sigmaM` only to measure.)
+): Option[seq[seq[Height]]] {.raises: [StoreError].} =
+  ## The activity's altitude at each position that has one, by stretch of riding (as `readTrack` gives them); none if
+  ## the heights of the ground have not been stored for it (yet: `fill.nim`).  (`sigma` other than `sigmaM` only to
+  ## measure.)
   let heights = readHeights(db, id)
   if heights.isNone:
-    return none(Layers)
+    return none(seq[seq[Height]])
   let recorded = deviceHeights(db, id)
-  var layers: Layers
+  var stretches: seq[seq[Height]]
   for stretch in readTrack(db, id):
-    let ground = heightsAt(stretch, heights.get)
-    let alt = heightsAt(stretch, recorded)
-    let blended = blendStretch(stretch, alt, ground, sigma = sigma)
-    var ride, device, terrain: seq[Height]
+    let blended = blendStretch(
+      stretch,
+      heightsAt(stretch, recorded),
+      heightsAt(stretch, heights.get),
+      sigma = sigma,
+    )
+    var ride: seq[Height]
     for i, c in stretch:
       if blended[i].isSome:
         ride.add (c.t, blended[i].get)
-      if alt[i].isSome:
-        device.add (c.t, alt[i].get)
-      if ground[i].isSome:
-        terrain.add (c.t, ground[i].get)
-    layers.ride.add ride
-    layers.device.add device
-    layers.ground.add terrain
-  some(layers)
+    stretches.add ride
+  some(stretches)
 
 proc rideProfiles*(
     db: DbConn, id: ActivityId, track: Track, during = always

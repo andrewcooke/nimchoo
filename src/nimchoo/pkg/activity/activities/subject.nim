@@ -1,6 +1,5 @@
 ## The activities as a subject (`subject/subjects`): what the views show by default, with the user's selection of them,
-## and the activities one by one (`activityPicking`: the selected, or all), for the views that show them so
-## (`activity` of the plot is the same list).
+## and the activities one by one (`activityPicking`: the selected, or all), for the views that show them so.
 
 import std/[options, sequtils, tables, times]
 import ../../../core/[errors, extension, line, markup, tabular]
@@ -102,7 +101,7 @@ proc table(st: Session): Listed {.nimcall, raises: [StoreError].} =
 func keys(all: seq[Value]): seq[SortKey] =
   activityKeys(activityValues(all))
 
-const activityPicking* = Picking(
+const activityPicking = Picking(
   selection: pickActivities,
   all: allActivities,
   table: table,

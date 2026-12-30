@@ -386,11 +386,11 @@ func pointNote(name, module, holds: string, kind = none(PtKind)): Line =
   result.add span(")")
 
 func whereMade(c: Contributed): Line =
-  ## The file and line of the call to `contribute`: "activities/activityframes.nim:304".
+  ## The file and line of the call to `contribute`: "activities/maplines.nim:104".
   ~"<file {c.module}:{c.line}>"
 
 func contributionLine(c: Contributed): Line =
-  ## What a contribution is and where it is made: "`heartrate` (activities/activityframes.nim:304)".
+  ## What a contribution is and where it is made: "`heartrate` (activities/maplines.nim:104)".
   if c.name.isSome:
     ~"<code {c.name.get}> (" & whereMade(c) & ~")"
   else:

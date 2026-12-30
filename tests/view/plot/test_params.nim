@@ -26,15 +26,3 @@ suite "plot: the command line":
     check parseArgs(@["--frames", "x", "--stop"]).problem ==
       "`--frames` does not go with `--stop`"
     check parseArgs(@["--model", "x"]).problem.contains("unexpected option")
-    check parseArgs(@["activity", "--worker", "--activity", "12"]).problem ==
-      "`--activity` goes with `--frame FRAME`"
-    check parseArgs(@["--worker", "--frame", "x", "--activity", "x"]).problem ==
-      "`--activity` is the number of an activity (not 'x')"
-    check parseArgs(@["activity", "--worker", "--frame", "x", "--activity", "1x"]).problem
-      .contains("the number of an activity")
-  test "--activity: the activity a frame is made for, by the page":
-    let p = parseArgs(
-      @["activity", "--worker", "--frame", "heartrate", "--activity", "12"]
-    ).params
-    check p.asked.frame == some("heartrate") and p.activity == some(12'i64)
-    check parseArgs(@["activity", "--file"]).params.activity.isNone

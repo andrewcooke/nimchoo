@@ -1,14 +1,16 @@
-## The values of a ride along its distance, for the plots of the map (activities/maplines.nim, altitude/plotframe.nim).
+## The values of a ride along its distance, for the plots of the map (activities/maplines.nim, altitude/maplines.nim).
 
-import std/[math, os, sequtils, strutils, unittest]
-import nimchoo/core/[access, extension]
-import nimchoo/pkg/library/readings/readings
+import std/[math, options, os, sequtils, strutils, unittest]
+import nimchoo/core/[access, extension, ids]
+import nimchoo/pkg/library/readings/[believed, readings]
 import nimchoo/pkg/library/time/time
-import nimchoo/pkg/resource/db/access
+import nimchoo/pkg/resource/db/[access, statement]
+import nimchoo/pkg/spine/series/stored
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/sectors/kinds
+import nimchoo/pkg/activity/tags/tag
 import nimchoo/pkg/view/map/[command, lines]
-from nimchoo/registry import allFragments, extensions, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[arrays, climbdata, declared, env, rideworld, testglobals]
 
 proc lineOf(name: string): MapLine =
@@ -37,6 +39,41 @@ suite "activities: the lines of the map's plots":
     check lineOf(pathName).path(s, 1).mapIt(it.len) == @[eastbound(5.0).len]
     check lineOf("heartrate").make(s, 1).len == 0 # (it has none)
     check lineOf("elapsed").make(s, 2).len == 0
+
+  test "a reading is as believed (as the figures count it), not as recorded":
+    let w = world("map-lines-believed", ride = "2018-03-04-qdp.fit")
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      s.close()
+      useTestCache()
+    for (name, reading, factor) in [
+      ("heartrate", rdHeartRate, 1.0), ("speed", rdSpeed, 3.6)
+    ]:
+      var recorded = readSeries(s.db, ActivityId(1), reading)
+      recorded[recorded.len div 2][1] += 100.0 # (a spike: 100 bpm, 360 km/h)
+      s.db.execute(
+        "delete from series where activity_id = 1 and reading = :reading",
+        reading = readingSpecs[reading].name,
+      )
+      s.db.putSeries(1, reading, recorded)
+      let drawn = lineOf(name).make(s, 1)
+      check drawn == believed(reading, recorded).mapIt((int64(it[0]), it[1] * factor))
+      check drawn.len < recorded.len
+
+  test "a ride has a cadence and no steps; a run or a walk has steps, twice as many, and no cadence":
+    let w = world("map-lines-steps", ride = "2018-03-04-qdp.fit") # (one with cadence)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      s.close()
+      useTestCache()
+    let rpm = lineOf("cadence").make(s, 1)
+    check rpm.len > 0 and lineOf("steps").make(s, 1).len == 0
+    discard s.db.addTags(ActivityId(1), [parseTag("sport:walking").tag.get])
+    let steps = lineOf("steps").make(s, 1)
+    check lineOf("cadence").make(s, 1).len == 0 and steps.len == rpm.len
+    for i, (t, v) in steps:
+      # (each reading as recorded, or halved where it was taken as doubled)
+      check t == rpm[i].t and (v == rpm[i].value * 2 or v == rpm[i].value)
 
   test "on a real ride, each declares the tables it reads, and the page's address gives its file":
     let w = world("map-lines-real", ride = "2018-03-04-qdp.fit")

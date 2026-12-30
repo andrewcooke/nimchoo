@@ -51,8 +51,7 @@ suite "views: the real ones":
       let rows = usage.texts.filterIt("│" in it)
       check rows.len > 0 and rows.allIt(it.startsWith("  "))
 
-  test "each view's default subject is one it can show (the plot: one activity; the map and the calendar: the activities)":
-    check plotCommand.defaultSubject == "activity"
+  test "each view's default subject is one it can show":
     check chooseFrames(
       extensions.get(plotFramePoint), plotCommand.defaultSubject, @[], "a plot"
     ).kind == pkOk
