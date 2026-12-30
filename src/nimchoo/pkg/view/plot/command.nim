@@ -271,7 +271,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         stopIfEmpty(g, c.subject, c.frames.anyIt(it.readsSelection), "nch plot"),
       page: proc(dir: string): Made =
         makePage(g, c, p, dir),
-      frame: proc(name, dir: string): Made =
+      data: proc(name, dir: string): Made =
         let one = chooseFrames(c.listed, c.subject.name, @[name], "a plot")
         if one.kind != pkOk:
           return Made(
@@ -280,6 +280,6 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         makeFrames(g, c, one.params, p, dir),
       files: proc(dir: string): Made =
         makeFrames(g, c, c.frames, p, dir),
-      frameAsked: p.asked.frame,
+      asked: p.asked.frame,
     ),
   )

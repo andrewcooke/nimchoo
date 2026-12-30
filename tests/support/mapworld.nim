@@ -1,19 +1,13 @@
 ## A small world to draw maps of, with the real registry: two activities with routes and one without, all selected; a
-## climb ridden by the first; the positions of that ride; the cells two rides went through.  Shared by the tests of the
-## frames of `activities` and of `climbs` (tests/activity/activities/test_mapframes.nim,
-## tests/activity/climbs/test_mapframes.nim).
+## climb ridden by the first; the positions of that ride.
 
 import std/[json, os, strutils]
-import nimchoo/core/extension
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/registry/subject/subjects
-import nimchoo/pkg/registry/upkeep/upkeep
-import nimchoo/pkg/view/map/frames
 import nimchoo/pkg/view/map/command as mapCommand
-from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+from nimchoo/registry import allAccess, allFragments, extensions
 import ./[arrays, climbrows, testglobals]
 
 proc wkt(points: int, lon0, lat0: float): string =
@@ -64,37 +58,18 @@ proc world*(top, name: string): tuple[db, cache: string] =
       activityId = a,
     )
 
-let unkept = block:
-  ## The real registry without the tasks of `upkeep/tasks`: the world drawn as it was made (a task would undo what it
-  ## made up: the segment of `withSegment`, a path no one rode, is dropped).
-  var e: Extensions
-  for p in extensions.points:
-    if p != upkeepPoint.name:
-      for c in extensions.contributions(p):
-        e.add c
-  e
-
-proc map*(db: string, args: varargs[string]): int =
-  ## `nch map ARGS --file`, with the real registry but its tasks (without `--file` the command would serve the page
-  ## until stopped).
-  mapCommand.run(testGlobals(db, extensions = unkept), @args & @["--file"])
-
-proc mapKept*(db: string, args: varargs[string]): int =
-  ## `nch map ARGS --file`, with the whole registry: what it draws is brought up to date first.
-  mapCommand.run(testGlobals(db), @args & @["--file"])
-
-proc mapRaw*(db: string, args: varargs[string]): int =
-  ## `nch map ARGS` as given, with the real registry but its tasks.
-  mapCommand.run(testGlobals(db, extensions = unkept), @args)
+proc map*(db: string): int =
+  ## `nch map --file`, with the real registry (without `--file` the command would serve the page until stopped).
+  mapCommand.run(testGlobals(db), @["--file"])
 
 proc files*(cache: string): seq[string] =
   if dirExists(cache):
     for f in walkFiles(cache / "*"):
       result.add f.extractFilename
 
-proc frameFile*(cache, frame: string, subject = "activities"): string =
-  ## The GeoJSON file of a frame (the path).
-  cache / ("map-" & subject & "-" & frame & ".geojson")
+proc routesFile*(cache: string): string =
+  ## The file of the routes (the path).
+  cache / "map-routes.geojson"
 
 proc kinds*(j: JsonNode): seq[string] =
   for f in j["features"]:
@@ -148,28 +123,6 @@ proc withRideAlongClimb*(db: string) =
   for t in 0 .. 62:
     coords.add Coord(t: UnixTime(t), lon: -9.14 + 0.01 * float(t) / 61.0, lat: 38.72)
   s.db.putTrack(1, coords)
-
-proc withCells*(db: string) =
-  ## Where the two rides went: ride 1 two cells, one of them twice, ride 2 one cell.
-  let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
-  defer:
-    s.close()
-  s.db.execute(
-    """insert into route_cell(activity_id, cell, in_epoch, out_epoch) values
-      (1, cell(-9.14, 38.72), 1000, 1002), (1, cell(-9.13, 38.72), 1003, 1005),
-      (1, cell(-9.14, 38.72), 1006, 1008), (2, cell(2.35, 48.85), 2000, 2004)"""
-  )
-
-proc selectedOf*(f: MapFrame, st: Session): seq[int64] =
-  ## The user's selection of the frame's subject.
-  for s in extensions.get(subjectPoint):
-    if s.name == f.subject:
-      return s.selected(st)
-  raiseAssert "no such subject: " & f.subject
-
-proc makeSelected*(f: MapFrame, st: Session): FrameData =
-  ## The frame of the user's selection of its subject, as the map makes it.
-  f.make(st, f.selectedOf(st))
 
 proc chooseSectors*(db: string) =
   ## Every sector there is, chosen.

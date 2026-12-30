@@ -11,8 +11,8 @@ import
 import
   ./activity/activities/[
     test_activityframes, test_activityvalues, test_calendarframe, test_command,
-    test_criteria, test_delete, test_landmarkrides, test_mapfeatures, test_mapframes,
-    test_maplines, test_retire, test_table, test_temperature,
+    test_criteria, test_delete, test_landmarkrides, test_maplines, test_maproutes,
+    test_retire, test_routefeatures, test_table, test_temperature,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import ./activity/activities/test_imported as activitiesImported
@@ -40,8 +40,6 @@ import ./activity/climbs/test_describe as climbsDescribe
 import ./activity/climbs/test_edit as climbsEdit
 import ./activity/climbs/test_imported as climbsImported
 import ./activity/climbs/test_kept as climbsKept
-import ./activity/climbs/test_mapfeatures as climbsMapFeatures
-import ./activity/climbs/test_mapframes as climbsMapFrames
 import ./activity/climbs/test_params as climbsParams
 import
   ./activity/ff/[
@@ -52,23 +50,22 @@ import ./activity/ff/test_completion as ffCompletion
 import ./activity/ff/test_params as ffParamsTest
 import ./activity/ranks/[test_places, test_ranks]
 import
-  ./activity/sectors/
-    [test_chosen, test_efforts, test_gatecells, test_make, test_match, test_overlap]
+  ./activity/sectors/[
+    test_chosen, test_efforts, test_gatecells, test_make, test_mapplaces, test_match,
+    test_overlap,
+  ]
 import ./activity/sectors/test_attemptsection as sectorsAttempts
 import ./activity/sectors/test_byname as sectorsByName
 import ./activity/sectors/test_display as sectorsDisplay
 import ./activity/sectors/test_effortpicture as sectorsEffortPicture
 import ./activity/sectors/test_gap as sectorsGap
 import ./activity/sectors/test_listing as sectorsListing
-import ./activity/sectors/test_mapfeatures as sectorsMapFeatures
-import ./activity/sectors/test_mapframes as sectorsMapFrames
 import ./activity/sectors/test_profilesection as sectorsProfileSection
 import ./activity/sectors/test_ranks as sectorsRanks
 import ./activity/sectors/test_schema as sectorsSchema
 import ./activity/sectors/test_summarysection as sectorsSection
 import ./activity/segments/[test_automaton, test_detect]
 import ./activity/segments/test_command as segmentsCommand
-import ./activity/segments/test_mapframes as segmentsMapframes
 import ./activity/segments/test_work as segmentsWork
 import ./activity/smallmap/[test_mapdrawing, test_mapinsets]
 import
@@ -174,9 +171,7 @@ import ./tools/[test_dot, test_importorder, test_testrun, test_unused]
 import ./view/calendar/test_calendar
 import ./view/calendar/test_command as calendarCommandTests
 import ./view/calendar/test_frames as calendarFrames
-import
-  ./view/map/[test_command, test_geojson, test_lines, test_page, test_params, test_web]
-import ./view/map/test_registry as mapRegistry
+import ./view/map/[test_command, test_lines, test_page, test_params, test_web]
 import ./view/plot/test_command as plotCommandTest
 import ./view/plot/test_frames as plotFramesTest
 import ./view/plot/test_params as plotParamsTest

@@ -4,8 +4,7 @@ import nimchoo/pkg/library/args/args
 import nimchoo/pkg/registry/subject/[subjects, views]
 import nimchoo/pkg/view/calendar/command as calendarCommand
 import nimchoo/pkg/view/calendar/frames as calendarFrames
-import nimchoo/pkg/view/map/command as mapCommand
-import nimchoo/pkg/view/map/frames as mapFrames
+import nimchoo/pkg/view/map/lines
 import nimchoo/pkg/view/plot/command as plotCommand
 import nimchoo/pkg/view/plot/frames as plotFrames
 from nimchoo/registry import extensions
@@ -47,9 +46,7 @@ suite "views: the real ones":
   test "each view's help draws its table as the help's tables are: indented, with lines between the columns":
     let g = Globals(extensions: extensions)
     for usage in [
-      calendarCommand.usageText(g, room(120)),
-      mapCommand.usageText(g, room(120)),
-      plotCommand.usageText(g, room(120)),
+      calendarCommand.usageText(g, room(120)), plotCommand.usageText(g, room(120))
     ]:
       let rows = usage.texts.filterIt("│" in it)
       check rows.len > 0 and rows.allIt(it.startsWith("  "))
@@ -59,13 +56,9 @@ suite "views: the real ones":
     check chooseFrames(
       extensions.get(plotFramePoint), plotCommand.defaultSubject, @[], "a plot"
     ).kind == pkOk
-    check chooseFrames(
-      extensions.get(mapFramePoint), mapCommand.defaultSubject, @[], "a map"
-    ).kind == pkOk
     check framesOf(extensions.get(calendarFramePoint), calendarCommand.defaultSubject).len ==
       1
     for default in [
-      plotCommand.defaultSubject, mapCommand.defaultSubject,
-      calendarCommand.defaultSubject,
+      plotCommand.defaultSubject, mappedSubject, calendarCommand.defaultSubject
     ]:
       check extensions.get(subjectPoint).anyIt(it.name == default)

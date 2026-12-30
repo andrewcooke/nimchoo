@@ -430,6 +430,13 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+There is one map, that of the activities, and it has no frames (2026-12-30, the author).  Those of the climbs and of the
+segments (`nch map climbs`) went, with their bands beside the road (`map-sectors.js`), as the climbs and segments are
+now what picks out parts of the routes; one that no selected ride went over is not to be seen on a map.  With one thing
+left to draw, the frames were an idea too many: a point (`map/frames`), a GeoJSON file, a style and a script for each.
+The routes are now drawn by the page from the paths it had for the clicks (all 1,122 with a route have one), which it
+asks for once: ticking an activity asks for nothing but its values.  `nch map --file` still makes the routes as GeoJSON.
+
 Only the dark parts of the routes can be clicked (2026-12-30, the author): a click on a part that is faint is one on the
 bare map, and compares nothing, as what is faint is not what is being looked at.
 

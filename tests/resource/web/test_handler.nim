@@ -90,9 +90,9 @@ suite "serve handler: who may ask":
     check handle(s, port, get("//evil.example/x")).code == 400
   test "the token in the address: the cookie is set and the browser goes on without it":
     let s = setup("token")
-    let r = handle(s, port, get("/map?token=" & token & "&frame=heat", cookie = ""))
+    let r = handle(s, port, get("/map?token=" & token & "&data=heat", cookie = ""))
     check r.code == 302
-    check r.header("Location") == "/map?frame=heat"
+    check r.header("Location") == "/map?data=heat"
     let c = r.header("Set-Cookie")
     check c ==
       "nch=" & token & "; HttpOnly; SameSite=Strict; Path=/; Max-Age=" & $cookieMaxAge
@@ -111,11 +111,11 @@ suite "serve handler: who may ask":
 suite "serve handler: pages":
   test "the worker is asked, with the base options, and the page it makes is sent":
     let s = setup("page")
-    let r = handle(s, port, get("/map?frame=heat"))
+    let r = handle(s, port, get("/map?data=heat"))
     check r.code == 200
     check r.body == "<html>the page</html>"
     check r.header("Content-Type") == "text/html; charset=utf-8"
-    check s.fake.calls == @[@["--db", "/x/y.db", "map", "--worker", "--frame", "heat"]]
+    check s.fake.calls == @[@["--db", "/x/y.db", "map", "--worker", "--data", "heat"]]
   test "no options: the worker is asked for the defaults, and its page is sent (nothing is pinned)":
     let s = setup("plain")
     let r = handle(s, port, get("/map"))
@@ -126,12 +126,12 @@ suite "serve handler: pages":
     s.fake.result = WorkerResult(
       code: 1, stderr: "nch map: the selection is empty <script>x</script>\n"
     )
-    let r = handle(s, port, get("/map?frame=heat"))
+    let r = handle(s, port, get("/map?data=heat"))
     check r.code == 500
     check r.body.contains("the selection is empty &lt;script&gt;x&lt;/script&gt;")
     check not r.body.contains("<script>")
     s.fake.result = WorkerResult(code: 1)
-    check handle(s, port, get("/map?frame=heat")).body.contains("nch map failed")
+    check handle(s, port, get("/map?data=heat")).body.contains("nch map failed")
   test "a worker that names something else than a page or the data of the cache is not believed":
     let s = setup("liar")
     for named in [
@@ -143,15 +143,14 @@ suite "serve handler: pages":
       s.cache / ".." / stem & ".html\n",
     ]:
       s.fake.result = WorkerResult(stdout: named)
-      check handle(s, port, get("/map?frame=heat")).code == 500
+      check handle(s, port, get("/map?data=heat")).code == 500
   test "a frame's data: the worker names a GeoJSON file of the cache, and it is sent as GeoJSON":
     let s = setup("frame")
     writeFile(
-      s.cache / "map-activities-heat.geojson",
-      "{\"type\":\"FeatureCollection\",\"features\":[]}",
+      s.cache / "map-heat.geojson", "{\"type\":\"FeatureCollection\",\"features\":[]}"
     )
-    s.fake.result = WorkerResult(stdout: s.cache / "map-activities-heat.geojson\n")
-    let r = handle(s, port, get("/map?frame=heat"))
+    s.fake.result = WorkerResult(stdout: s.cache / "map-heat.geojson\n")
+    let r = handle(s, port, get("/map?data=heat"))
     check r.code == 200 and r.body.contains("FeatureCollection")
     check r.header("Content-Type") == "application/geo+json"
   test "what the worker said of the data (the lines after the path) goes with it, in a header the page reads":
@@ -161,7 +160,7 @@ suite "serve handler: pages":
         s.cache / (stem & ".geojson") &
         "\nnone of the 3 activities has a route (no positions in the files)\nrun `nch climbs` — ñ\n"
     )
-    let r = handle(s, port, get("/map?frame=heat"))
+    let r = handle(s, port, get("/map?data=heat"))
     check r.code == 200
     let said = r.header(warningsHeader)
     check said.allIt(it.ord < 128) # (a header is ASCII)
@@ -171,14 +170,14 @@ suite "serve handler: pages":
         "run `nch climbs` — ñ",
       ]
     s.fake.result = WorkerResult(stdout: s.cache / (stem & ".geojson") & "\n")
-    check handle(s, port, get("/map?frame=heat")).header(warningsHeader) == ""
+    check handle(s, port, get("/map?data=heat")).header(warningsHeader) == ""
     var many = s.cache / (stem & ".geojson") & "\n"
     for k in 1 .. 50:
       many.add fmt"warning {k}" & "\n"
     s.fake.result = WorkerResult(stdout: many)
     let capped = parseJson(
         decodeUrl(
-          handle(s, port, get("/map?frame=heat")).header(warningsHeader),
+          handle(s, port, get("/map?data=heat")).header(warningsHeader),
           decodePlus = false,
         )
       )
@@ -188,7 +187,7 @@ suite "serve handler: pages":
   test "a page that is not there is not found":
     let s = setup("gone")
     removeFile(s.cache / (stem & ".html"))
-    check handle(s, port, get("/map?frame=heat")).code == 404
+    check handle(s, port, get("/map?data=heat")).code == 404
   test "no other command is run, and no other option":
     let s = setup("allow")
     for bad in [
@@ -249,7 +248,7 @@ suite "serve handler: every reply":
   test "carries the security headers, whatever it is":
     let s = setup("headers")
     for req in [
-      get("/map?frame=heat"),
+      get("/map?data=heat"),
       get("/map", cookie = ""),
       get("/nope"),
       get("/files/" & stem & ".geojson"),
@@ -273,28 +272,28 @@ suite "serve handler: every reply":
 suite "serve handler: the log":
   test "what was served and what was refused, never the token":
     let s = setup("log", withLog = true)
-    discard handle(s, port, get("/map?token=" & token & "&frame=heat", cookie = ""))
-    discard handle(s, port, get("/map?frame=heat"))
+    discard handle(s, port, get("/map?token=" & token & "&data=heat", cookie = ""))
+    discard handle(s, port, get("/map?data=heat"))
     discard handle(s, port, get("/map", cookie = ""))
     discard handle(s, port, get("/nope"))
     let text = readFile(s.cache.parentDir / "nch.log")
-    check text.contains("map       served     GET /map?frame=heat 302") # the token step
-    check text.contains("served     GET /map?frame=heat 200")
+    check text.contains("map       served     GET /map?data=heat 302") # the token step
+    check text.contains("served     GET /map?data=heat 200")
     check text.contains("WARN  map       denied     GET /map 403")
     check text.contains("served     GET /nope 404")
     check not text.contains(token)
   test "a failure is logged as one, with its reason: the worker's, or the server's own":
     let s = setup("failurelog", withLog = true)
     s.fake.result = WorkerResult(code: 1, stderr: "nch map: database is locked\nmore\n")
-    discard handle(s, port, get("/map?frame=heat"))
-    let r = failed(s.cfg, get("/map?frame=routes"), "cannot start the worker")
+    discard handle(s, port, get("/map?data=heat"))
+    let r = failed(s.cfg, get("/map?data=routes"), "cannot start the worker")
     let text = readFile(s.cache.parentDir / "nch.log")
     check text.contains(
-      "ERROR map       failed     GET /map?frame=heat 500: nch map: database is locked"
+      "ERROR map       failed     GET /map?data=heat 500: nch map: database is locked"
     )
     check not text.contains("more")
     check text.contains(
-      "ERROR map       failed     GET /map?frame=routes 500: cannot start the worker"
+      "ERROR map       failed     GET /map?data=routes 500: cannot start the worker"
     )
     check r.code == 500 and r.header("X-Content-Type-Options") == "nosniff" and
       r.header("Content-Security-Policy").len > 0

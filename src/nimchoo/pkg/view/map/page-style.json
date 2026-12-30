@@ -1,8 +1,8 @@
-{{! What is common to every frame of the map, as JSON (the page reads it): smooth_rounds is the corner cutting, 0 none, 1 or 2
-    smooth.  part_weight, part_opacity and gate_weight are of what the page itself draws: the parts of the routes on climbs and segments
-    (others_opacity, while the mouse is on a ride in the list), and their gates.  How each frame looks is in the style that its provider ships, next to this one in system/templates/ (activities-map-routes.json
-    for the routes of activities, ...), and how it is drawn in its script (activities-map-routes.js), if it has one. }}
+{{! How what the page of the map draws looks, as JSON (its colours are the theme's: `map+route`, ...).  smooth_rounds is the corner
+    cutting, 0 none, 1 or 2 smooth; the weights are widths in pixels: of a route, of the one that the mouse is on in the list, while
+    the others are faded to others_opacity, and of the gates of the climbs and segments. }}
 {
   "smooth_rounds": 2,
-  "part_weight": 3, "part_opacity": 0.85, "others_opacity": 0.2, "gate_weight": 4
+  "route_weight": 3, "picked_weight": 5, "gate_weight": 4,
+  "opacity": 0.85, "others_opacity": 0.2
 }

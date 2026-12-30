@@ -28,7 +28,7 @@
 ## * `importer <pkg/spine/importer/package.html>`_ - Putting the activities of files (FIT) into the database, and describing them.
 ## * `log <pkg/resource/log/package.html>`_ - Reading the log.
 ## * `lookup <pkg/library/lookup/package.html>`_ - Table lookups that have to succeed (`must()`, `mustMut()`).
-## * `map <pkg/view/map/package.html>`_ - The map: a view of a subject, drawn from the frames that the packages managing it contribute.
+## * `map <pkg/view/map/package.html>`_ - The map: a view of the selected activities, with plots of their values along the way.
 ## * `names <pkg/reference/names/package.html>`_ - Names for places: GeoNames features, and the author's own landmarks.
 ## * `near <pkg/library/near/package.html>`_ - `--from`, `--near` and `--radius`: where a thing is, for the commands that search by place.
 ## * `plot <pkg/view/plot/package.html>`_ - A subject over time: `nch plot`, the view that draws the series packages contribute (`plot/frames`).

@@ -1,6 +1,7 @@
-## The values of the things on a map along their distance: what its plots draw, a line a thing (a ride).  Contributed by
-## the packages that know them (`map/lines`), as readings at instants (the heart rate, the altitude ...); a subject that
-## has any has its distance too, by which they are put at places, and its positions (`LineKind`).
+## What the page of the map is made of: the values of the activities along their distance, which its plots draw, a line
+## an activity; their positions, which are the routes on it; and the climbs and segments selected.  Contributed by the
+## packages that know them (`map/lines`, `LineKind`), the values as readings at instants (the heart rate, the altitude
+## ...), which the distance puts at places.  The map is a view: it says here what it needs, and nothing of who gives it.
 ##
 ## The values are given to the page at even steps of distance (`sampled`), each the mean of the readings nearest it, so
 ## that a line is as long as its ride and not as its time, and the lines of many rides are not more than a page can
@@ -37,7 +38,7 @@ type
 
   Place* = object ## a place with a name (a climb), and where the things were on it
     id*: int64
-    kind*, name*: string ## "climbs" (as its frame is called), and which
+    kind*, name*: string ## "climbs", and which
     gates*: seq[GateLine] ## its start and its finish; none if it has none
     stretches*: seq[Stretch]
 
@@ -45,19 +46,25 @@ type
     proc(st: Session, things: seq[int64]): seq[Place] {.nimcall, raises: [StoreError].}
     ## The places selected that any of the things was on.
 
+  FileText* = object ## All of a file, and what is said of it.
+    text*: string
+    warnings*: seq[Line] ## said to the user, a line each ("1 of the 3 has no route")
+
+  MakeRoutes* =
+    proc(st: Session, things: seq[int64]): FileText {.nimcall, raises: [StoreError].}
+    ## The routes for other programs: a GeoJSON FeatureCollection.
+
   LineKind* = enum
     lnValue ## a value, to plot
     lnDistance ## the distance in km, which the values are plotted along
     lnPath ## the positions
     lnPlaces ## the places selected, and where they were on them
+    lnRoutes ## the routes, for `--file`
 
   MapLine* = object
-    subject*: string ## the subject whose things have it ("activities")
     tables*: seq[string]
       ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date first
-    name*: string
-      ## what the page fetches it by, and a value is chosen by ("heartrate"); unlike any of the subject's frames, which
-      ## are fetched so too
+    name*: string ## what the page fetches it by, and a value is chosen by ("heartrate")
     case kind*: LineKind
     of lnValue:
       title*: string ## what the page lists it as ("heart rate")
@@ -73,16 +80,19 @@ type
       path*: MakePath
     of lnPlaces:
       places*: MakePlaces
+    of lnRoutes:
+      routes*: MakeRoutes
 
 const mapLinePoint* = extensionPoint(MapLine, "map/lines")
-  ## The values the packages that know a subject offer the plots of its map.
+  ## What the packages that know the activities offer the map.
 
 const
-  pathName* = "path"
-    ## the name of the positions, for every subject (the page asks for it)
+  mappedSubject* = "activities"
+    ## the subject the map is of (`subject/subjects`): its things are those selected
+  pathName* = "path" ## the name of the positions (the page asks for it)
   placesName* = "places" ## the name of the places selected, likewise
   timeName* = "elapsed"
-    ## the name of the time since a thing started, a value every subject with lines has (the plots may be along it)
+    ## the name of the time since a thing started, a value there always is (the plots may be along it)
   finestKm* = 0.01 ## the finest step, about what is ridden between two readings
   mostValues* = 400_000
     ## of all the lines together, about 2MB: with more the step is wider

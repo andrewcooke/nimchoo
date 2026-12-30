@@ -69,7 +69,6 @@ template gradientMaker(overM: static float): MakeLine =
 
 func gradientLine(name, title: string, about: Line, make: MakeLine): MapLine =
   MapLine(
-    subject: "activities",
     kind: lnValue,
     name: name,
     title: title,
@@ -101,7 +100,6 @@ proc contributions*(): seq[Contribution] =
     contribute(
       mapLinePoint,
       MapLine(
-        subject: "activities",
         kind: lnValue,
         name: "altitude",
         title: "altitude",

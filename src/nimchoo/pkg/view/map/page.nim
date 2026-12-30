@@ -1,23 +1,18 @@
-## The web page that shows the map: Leaflet (from a CDN, with the integrity hashes of the exact files, so a changed
-## file is refused by the browser) drawing the frames of a GeoJSON file each that the server gives it.  The page is
-## made of templates, each built in and kept in the cache's `system/templates/` (see cache/unpack.nim), where the
-## author can change them: `map.html` (the page and its script, which knows no frame), `map.css` (the look of the
-## page), `map-style.json` (what is common to all: the corner cutting) and, **for each frame, a style and perhaps a
-## drawing that its provider ships** (`activities-map-routes.json`: widths, opacities ...; `activities-map-routes.js`:
-## how they are drawn; see `frames.nim`).  **The colours of what is drawn are the theme's**, inside the style `map`
-## (`map+climb`; `mapColour`), as the frames declare them; the page is light in every theme, and its panels and text
-## have their colours in the CSS.  The CSS and the styles are read first, then put into the page with the drawings of
-## the frames drawn, which also gets the title, the list of the frames (each with its file, its style and the name of
-## its drawing) and the libraries (serve/libraries.nim).  The page fetches each file, and if one cannot be read or
-## drawn it says so and draws the rest.
+## The page of the map: Leaflet (from a CDN, with the integrity hashes of the exact files, so a changed file is refused
+## by the browser) and the scripts here.  The page is made of templates, each built in and kept in the cache's
+## `system/templates/` (see cache/unpack.nim), where the author can change them: `map.html` (the page and its script),
+## `map.css` (its look) and `map-style.json` (the widths and opacities of what is drawn).  **The colours of what is
+## drawn are the theme's**, inside the style `map` (`map+route`; `mapColour`); the page is light in every theme, and its
+## panels and text have their colours in the CSS.  The page fetches its data from its own address, and says what it
+## could not load.
 
-import std/[json, options, sequtils, strformat, strutils]
+import std/[json, sequtils, strutils]
 import ../../../core/[line, theme]
 import ../../library/templating/templating
 import ../../resource/cache/unpack
 import ../../resource/web/[libraries, pages]
 import ../../registry/subject/[subjects, views]
-import ./[frames, lines]
+import ./lines
 
 {.push raises: [].}
 
@@ -30,50 +25,34 @@ const pageText* = "#222222"
   ## the text of the page (page.css), for a colour that the theme does not give
 const styleBundle* =
   Bundle(name: "templates/map-style.json", data: staticRead("page-style.json"))
-  ## what is common to all the frames
+  ## the widths and opacities of what is drawn
 
-func nameOf(b: Bundle): string =
-  ## "activities-map-routes.json": what the user sees in `system/templates/`.
-  b.name.rsplit('/', maxsplit = 1)[^1]
+const
+  styleKeys = [
+    "smooth_rounds", "route_weight", "picked_weight", "opacity", "others_opacity",
+    "gate_weight",
+  ] ## what `map-style.json` must have, which the page reads
+  pageColours* = ["route", "route+ctxt", "focus", "start", "finish"]
+    ## the styles of what is drawn, inside `map`: the routes, and where they are not what is picked out; the place
+    ## compared at; and the gates
 
-proc parsed(bundle: Bundle): JsonNode {.raises: [TemplateError].} =
-  ## A style template, as JSON (an object; its comments taken out); a TemplateError that says what is wrong otherwise.
+proc drawnStyle(): JsonNode {.raises: [TemplateError].} =
+  ## `map-style.json`, as JSON (its comments taken out); a TemplateError says what is wrong with it.
+  const name = "map-style.json"
   var text: string
   try:
-    text = render(resolve(bundle).data, context(newSeq[(string, Value)]()))
+    text = render(resolve(styleBundle).data, context(newSeq[(string, Value)]()))
   except TemplateError as e:
-    raiseTemplate(bundle.nameOf & ": " & e.msg)
+    raiseTemplate(name & ": " & e.msg)
   try:
     result = parseJson(text)
   except JsonParsingError, ValueError, IOError, OSError:
-    raiseTemplate(bundle.nameOf & " is not valid JSON: " & getCurrentExceptionMsg())
+    raiseTemplate(name & " is not valid JSON: " & getCurrentExceptionMsg())
   if result.kind != JObject:
-    raiseTemplate(bundle.nameOf & " is not a JSON object")
-
-type PageFrame* = object ## A frame as the page gets it.
-  name*: string
-    ## "routes": the page fetches its data from its own address with `?frame=routes`
-  style*: JsonNode ## its style, filled in
-  drawer*: string
-    ## the name of its drawing ("activities-map-routes"); "": the generic one
-
-func stemOf(b: Bundle): string =
-  ## "activities-map-routes": a drawing's name, from its file's.
-  b.nameOf.rsplit('.', maxsplit = 1)[0]
-
-const
-  commonKeys =
-    ["smooth_rounds", "part_weight", "part_opacity", "others_opacity", "gate_weight"]
-  pageColours* = ["focus", "route", "start", "finish"]
-    ## the styles of what the page itself draws, inside `map`: the place compared at, and the parts of the routes on the
-    ## climbs and segments, with their gates
-
-proc commonStyle(): JsonNode {.raises: [TemplateError].} =
-  ## `map-style.json`; it must have each of `commonKeys`.
-  result = parsed(styleBundle)
-  for key in commonKeys:
+    raiseTemplate(name & " is not a JSON object")
+  for key in styleKeys:
     if result{key}.isNil:
-      raiseTemplate("map-style.json has no " & key)
+      raiseTemplate(name & " has no " & key)
 
 func hexOf(look: Look): string =
   ## The colour of text, `#rrggbb`; the page's own if the theme gives none that is exact (the terminal's own, or one of
@@ -86,24 +65,6 @@ func mapColour*(theme: Theme, style: string): string =
   ## The colour of a style of the map, "climb": what the theme gives inside `map` (`map+climb`, or `climb` if there is
   ## no such rule).
   hexOf(theme.lookOf((@["map"] & style.split('+')).mapIt(anyStyle(it))))
-
-proc frameStyle*(f: MapFrame, theme = Theme()): JsonNode {.raises: [TemplateError].} =
-  ## The style of a frame, with every key its drawing reads (`styleKeys`; a TemplateError that says which file
-  ## otherwise) and its colours in the theme.
-  result = parsed(f.style)
-  for key in f.styleKeys:
-    if result{key}.isNil:
-      raiseTemplate(fmt"{f.style.nameOf} has no {key}")
-  for (key, style) in f.colours:
-    result[key] = %theme.mapColour(style)
-
-proc drawerText*(b: Bundle): string {.raises: [TemplateError].} =
-  ## The drawing of a frame, as the page will hold it (from the cache's copy, which the author may have changed).  It
-  ## goes into the page's script, so a closing script tag in it would end the script there: that is a TemplateError that
-  ## names the file.
-  result = resolve(b).data
-  if "</script" in result.toLowerAscii:
-    raiseTemplate(fmt"{b.nameOf} has a closing script tag in it")
 
 func rankColours*(theme: Theme, n: int): seq[string] =
   ## The colours of `n` things in their order, `#rrggbb`, along the scale `rank` of the theme, inside `map`; with no
@@ -118,22 +79,15 @@ func rankColours*(theme: Theme, n: int): seq[string] =
 proc renderPage*(
     source: string,
     libs: seq[(string, Value)],
-    frames: seq[PageFrame],
-    name: string,
     css = "",
-    common = "{}",
-    drawers: seq[(string, string)] = @[],
+    style = "{}",
     picks: seq[Pick] = @[],
     colours: seq[string] = @[],
     lines: seq[MapLine] = @[],
     look: seq[(string, string)] = @[],
 ): string {.raises: [TemplateError].} =
-  ## The page of the subject `name` from a template text, the libraries, the frames, the css, the common style and the
-  ## drawings (each a name and the text of its function; already checked), the things to tick and their colours, and
-  ## those of what the page draws (`pageColours`).  Pure.
-  var list = newJArray()
-  for f in frames:
-    list.add %*{"name": f.name, "style": f.style, "drawer": f.drawer}
+  ## The page from a template text, the libraries, the css, the style, the activities to tick with their colours, the
+  ## values that can be plotted, and the colours of what is drawn (`pageColours`).  Pure.
   var values = newJArray()
   for l in lines:
     values.add %*{
@@ -144,23 +98,17 @@ proc renderPage*(
       "shown": l.shown,
       "fromPlace": l.fromPlace,
     }
-  var code = ""
-  for (name, js) in drawers:
-    code.add "  drawers[" & escapeJson(name) & "] = (\n" & js.strip & "\n  );\n"
   render(
     source,
     context(
       libs &
         @[
-          ("title", text("Map of " & name)),
-          ("frames", text(scriptJson($list))),
+          ("title", text("Map of " & mappedSubject)),
           ("css", text(css)),
-          ("style", text(scriptJson(common))),
-          ("drawers", text(code)),
+          ("style", text(scriptJson(style))),
           ("fetch-frame", text(fetchFrameJs)),
           ("controls", text(controlsJs)),
           ("controls-css", text(controlsCss)),
-          ("subject", text(scriptJson($(%name)))),
           ("picks", text(scriptJson(picksJson(picks)))),
           ("lines", text(scriptJson($values))),
           ("places", text(placesJs)),
@@ -172,38 +120,21 @@ proc renderPage*(
   )
 
 proc pageHtml*(
-    listed: seq[MapFrame],
-    lines: seq[MapLine],
-    picks: seq[Pick],
-    name: string,
-    theme = Theme(),
+    lines: seq[MapLine], picks: seq[Pick], theme = Theme()
 ): string {.raises: [TemplateError].} =
-  ## The page of the subject called `name`: the frames of it that are `shown` (of `listed`), and the things
-  ## of its selection to tick (`picks`; none, no list of them), coloured in their order (`rankColours`), from the
-  ## templates, the styles and drawings of the frames and the libraries in use (the author's if they have put their own
-  ## in the cache's `system/` part).  The page fetches the data of each frame from its own address.
+  ## The page of the activities selected (`picks`), coloured in their order (`rankColours`), with the values that can be
+  ## plotted, from the templates and the libraries in use (the author's if they have put their own in the cache's
+  ## `system/` part).
   var css: string
   try:
     css = render(resolve(cssBundle).data, context(libraryValues()))
   except TemplateError as e:
     raiseTemplate("map.css: " & e.msg)
-  var frames: seq[PageFrame]
-  var drawers: seq[(string, string)]
-  for f in listed.filterIt(it.shown):
-    var drawer = ""
-    if f.script.isSome:
-      drawer = f.script.get.stemOf
-      if drawers.allIt(it[0] != drawer):
-        drawers.add (drawer, drawerText(f.script.get))
-    frames.add PageFrame(name: f.name, style: frameStyle(f, theme), drawer: drawer)
   renderPage(
     resolve(templateBundle).data,
     libraryValues(),
-    frames,
-    name,
     css,
-    $commonStyle(),
-    drawers,
+    $drawnStyle(),
     picks,
     rankColours(theme, picks.len),
     lines,

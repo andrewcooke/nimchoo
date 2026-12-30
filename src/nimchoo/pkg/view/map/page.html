@@ -35,17 +35,12 @@
   }).addTo(map);
   // as a position is typed: latitude, longitude, in degrees
   map.on('mousemove', (e) => { where = e.latlng.lat.toFixed(5) + ',' + e.latlng.wrap().lng.toFixed(5); say(); });
-  // --- what the drawings of the frames may use (`ctx.helpers`): the map knows no frame, each draws its own (map/frames.nim)
-  const metresPerDegree = 111320;
-  const text = (s) => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
   // the metres a pixel is across, at a zoom and a latitude (the map's tiles are 256 pixels wide at zoom 0)
   const metresPerPixel = (zoom, lat) => 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom);
-  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const mix = (a, b, t) => '#' + a.map((x, i) => Math.round(x + (b[i] - x) * t).toString(16).padStart(2, '0')).join('');
 
   // corner cutting (Chaikin): each corner is replaced by two points a quarter of the way along each side, again and again, so
   // that a polyline becomes a smooth curve that stays close to it (it never swings out past a corner, as some splines do).  The
-  // ends stay where they are, and the height (a third number) is carried along.
+  // ends stay where they are
   function smoothPath(points, rounds) {
     let p = points;
     for (let r = 0; r < rounds && p.length > 2; r++) {
@@ -61,124 +56,43 @@
     return p;
   }
 
-  // the path with points added along each side so that none is longer than `stepM` metres (the points it had are kept), so
-  // that corner cutting rounds a corner within a few metres of it, however long the sides that meet there; the height (a
-  // third number) is carried along
-  function densifyPath(points, stepM) {
-    if (points.length < 2 || stepM <= 0) return points;
-    const kx = metresPerDegree * Math.cos(points[0][1] * Math.PI / 180), ky = metresPerDegree;
-    const out = [points[0]];
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1], b = points[i];
-      const n = Math.max(1, Math.ceil(Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * ky) / stepM));
-      for (let k = 1; k <= n; k++) out.push(a.map((v, j) => v + (b[j] - v) * k / n));
-    }
-    return out;
-  }
-
-  // a path with fewer points, none of it further than `tolM` metres from the original (Douglas-Peucker)
-  function simplifyPath(points, tolM) {
-    const n = points.length;
-    if (n < 3 || tolM <= 0) return points;
-    const kx = metresPerDegree * Math.cos(points[0][1] * Math.PI / 180), ky = metresPerDegree;
-    const x = points.map((p) => p[0] * kx), y = points.map((p) => p[1] * ky);
-    const keep = new Array(n).fill(false);
-    keep[0] = keep[n - 1] = true;
-    const stack = [[0, n - 1]];
-    while (stack.length) {
-      const [a, b] = stack.pop();
-      let far = -1, farD = tolM;
-      const dx = x[b] - x[a], dy = y[b] - y[a], len = Math.hypot(dx, dy);
-      for (let i = a + 1; i < b; i++) {
-        const d = len > 0 ? Math.abs(dx * (y[a] - y[i]) - (x[a] - x[i]) * dy) / len : Math.hypot(x[i] - x[a], y[i] - y[a]);
-        if (d > farD) { farD = d; far = i; }
-      }
-      if (far >= 0) { keep[far] = true; stack.push([a, far], [far, b]); }
-    }
-    return points.filter((p, i) => keep[i]);
-  }
-
-  // a popup on what is drawn, where a click on the map says nothing else (with plots it chooses the place they are compared at)
-  const popup = (layer, html) => { if (!lines.length) layer.bindPopup(html); };
-  const helpers = { popup, metresPerDegree, text, metresPerPixel, rgb, mix, smoothPath, simplifyPath, densifyPath };
-
-  // --- the frames: what is common to them (map-style.json), and each with its file, its own style and the name of its drawing
-  const common = {{{style}}};
-  const look = {{{look}}};                                        // the colours of what the page itself draws
-  const frames = {{{frames}}};
-  const subject = {{{subject}}};
-  const things = {{{picks}}};                                     // what is selected ({ id, start, label }), a box each
+  const style = {{{style}}};                                      // (map-style.json)
+  const look = {{{look}}};                                        // the colours of what is drawn
+  const things = {{{picks}}};                                     // the activities selected ({ id, start, label }), a box each
   const lines = {{{lines}}};                                      // the values that can be plotted (map/lines.nim)
-  const drawers = {};
-{{{drawers}}}
-  // the drawing of a frame that ships none: lines, polygons and points from its style alone, every property in a popup
-  function generic(features, ctx) {
-    const s = ctx.style;
-    const look = { color: s.color, weight: s.weight ?? 3, opacity: s.opacity ?? 1, fillColor: s.color, fillOpacity: s.fill_opacity ?? 0.3 };
-    const layer = L.geoJSON({ type: 'FeatureCollection', features }, {
-      style: look,
-      pointToLayer: (f, at) => L.circleMarker(at, Object.assign({ radius: s.radius ?? 5 }, look)),
-      onEachFeature: (f, l) => {
-        const p = f.properties || {};
-        popup(l, Object.keys(p).map((k) => text(k) + ': ' + text(String(p[k]))).join('<br>'));
-      }
-    });
-    ctx.add(layer, 50);
-    return { bounds: layer.getBounds(), rank: 2 };
-  }
 
-  // --- the frames: each fetched from this page's own address (?frame=NAME, which makes its data from the data as they are), and
-  // drawn by its drawing.  With some of the things ticked every frame is of those (&things=12.15), so ticking others fetches the
-  // frames again; what is drawn stays until they are all there.  Their layers are put on the map in order of their `z`
   // what is kept when the page is loaded again (in this tab: `sessionStorage`), as the selection may be another then: which
   // things are not ticked, new ones being ticked (and all, if none would be), where the map is, what is plotted, the
   // place compared at, and what is ticked in the lists of the climbs and segments
-  const kept = 'nch-map' + location.pathname;
+  const kept = 'nch-map';
   let before = {};
   try { before = JSON.parse(sessionStorage.getItem(kept) || '{}') || {}; } catch (e) { /* (no storage: the defaults) */ }
   const off = new Set(Array.isArray(before.off) ? before.off : []);
   const colours = {{{colours}}};
-  things.forEach((t, k) => { t.shown = !off.has(t.id); t.colour = subject === 'activities' ? colours[k] : undefined; });
+  things.forEach((t, k) => { t.shown = !off.has(t.id); t.colour = colours[k]; });
   if (!things.some((t) => t.shown)) for (const t of things) t.shown = true;
   function keep() {
     const c = map.getCenter();
     try {
       sessionStorage.setItem(kept, JSON.stringify(
-        { off: things.filter((t) => !t.shown).map((t) => t.id), view: [c.lat, c.lng, map.getZoom()], plots: under && under.state(), place, sector: wanted, offPlaces: [...offPlaces], applied: [...applied] }));
+        { off: things.filter((t) => !t.shown).map((t) => t.id), view: [c.lat, c.lng, map.getZoom()], plots: under ? under.state() : before.plots, place, sector: wanted, offPlaces: [...offPlaces], applied: [...applied] }));
     } catch (e) { /* (no storage: it just does not keep them) */ }
   }
   window.addEventListener('pagehide', keep);
-  const byId = new Map(things.map((t) => [t.id, t]));
-  // the thing the mouse is over in the list is picked out on the map and the plots (null: none is); not the one it is over
-  // there, as what is drawn would change with every move
-  let under = null;                                               // the plots, if the subject has lines to plot
+  // what the mouse is over in the list is picked out on the map and the plots (null: nothing is); not what it is over there, as
+  // what is drawn would change with every move.  One that is not ticked is drawn while the mouse is on it: on the map at once,
+  // on the plots a moment after, so that a mouse passing down the list asks for nothing
+  let under = null;                                               // the plots, if there are values to plot
   function over(t) {
     picked = t;
-    for (const s of allDrawn()) if (s.drawn && s.pick) s.pick(t);
-    fadeParts();
-    if (under) under.pick(t);
-    guest = null;
+    guest = t && !t.shown && allPaths.has(t) ? { t, path: allPaths.get(t), from: passes ? passing(allPaths.get(t), place) : [0] } : null;
     guestRoute.clearLayers();
+    lookOfRoutes();
+    if (guest) guestRoute.addLayer(routeOf(guest.path, { color: t.colour, weight: style.picked_weight, interactive: false }));
+    under.pick(t);
     showDiscs();
     clearTimeout(over.waiting);
-    if (t && !t.shown && under) over.waiting = setTimeout(() => visit(t), 100);
-  }
-  // one that is not ticked is drawn while the mouse is on it: its path on the map, from what a click there would use, and its
-  // lines on the plots (a moment after, so that a mouse passing down the list asks for nothing)
-  function visit(t) {
-    if (!visited.has(t)) {
-      visited.set(t, request('path', [t]).then((got) => got.response.text()).then((csv) => pathsOf(csv, byId).get(t)));
-      visited.get(t).catch(() => visited.delete(t));
-    }
-    visited.get(t).then((path) => {
-      if (picked !== t || t.shown || !path) return;
-      guest = { t, path, from: passes ? passing(path, place) : [0] };
-      const pieces = [[]];
-      path.km.forEach((km, i) => { if (Number.isNaN(km)) pieces.push([]); else pieces[pieces.length - 1].push([path.lat[i], path.lon[i]]); });
-      guestRoute.addLayer(L.polyline(pieces, { color: t.colour, weight: 4, interactive: false }));
-      under.visit(t, guest.from);
-      showDiscs();
-    }, () => {});                                                 // (the plots say what cannot be loaded; asked again next time)
+    if (guest) over.waiting = setTimeout(() => { if (picked === t && guest) under.visit(t, guest.from); }, 100);
   }
 
   // --- the place the things are compared at: a click on a route is where, and the way most go there; the plots are drawn from
@@ -189,30 +103,50 @@
   const onPlace = 12;                                             // how near a route a click is on it, in pixels
   const isAt = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon);
   let place = isAt(before.place) && isAt(before.place.before) && isAt(before.place.after) ? before.place : null;
-  let paths = new Map();                                          // of the things ticked, in their order
-  let sectors = new Map();                                        // the climbs and segments selected that they were on (`sectorsOf`)
+  let allPaths = new Map();                                       // where each went (`pathsOf`),
+  let paths = new Map();                                          // and those ticked, in the order of the list
+  let allPlaces = [];                                             // the climbs and segments selected, as the program gives them
+  let sectors = new Map();                                        // and those that any ticked was on (`sectorsOf`)
   let wanted = typeof before.sector === 'string' ? before.sector : null; // the one whose attempts are compared, by its number,
   let sector = null;                                              // and itself, if any attempt on it is there (null: all that pass)
   const offPlaces = new Set(Array.isArray(before.offPlaces) ? before.offPlaces : []); // those not ticked in their lists
   const applied = new Set(Array.isArray(before.applied) ? before.applied : []);       // and the kinds whose list is applied
   const there = () => new Map([...sectors].filter(([id, s]) => applied.has(s.kind) && !offPlaces.has(id)));
+  // the routes: a line each, all in one colour, but faint while parts of them are picked out; the one that the mouse is on in the
+  // list on top, in its colour there, and the others faded
+  const routes = new Map();
+  function routeOf(path, how) {
+    const pieces = [[]];
+    path.km.forEach((km, i) => { if (Number.isNaN(km)) pieces.push([]); else pieces[pieces.length - 1].push([path.lat[i], path.lon[i]]); });
+    return L.polyline(pieces.map((p) => smoothPath(p, style.smooth_rounds)), how);
+  }
+  function drawRoutes() {
+    for (const line of routes.values()) line.remove();
+    routes.clear();
+    for (const [t, path] of paths) routes.set(t, routeOf(path, {}).bindTooltip(document.createTextNode(t.name), { sticky: true }).addTo(map));
+  }
+  function lookOfRoutes() {
+    for (const [t, line] of routes) line.setStyle(
+      t === picked ? { color: t.colour, weight: style.picked_weight, opacity: style.opacity }
+        : { color: parts ? look['route+ctxt'] : look.route, weight: style.route_weight, opacity: picked ? style.others_opacity : style.opacity });
+    if (parts) { parts.setStyle({ opacity: picked ? style.others_opacity : style.opacity }); parts.bringToFront(); }
+    if (routes.has(picked)) routes.get(picked).bringToFront();
+  }
   // the parts of the rides on some of them, with their gates, as a layer: on the map over the routes, which are faint while it is.
   // They are the one that the mouse is on in the lists, alone (`pointed`); else the one compared; else what is ticked in the
   // lists that are applied; if that is nothing, none (null), and no part of a route is more than another
   let pointed = null, standing = null, parts = null;
   function drawPlaces(some) {
-    const roads = partsOn(paths, some).map((p) => L.polyline(smoothPath(p, common.smooth_rounds), { color: look.route, weight: common.part_weight, interactive: false }));
-    const gates = some.flatMap((s) => s.gates.map((g, i) => L.polyline(g, { color: i ? look.finish : look.start, weight: common.gate_weight, interactive: false })));
+    const roads = partsOn(paths, some).map((p) => L.polyline(smoothPath(p, style.smooth_rounds), { color: look.route, weight: style.route_weight, interactive: false }));
+    const gates = some.flatMap((s) => s.gates.map((g, i) => L.polyline(g, { color: i ? look.finish : look.start, weight: style.gate_weight, interactive: false })));
     return L.featureGroup([...roads, ...gates]);
   }
   function showPlaces() {
-    if (parts) map.removeLayer(parts);
+    if (parts) parts.remove();
     parts = pointed ? drawPlaces([pointed]) : standing;
-    updateShown();
     if (parts) parts.addTo(map);
-    fadeParts();
+    lookOfRoutes();
   }
-  const fadeParts = () => { if (parts) { parts.setStyle({ opacity: picked ? common.others_opacity : common.part_opacity }); if (!picked) parts.bringToFront(); } };
   function changedPlaces() {
     const some = sector ? [sector] : [...there().values()];
     standing = some.length ? drawPlaces(some) : null;
@@ -222,7 +156,6 @@
   let others = false;                                             // whether any goes the other way
   let picked = null;                                              // what the mouse is on in the list,
   let guest = null;                                               // and if that is not ticked, its path and where it is compared from
-  const visited = new Map();
   const guestRoute = L.layerGroup().addTo(map);
   let cursorAt = null;                                            // with the mouse on a plot, the distance of each thing there (`plots`, `at`)
   let placeNote = '';
@@ -249,7 +182,7 @@
     if (passes) mark.addLayer(L.marker([p.lat, p.lon], { interactive: false, keyboard: false, icon: L.divIcon({
       className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path fill="' + look.focus + '" d="M0,-13 L8,10 L-8,10 Z" transform="rotate(' +
         (Math.atan2(p.east, p.north) * 180 / Math.PI).toFixed(1) + ')"/></svg>' }) }));
-    const some = found.size + ' of ' + paths.size + ' ' + subject, times = [...found.values()].flat().length;
+    const some = found.size + ' of ' + paths.size + ' activities', times = [...found.values()].flat().length;
     placeNote = !passes ? '' : 'compared at \u25b6\ufe0e' + (sector ? ' on ' + sector.name + ': ' + (times === 1 ? '1 attempt' : times + ' attempts') + ' by ' + some
       : ': ' + some + (parts.length ? ', on ' + parts.map((s) => s.name).join(', ') + ' (shift-click: only its attempts)' : '')) + (others ? ' (r to reverse)' : '');
     say();
@@ -271,7 +204,6 @@
         comparedAt(place, true, wanted);
       } } });
     }
-    changedPlaces();
   }
   // (leaving one, a moment is waited, so that all are not drawn again between it and the next)
   function overPlace(s) {
@@ -312,71 +244,36 @@
     for (const [t, p] of all) discs.addLayer(L.circleMarker([p.lat, p.lon], {
       pane: 'discs', renderer: discsOn, interactive: false, radius: t === picked ? 9 : 6, color: '#ffffff', weight: 2, fillColor: t.colour, fillOpacity: 1 }));
   }
-  function loadPaths() {
-    const mine = {};
-    loadPaths.last = mine;
-    const none = !things.some((t) => t.shown);
-    const file = (name) => (none ? Promise.resolve('') : request(name).then((got) => got.response.text()));
-    return Promise.all([file('path'), file('places')]).then(([csv, places]) => {
-      if (loadPaths.last !== mine) return;
-      sectors = sectorsOf(JSON.parse(places || '[]'), byId);
-      listPlaces();
-      const got = pathsOf(csv, byId);
-      paths = new Map(things.filter((t) => got.has(t)).map((t) => [t, got.get(t)]));
-      comparedAt(place, true, wanted);
-    }, (e) => { if (loadPaths.last === mine) { placeNote = 'could not load the paths: ' + e; say(); } });
-  }
-  let drawn = new Map();                                          // the name of a frame -> what became of it: those on the map
-  let asked = drawn;                                              // those of the things now ticked (another, until they are drawn)
-  let order = 0;
-  const of = (which, f) => { if (!which.has(f.name)) which.set(f.name, {}); return which.get(f.name); };
-  // the data of a frame, or of a line of the plots, of some of the things (those now ticked)
-  function request(name, ticked = things.filter((t) => t.shown)) {
-    const q = new URLSearchParams({ frame: name });
+  // --- the data: where each went, and the climbs and segments, once; what is drawn is of those ticked
+  function request(name, ticked = things) {
+    const q = new URLSearchParams({ data: name });
     if (ticked.length < things.length) q.set('things', ticked.map((t) => t.id).join('.'));
     return fetchFrame(location.pathname + '?' + q.toString(), name);
   }
-  function load(f) {
-    const s = of(asked, f);
-    if (s.loaded) return s.loaded;
-    if (things.length && !things.some((t) => t.shown)) return s.loaded = Promise.resolve(); // (of nothing: no data, and nothing drawn)
-    return s.loaded = request(f.name)
-      .then((got) => { s.warnings = got.warnings; return got.response.json(); })
-      .then((data) => { s.data = data; }, (e) => { s.failed = String(e); });
+  let wrong = [];                                                 // what the program said of the data, or why there are none
+  function load() {
+    return Promise.all(['path', 'places'].map((name) => request(name))).then(async ([path, places]) => {
+      wrong = [...path.warnings, ...places.warnings];
+      allPaths = pathsOf(await path.response.text(), new Map(things.map((t) => [t.id, t])));
+      allPlaces = await places.response.json();
+      const missing = things.length - allPaths.size;
+      if (missing) wrong.push(missing === things.length ? 'no activity selected has a route (no positions in the files)'
+        : missing + ' of the ' + things.length + ' activities ' + (missing === 1 ? 'has' : 'have') + ' no route (no positions in the files)');
+      draw();
+    }).catch((e) => { wrong = ['could not draw the map: ' + e]; say(); });
   }
-  function draw(f) {
-    const s = of(drawn, f);
-    if (s.drawn || !s.data) return;
-    s.layers = [];
-    const ctx = { map, L, name: f.name, style: f.style, common, helpers,
-                  add: (layer, z) => s.layers.push({ layer, z: z ?? 50, k: order++ }) };
-    try { Object.assign(s, (f.drawer ? drawers[f.drawer] : generic)(s.data.features || [], ctx) || {}); s.drawn = true; }
-    catch (e) { s.failed = f.name + ': ' + e; }
-  }
-  const allDrawn = () => frames.map((f) => of(drawn, f));
-  const updateShown = () => { for (const s of allDrawn()) if (s.drawn && s.update) s.update(!!parts); };
-  const clear = () => { for (const s of drawn.values()) for (const l of s.layers || []) map.removeLayer(l.layer); };
-  function arrange() {
-    clear();
-    const now = allDrawn();
-    now.filter((s) => s.drawn).flatMap((s) => s.layers).sort((a, b) => a.z - b.z || a.k - b.k).forEach((l) => l.layer.addTo(map));
-    changedPlaces();
-    say();
+  function draw() {
+    paths = new Map(things.filter((t) => t.shown && allPaths.has(t)).map((t) => [t, allPaths.get(t)]));
+    sectors = sectorsOf(allPlaces, new Map([...paths.keys()].map((t) => [t.id, t])));
+    drawRoutes();
+    listPlaces();
+    comparedAt(place, true, wanted);
   }
   // the lines of the caption: where the pointer is, what is compared, and what is wrong
   function say() {
-    const now = allDrawn(), row = (textContent, className = '') => Object.assign(document.createElement('div'), { textContent, className });
-    const wrong = now.filter((s) => s.failed).map((s) => 'could not load ' + s.failed)
-      .concat(things.length && !things.some((t) => t.shown) ? ['tick one of the ' + subject + ' to draw it'] : [], now.flatMap((s) => s.warnings || []));
-    caption.replaceChildren(...[where, placeNote].filter((t) => t).map((t) => row(t)), ...[...new Set(wrong)].map((w) => row(w, 'warning')));
-  }
-  // where the frames are: the bounds of those of the lowest rank that have any
-  function extent() {
-    const placed = allDrawn().filter((s) => s.drawn && s.bounds && s.bounds.isValid());
-    const rank = Math.min(...placed.map((s) => s.rank ?? 2));
-    const bounds = L.latLngBounds([]);
-    for (const s of placed) if ((s.rank ?? 2) === rank) bounds.extend(s.bounds);
-    return bounds;
+    const row = (textContent, className = '') => Object.assign(document.createElement('div'), { textContent, className });
+    const all = wrong.concat(things.some((t) => t.shown) ? [] : [things.length ? 'tick one of the activities to draw it' : 'no activity is selected']);
+    caption.replaceChildren(...[where, placeNote].filter((t) => t).map((t) => row(t)), ...[...new Set(all)].map((w) => row(w, 'warning')));
   }
   // what is left of the map between the open panels, as how far it is from each side
   function covered() {
@@ -394,65 +291,55 @@
     const c = covered();
     map.fitBounds(bounds, { paddingTopLeft: [c.left, c.top], paddingBottomRight: [c.right, c.bottom] });
   }
-  // draw the frames once all are there, unless something else has been ticked by then
-  let round = 0;
-  function show() {
-    const mine = ++round;
-    return Promise.all(frames.map(load)).then(() => {
-      if (mine !== round) return false;
-      if (drawn !== asked) { clear(); drawn = asked; }
-      frames.forEach(draw);
-      arrange();
-      return true;
-    }).catch((e) => { caption.textContent = 'could not draw the map: ' + e; return false; });
+  // (the view stays, if any of it is in sight)
+  function see() {
+    const bounds = L.latLngBounds([]);
+    for (const line of routes.values()) bounds.extend(line.getBounds());
+    if (bounds.isValid() && !(seen && inSight(bounds))) fit(bounds);
+    seen = true;
   }
-  map.on('zoomend', updateShown);
 
   const lists = document.getElementById('lists'), oneOpen = [];   // (one of the lists is open at a time)
-  // (a moment after the last box, as several are often ticked one after another; the view stays if any of it is in sight)
-  let waiting = null;
-  if (things.length) controls({ parent: lists, kept: 'nch-map-things', among: oneOpen }).things(subject, things, () => {
-    round++;
-    if (picked) over(picked);                                     // (it may be ticked now, or not)
-    asked = new Map();
-    clearTimeout(waiting);
-    waiting = setTimeout(() => {
-      if (under) { under.load(); loadPaths(); }
-      show().then((done) => {
-        const bounds = extent();
-        if (done && bounds.isValid() && !inSight(bounds)) fit(bounds);
-      });
-    }, 200);
-  }, { over });
-
-  if (lines.length && things.length) {
-    under = plots(document.getElementById('plots'), lines, things, (name, some) => request(name, some).then((got) => got.response.text()),
+  const view = Array.isArray(before.view) && before.view.length === 3 && before.view.every(Number.isFinite) ? before.view : null;
+  let seen = !!view, waiting = null;
+  map.setView(...(view ? [[view[0], view[1]], view[2]] : [[0, 0], 2]));
+  if (!lines.length) {                                            // (no activity has a distance, so none has a route)
+    wrong = things.length ? ['none of the activities selected has a route'] : [];
+    say();
+  } else {
+    // (a moment after the last box, as several are often ticked one after another)
+    controls({ parent: lists, kept: 'nch-map-things', among: oneOpen }).things('activities', things, () => {
+      if (picked) over(picked);                                   // (it may be ticked now, or not)
+      clearTimeout(waiting);
+      waiting = setTimeout(() => { under.load(); draw(); see(); }, 200);
+    }, { over });
+    under = plots(document.getElementById('plots'), lines, things, (name, some = things.filter((t) => t.shown)) => request(name, some).then((got) => got.response.text()),
       (where) => { cursorAt = where; showDiscs(); }, before.plots);
     under.load();
-    loadPaths();
+    load().then(see);
     map.on('click', (e) => clicked({ lat: e.latlng.lat, lon: e.latlng.lng }, e.originalEvent.shiftKey));
   }
 
   // --- the keys, and what the mouse does: listed in a box by `?`, until any key or a click closes it (as in the window of `nch`).
-  // Those with a `run` are the keys of the page; `plots`: only where there are some
+  // Those with a `run` are the keys of the page
   const keys = [
-    { part: 'map', key: 'click a route', does: 'compare the ' + subject + ' there (while some of it is faint, on the dark parts)', plots: true },
-    { part: 'map', key: 'shift-click', does: 'only the attempts on the climb or segment there; again: the next', plots: true },
-    { part: 'map', key: 'click elsewhere', does: 'from their starts again', plots: true },
-    { part: 'map', key: 'r', does: 'compare them the other way', plots: true, run() { if (passes && others) comparedAt(reversed(place), true); } },
+    { part: 'map', key: 'click a route', does: 'compare the activities there (while some of it is faint, on the dark parts)' },
+    { part: 'map', key: 'shift-click', does: 'only the attempts on the climb or segment there; again: the next' },
+    { part: 'map', key: 'click elsewhere', does: 'from their starts again' },
+    { part: 'map', key: 'r', does: 'compare them the other way', run() { if (passes && others) comparedAt(reversed(place), true); } },
     { part: 'map', key: 'wheel, drag', does: 'zoom, move' },
-    { part: 'plots', key: 'x', does: 'along the time, or the distance', plots: true, run() { under.turn(); } },
-    { part: 'plots', key: 'p', does: 'close them, or open them', plots: true, run() { under.fold(); } },
-    { part: 'plots', key: 'mouse over', does: 'where each is, on the map; how far apart, at the right', plots: true },
-    { part: 'plots', key: 'wheel, drag', does: 'zoom, move along', plots: true },
-    { part: 'plots', key: 'double click', does: 'all of it', plots: true },
+    { part: 'plots', key: 'x', does: 'along the time, or the distance', run() { if (under) under.turn(); } },
+    { part: 'plots', key: 'p', does: 'close them, or open them', run() { if (under) under.fold(); } },
+    { part: 'plots', key: 'mouse over', does: 'where each is, on the map; how far apart, at the right' },
+    { part: 'plots', key: 'wheel, drag', does: 'zoom, move along' },
+    { part: 'plots', key: 'double click', does: 'all of it' },
     { part: 'list', key: 'mouse over', does: 'its whole name, and pick it out (or show it, if not ticked)' },
     { part: 'list', key: 'click a name', does: 'tick it, or not' },
-    { part: 'list', key: 'apply', does: 'only the parts of the routes on the climbs or segments ticked are dark', plots: true },
+    { part: 'list', key: 'apply', does: 'only the parts of the routes on the climbs or segments ticked are dark' },
     { part: 'page', key: 'click a title', does: 'open it, or close it' },
     { part: 'page', key: 'Ctrl-R', does: 'the selection as it is now' },
     { part: 'page', key: '?', does: 'the keys', run() { help.hidden = false; } }
-  ].filter((k) => under || !k.plots);
+  ];
   const help = document.getElementById('keys');
   for (const part of new Set(keys.map((k) => k.part))) {
     help.append(Object.assign(document.createElement('h2'), { textContent: part }));
@@ -468,13 +355,6 @@
     k.run();
   });
 
-  // (the view first: a drawing may ask the map where it is)
-  const view = Array.isArray(before.view) && before.view.length === 3 && before.view.every(Number.isFinite) ? before.view : [0, 0, 2];
-  map.setView([view[0], view[1]], view[2]);
-  show().then(() => {
-    const bounds = extent();
-    if (bounds.isValid() && !(before.view && inSight(bounds))) fit(bounds);
-  });
 </script>
 </body>
 </html>

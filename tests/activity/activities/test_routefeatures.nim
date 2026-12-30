@@ -1,9 +1,9 @@
-## The routes as GeoJSON features (activities/mapfeatures.nim).
+## The routes as GeoJSON features (activities/routefeatures.nim).
 
-import std/[json, options, unittest]
+import std/[json, options, strutils, unittest]
 import nimchoo/core/ids
 import nimchoo/pkg/library/time/time
-import nimchoo/pkg/activity/activities/mapfeatures
+import nimchoo/pkg/activity/activities/routefeatures
 
 const line = """{"type":"LineString","coordinates":[[1,2],[3,4]]}"""
 
@@ -45,3 +45,15 @@ suite "activities features: the routes":
       )
     )
     check f["properties"]["sport"].getStr == "a\"b\\c\n"
+
+suite "activities features: the file":
+  const point =
+    """{"type":"Feature","properties":{"kind":"x"},"geometry":{"type":"Point","coordinates":[1,2]}}"""
+  test "valid JSON, a feature to a line, in the order given":
+    let text = featureCollection(@[point, point.replace("\"x\"", "\"y\"")])
+    let j = parseJson(text)
+    check j["type"].getStr == "FeatureCollection"
+    check j["features"].len == 2 and j["features"][1]["properties"]["kind"].getStr == "y"
+    check text.countLines == 5 # { , 2 features, ]} (and the end)
+  test "no features: still valid":
+    check parseJson(featureCollection(@[]))["features"].len == 0

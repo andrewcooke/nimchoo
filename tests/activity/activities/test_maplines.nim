@@ -13,7 +13,7 @@ import ../../support/[arrays, climbdata, declared, env, rideworld, testglobals]
 
 proc lineOf(name: string): MapLine =
   for l in extensions.get(mapLinePoint):
-    if l.subject == "activities" and l.name == name:
+    if l.name == name:
       return l
   raiseAssert "no such line: " & name
 
@@ -55,6 +55,8 @@ suite "activities: the lines of the map's plots":
         discard l.path(s, 1)
       of lnPlaces:
         discard l.places(s, @[1'i64])
+      of lnRoutes:
+        discard l.routes(s, @[1'i64])
       let read = stopRecording()
       check read.len > 0
       # (what is said of a sector is read by its kind, which declares it)
@@ -68,9 +70,9 @@ suite "activities: the lines of the map's plots":
       useTestCache()
     let g = testGlobals(w.db)
     proc file(name: string): seq[string] =
-      check command.run(g, @["activities", "--worker", "--frame", name]) == 0
+      check command.run(g, @["--worker", "--data", name]) == 0
       for path in walkDirRec(getEnv("NCH_CACHE")):
-        if path.endsWith("map-activities-" & name & ".csv"):
+        if path.endsWith("map-" & name & ".csv"):
           result = readFile(path).strip.splitLines
 
     let made = file("heartrate")
@@ -80,7 +82,7 @@ suite "activities: the lines of the map's plots":
     let path = file(pathName)
     check path.len == 1 and path[0].startsWith("1,")
     check path[0].count(',') mod 3 == 0 # (its number, then threes)
-    check command.run(g, @["activities", "--worker"]) == 0
-    let page = readFile(getEnv("NCH_CACHE") / "user" / "map-activities.html")
+    check command.run(g, @["--worker"]) == 0
+    let page = readFile(getEnv("NCH_CACHE") / "user" / "map-page.html")
     check page.contains("{\"name\":\"heartrate\"")
     check not page.contains("{\"name\":\"power\"") # (the ride has none)

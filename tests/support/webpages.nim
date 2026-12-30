@@ -7,6 +7,6 @@ import ../../src/nimchoo/pkg/view/map/params as mapParams
 import ../../src/nimchoo/pkg/view/plot/params as plotParams
 
 let
-  mapPage* = pageOf("map", mapSpec(), isWord)
+  mapPage* = pageOf("map", mapSpec())
   plotPage* = pageOf("plot", plotSpec(), isWord)
   testPages* = @[mapPage, plotPage]

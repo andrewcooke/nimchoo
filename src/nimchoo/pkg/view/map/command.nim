@@ -1,22 +1,12 @@
-## `nch map [SUBJECT]`: a subject on a map.  The map is a view (it knows no subject): the packages that manage a subject
-## contribute the frames of it (`map/frames`: the routes of the selected activities, the climbs they went up ...), each
-## made as a GeoJSON file of its own in the cache directory (every feature says what it is, in `kind`, and nothing about
-## how it looks), and a page, drawn by Leaflet in the browser, decides the look: each frame has a style of its own,
-## which its provider ships.
+## `nch map`: the selected activities on a map.  The map is a view: it says what it needs (`map/lines`, `lines.nim`),
+## and the packages that know the activities give it.
 ##
-## A map is a live view: it shows the selection of the subject as it is when a frame is made, and each is made again
-## whenever it is shown.  The page is the subject's (`/map/activities`, `map-activities.html`) and lists every frame of
-## it; the frames ticked are fetched from the same address with `?frame=NAME` (the worker with `--frame`), and the
-## browser remembers which are ticked.  It lists the
-## things of the selection too, all ticked at first: with some of them, every frame is made of those (`?things=12.15`).
-## The files are named by the subject and the frame
-## (`map-activities-routes.geojson`); `--file` makes those of `--frames`.
-##
-## This module is above `subject`: it reads the registry of subjects and of frames, and nothing of the packages that
-## provide them.
+## It is live: the page (`/map`, `map.html`) lists the activities selected when it is loaded, and fetches what it draws
+## from the same address with `?data=NAME` (the worker with `--data`; `map-NAME.csv`), made from the data as they are.
+## `--file` makes the routes, as GeoJSON, for other programs (`map-routes.geojson`).
 
 import std/[math, options, sequtils, sets, strutils, tables]
-import ../../../core/[errors, extension, globals]
+import ../../../core/[errors, extension, globals, line, markup]
 import ../../library/args/[args, usage]
 import ../../library/atomic/atomic
 import ../../library/hashing/hashing
@@ -27,7 +17,7 @@ import ../../resource/web/[pages, view]
 import ../../spine/user/session
 import ../../registry/subject/[subjects, views]
 import ../../registry/upkeep/upkeep
-import ./[frames, lines, page, params]
+import ./[lines, page, params]
 
 {.push raises: [].}
 
@@ -41,42 +31,27 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
 
 const
   intro = @[
-    ~"Show a subject on a map: by default the activities of the selection (see `nch activities --select`).  What is drawn are the subject's frames, the layers in the table below, each made by the package that knows about it: the page lists them, and you tick the ones to draw (the browser remembers them for the next time; at first, those marked *).  It serves the page on localhost and opens it in a browser (one server serves every page, and keeps running after the command returns: `--stop` stops it); with `--file` it makes a GeoJSON file for each frame (those of `--frames`) in the cache directory instead, and prints where.  A click on anything drawn says what it is."
+    ~"Show the selected activities on a map (see `nch activities --select`), with plots of their values along the way, compared at any place you click; `?` on the page lists what it does.  The climbs and segments that are selected can pick out the parts of the routes that are on them.  It serves the page on localhost and opens it in a browser (one server serves every page, and keeps running after the command returns: `--stop` stops it); with `--file` it makes a GeoJSON file of the routes in the cache directory instead, and prints where."
   ]
   notes = @[
-    ~"A frame is made from the data as they are when it is shown: reload the page to see the selection as it is now.  The address of the page is the subject's (/map/activities), so a bookmark keeps the subject, not the activities."
+    ~"The page is of the selection as it is when it is loaded: reload it to see another."
   ]
 
-const defaultSubject* = "activities" ## the subject when none is given
-
 proc usageText*(g: Globals, room: Room): seq[Line] =
-  ## The usage: the synopsis, the introduction, the options and the subjects with their frames, wrapped to the room.
-  usageOf(
-    commandName,
-    headOptions,
-    mapSpec().argsDoc,
-    room,
-    intro,
-    notes,
-    @[
-      (
-        "subjects and frames",
-        frameTable(
-          g.extensions.get(subjectPoint),
-          g.extensions.get(mapFramePoint),
-          room,
-          defaultSubject,
-        ),
-      )
-    ],
-  )
+  ## The usage: the synopsis, the introduction and the options, wrapped to the room.
+  usageOf(commandName, headOptions, mapSpec().argsDoc, room, intro, notes)
 
-type Chosen = ViewChoice[MapFrame] ## the subject, and the frames drawn
+proc mapped(g: Globals): Subject =
+  ## What the map is of.
+  for s in g.extensions.get(subjectPoint):
+    if s.name == mappedSubject:
+      return s
+  raiseAssert "no package manages the subject " & mappedSubject
 
 proc thingsOf(
     st: Session, s: Subject, ticked: Option[seq[int64]]
 ): seq[int64] {.raises: [StoreError].} =
-  ## What a frame is made of: the user's selection of the subject, or those of it that are ticked.
+  ## The user's selection, or those of it that are ticked.
   result = s.selected(st)
   if ticked.isSome:
     let wanted = ticked.get.toHashSet
@@ -84,61 +59,34 @@ proc thingsOf(
     if result.len == 0:
       raiseStore("the selection has changed: load the page again")
 
-func fileStem(
-    subject: string, frame: Option[string], ticked = none(seq[int64])
-): string =
-  ## What a file is named: `map-activities` (the page), `map-activities-routes` (a frame),
-  ## `map-activities-routes-5f2a...` (a frame of those ticked, by the hash of which they are: two asked for at once are
-  ## two files).
-  var parts = @[commandName, subject]
-  if frame.isSome:
-    parts.add frame.get
+func fileStem(name: string, ticked = none(seq[int64])): string =
+  ## What a file is named: `map-page`, `map-path` (data of it), `map-path-5f2a...` (of those ticked, by the hash
+  ## of which they are: two asked for at once are two files).
+  var parts = @[commandName, name]
   if ticked.isSome:
-    parts.add sha256Hex(ticked.get.join(" "))[0 ..< 16]
+    parts.add sha256Hex(ticked.get.join("."))[0 ..< 16]
   parts.join("-")
 
-proc makeFrames(
-    g: Globals,
-    c: Chosen,
-    frames: seq[MapFrame],
-    ticked: Option[seq[int64]],
-    dir: string,
-): Made =
-  ## Make the file of each frame (`makeFrameFiles`).
-  makeFrameFiles(
-    g,
-    commandName,
-    dir,
-    frames,
-    proc(st: Session, f: MapFrame): seq[Line] {.raises: [StoreError].} =
-      upkept(g, st, commandName, f.tables),
-    proc(st: Session, f: MapFrame): Written {.raises: [StoreError].} =
-      let made = f.make(st, thingsOf(st, c.subject, ticked))
-      Written(
-        stem: fileStem(c.subject.name, some(f.name), ticked),
-        kind: ufGeojson,
-        text: made.geojson,
-        warnings: made.warnings,
-      ),
-  )
+proc linesOf(g: Globals, kind: LineKind): seq[MapLine] =
+  ## What the packages give the map, of a kind.
+  g.extensions.get(mapLinePoint).filterIt(it.kind == kind)
 
-proc linesOf(g: Globals, subject: string, kind: LineKind): seq[MapLine] =
-  ## What the plots know of the things of the subject: the values, the places, or (one of each, if there are values)
-  ## the distance and the path.
-  g.extensions.get(mapLinePoint).filterIt(it.subject == subject and it.kind == kind)
+proc theLine(g: Globals, kind: LineKind): MapLine =
+  ## The one there is of a kind that is not a value.
+  let all = linesOf(g, kind)
+  doAssert all.len == 1, "one package gives the map its " & $kind
+  all[0]
 
-proc makeLines(
+proc makeFile(
     g: Globals,
-    c: Chosen,
-    name: string,
+    dir, name: string,
+    kind: UserFile,
     tables: seq[string],
     ticked: Option[seq[int64]],
-    dir: string,
-    text:
-      proc(st: Session, things: seq[int64]): string {.closure, raises: [StoreError].},
-    kind = ufCsv,
+    make:
+      proc(st: Session, things: seq[int64]): FileText {.closure, raises: [StoreError].},
 ): Made =
-  ## Make a file for the plots of the page, of the things ticked.
+  ## Make a file of the activities (`makeFrameFiles`): `make` gives its text.
   makeFrameFiles(
     g,
     commandName,
@@ -147,110 +95,107 @@ proc makeLines(
     proc(st: Session, name: string): seq[Line] {.raises: [StoreError].} =
       upkept(g, st, commandName, tables),
     proc(st: Session, name: string): Written {.raises: [StoreError].} =
+      let made = make(st, thingsOf(st, mapped(g), ticked))
       Written(
-        stem: fileStem(c.subject.name, some(name), ticked),
+        stem: fileStem(name, ticked),
         kind: kind,
-        text: text(st, thingsOf(st, c.subject, ticked)),
+        text: made.text,
+        warnings: made.warnings,
       ),
   )
 
-proc makeAsked(
-    g: Globals, c: Chosen, name: string, ticked: Option[seq[int64]], dir: string
-): Option[Made] =
-  ## Make what the plots of the page ask for by `name`, if it is theirs: a value along the distance (`linesCsv`), the
-  ## paths (a row a thing: its number, then its `corners`), or the places selected and where they were on them
-  ## (`placesJson`).  A thing that has none has no row.
-  let distances = linesOf(g, c.subject.name, lnDistance)
-  if distances.len == 0:
-    return
-  let distance = distances[0]
-  let values = linesOf(g, c.subject.name, lnValue).filterIt(it.name == name)
-  if values.len > 0:
-    let l = values[0]
-    return some makeLines(
-      g,
-      c,
-      name,
-      l.tables & distance.tables,
-      ticked,
-      dir,
-      proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
-        var made: seq[(int64, seq[float])]
-        for id in things:
-          let sample = sampled(distance.along(st, id), l.make(st, id))
-          if sample.anyIt(not it.isNaN):
-            made.add (id, sample)
-        linesCsv(made),
-    )
+proc makeRoutes(g: Globals, dir: string): Made =
+  ## `--file`: the routes.
+  let routes = theLine(g, lnRoutes)
+  makeFile(
+    g,
+    dir,
+    routes.name,
+    ufGeojson,
+    routes.tables,
+    none(seq[int64]),
+    proc(st: Session, things: seq[int64]): FileText {.raises: [StoreError].} =
+      routes.routes(st, things),
+  )
+
+proc makeData(g: Globals, name: string, ticked: Option[seq[int64]], dir: string): Made =
+  ## Make what the page asks for by `name`: a value along the distance (`linesCsv`), the paths (a row an activity: its
+  ## number, then its `corners`), or the climbs and segments selected and where the activities were on them
+  ## (`placesJson`).  An activity that has none has no row.
+  let distance = theLine(g, lnDistance)
   if name == pathName:
-    let path = linesOf(g, c.subject.name, lnPath)[0]
-    return some makeLines(
+    let path = theLine(g, lnPath)
+    return makeFile(
       g,
-      c,
+      dir,
       name,
+      ufCsv,
       path.tables & distance.tables,
       ticked,
-      dir,
-      proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
+      proc(st: Session, things: seq[int64]): FileText {.raises: [StoreError].} =
         for id in things:
           let row = corners(distance.along(st, id), path.path(st, id))
           if row.len > 0:
-            result.add($id & "," & row & "\n")
+            result.text.add($id & "," & row & "\n")
       ,
     )
   if name == placesName:
-    let known = linesOf(g, c.subject.name, lnPlaces)
-    var tables = distance.tables
-    for l in known:
-      tables.add l.tables
-    return some makeLines(
+    let known = theLine(g, lnPlaces)
+    return makeFile(
       g,
-      c,
-      name,
-      tables,
-      ticked,
       dir,
-      proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
-        var places: seq[Place]
-        for l in known:
-          places.add l.places(st, things)
+      name,
+      ufJson,
+      known.tables & distance.tables,
+      ticked,
+      proc(st: Session, things: seq[int64]): FileText {.raises: [StoreError].} =
+        let places = known.places(st, things)
         var along: Table[int64, seq[LinePoint]]
         for p in places:
           for s in p.stretches:
             if s.thing notin along:
               along[s.thing] = distance.along(st, s.thing)
-        placesJson(places, along),
-      kind = ufJson,
+        result.text = placesJson(places, along),
     )
+  for l in linesOf(g, lnValue):
+    if l.name == name:
+      let line = l
+      return makeFile(
+        g,
+        dir,
+        name,
+        ufCsv,
+        line.tables & distance.tables,
+        ticked,
+        proc(st: Session, things: seq[int64]): FileText {.raises: [StoreError].} =
+          var made: seq[(int64, seq[float])]
+          for id in things:
+            let sample = sampled(distance.along(st, id), line.make(st, id))
+            if sample.anyIt(not it.isNaN):
+              made.add (id, sample)
+          result.text = linesCsv(made),
+      )
+  Made(status: failure(g, "nch map", ~"the map has no data called '{name}'"))
 
-proc valuesHad(g: Globals, c: Chosen): seq[MapLine] {.raises: [StoreError].} =
-  ## The values that any thing of the selection has, from the data as they are (work not yet done, a ride's terrain not
-  ## stored, is not started here: the page is not to wait for it).
-  let values = linesOf(g, c.subject.name, lnValue)
-  if values.len == 0:
-    return
+proc valuesHad(g: Globals): seq[MapLine] {.raises: [StoreError].} =
+  ## The values that any activity of the selection has, from the data as they are (work not yet done, a ride's terrain
+  ## not stored, is not started here: the page is not to wait for it).
   let st = openSession(g)
   defer:
     st.close()
   st.reading:
-    let things = thingsOf(st, c.subject, none(seq[int64]))
-    for l in values:
+    let things = thingsOf(st, mapped(g), none(seq[int64]))
+    for l in linesOf(g, lnValue):
       for id in things:
         if l.make(st, id).anyIt(not it.value.isNaN):
           result.add l
           break
 
-proc makePage(g: Globals, c: Chosen, dir: string): Made =
-  ## Make the page: every frame of the subject, those shown by default ticked (it fetches the data of each frame it
-  ## shows).
+proc makePage(g: Globals, dir: string): Made =
+  ## Make the page, which fetches its data.
   try:
-    let path = cacheFile(dir, fileStem(c.subject.name, none(string)), ufHtml)
-    writeAtomic(
-      path,
-      pageHtml(
-        c.listed, valuesHad(g, c), g.selectedPicks(c.subject), c.subject.name, g.theme
-      ),
-    )
+    let path = cacheFile(dir, fileStem("page"), ufHtml)
+    writeAtomic(path, pageHtml(valuesHad(g), g.selectedPicks(mapped(g)), g.theme))
     result = Made(paths: @[path])
   except IOError, OSError:
     result = Made(status: cannotWrite(g, "nch map", dir))
@@ -273,33 +218,21 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   of pkOk:
     discard
   let p = parsed.params
-  let chosen = chooseView(g, mapFramePoint, p.asked, "a map", defaultSubject)
-  if chosen.kind != pkOk:
-    return usageError(g, "nch map", usageText(g, g.room(osErr)), chosen.problem)
-  let c = chosen.params
   runView(
     g,
     p.web,
     View(
       command: commandName,
-      address: commandName & "/" & c.subject.name,
-      # (the address keeps the subject; the data are those of the selection when the page is asked for)
+      address: commandName,
+      # (the data are those of the selection when the page is asked for)
       nothing: proc(): Option[int] =
-        stopIfEmpty(g, c.subject, true, "nch map"),
+        stopIfEmpty(g, mapped(g), true, "nch map"),
       page: proc(dir: string): Made =
-        makePage(g, c, dir),
-      frame: proc(name, dir: string): Made =
-        # the data of one frame, or of the plots, which the page fetches
-        let made = makeAsked(g, c, name, p.things, dir)
-        if made.isSome:
-          return made.get
-        let one = chooseFrames(c.listed, c.subject.name, @[name], "a map")
-        if one.kind != pkOk:
-          return
-            Made(status: usageError(g, "nch map", usageText(g, g.room(osErr)), one.why))
-        makeFrames(g, c, one.params, p.things, dir),
+        makePage(g, dir),
+      data: proc(name, dir: string): Made =
+        makeData(g, name, p.things, dir),
       files: proc(dir: string): Made =
-        makeFrames(g, c, c.frames, none(seq[int64]), dir),
-      frameAsked: p.asked.frame,
+        makeRoutes(g, dir),
+      asked: p.data,
     ),
   )

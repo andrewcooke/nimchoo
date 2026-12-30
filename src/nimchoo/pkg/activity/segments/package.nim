@@ -20,7 +20,8 @@
 ##
 ## **The segments are a subject** (`subject.nim`): each user has a segments selection (their rows of `sectors/chosen`),
 ## which an import makes the segments of the new activities (`imported.nim`, to `importer/after`), as the climbs
-## selection is the climbs', and which the views show (`nch map segments`: `mapframes.nim`; the summary: each segment
+## selection is the climbs', and which the views show (`nch map`, as what picks out
+## parts of the routes: `sectors/mapplaces.nim`; the summary: each segment
 ## and your efforts on it, `sectors/attemptsection.nim`).
 ##
 ## **`nch segments`** (`command.nim`) is the command of every kind of sector (`sectors/kindcommand.nim`), with nothing
@@ -32,7 +33,7 @@
 import ../../../core/[extension, manifest]
 import ../../spine/importer/after
 import ../../registry/upkeep/upkeep
-import ./[command, imported, kept, mapframes, sectorkind, segmentvalues, subject]
+import ./[command, imported, kept, sectorkind, segmentvalues, subject]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[
@@ -40,12 +41,12 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     contribute(upkeepPoint, segmentNamesTask),
     contribute(afterImportPoint, selectNewSegments),
     sectorkind.contribution(),
-  ] & subject.contributions() & mapframes.contributions() & segmentvalues.contributions()
+  ] & subject.contributions() & segmentvalues.contributions()
 
 const package* = Package(
   depends: @[
-    "activities", "cache", "db", "geo", "importer", "map", "names", "profiling", "ride",
-    "roads", "sectors", "series", "subject", "summary", "ui", "upkeep", "user", "args",
+    "db", "geo", "importer", "names", "profiling", "ride", "roads", "sectors", "series",
+    "subject", "summary", "ui", "upkeep", "user", "args",
   ],
   fragments: @[fragment("001-schema.sql")], # segment, segment_unmade
   commands: @[

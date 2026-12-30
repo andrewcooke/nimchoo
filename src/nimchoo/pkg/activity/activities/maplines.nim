@@ -66,22 +66,11 @@ proc contributions*(): seq[Contribution] =
   result.add contribute(
     mapLinePoint,
     MapLine(
-      subject: "activities",
-      tables: readTables,
-      name: "distance",
-      kind: lnDistance,
-      along: makerOf(rdDistance),
+      tables: readTables, name: "distance", kind: lnDistance, along: makerOf(rdDistance)
     ),
   )
   result.add contribute(
-    mapLinePoint,
-    MapLine(
-      subject: "activities",
-      tables: readTables,
-      name: pathName,
-      kind: lnPath,
-      path: path,
-    ),
+    mapLinePoint, MapLine(tables: readTables, name: pathName, kind: lnPath, path: path)
   )
   for ch in Recorded:
     if ch == rdDistance:
@@ -89,7 +78,6 @@ proc contributions*(): seq[Contribution] =
     result.add contribute(
       mapLinePoint,
       MapLine(
-        subject: "activities",
         tables: readTables & (if ch == rdCadence: @["tagged"] else: @[]),
         kind: lnValue,
         name: frameName(ch),
@@ -103,7 +91,6 @@ proc contributions*(): seq[Contribution] =
   result.add contribute(
     mapLinePoint,
     MapLine(
-      subject: "activities",
       tables: readTables & @["tagged"],
       kind: lnValue,
       name: "steps",
@@ -116,7 +103,6 @@ proc contributions*(): seq[Contribution] =
   result.add contribute(
     mapLinePoint,
     MapLine(
-      subject: "activities",
       tables: readTables,
       kind: lnValue,
       name: timeName,

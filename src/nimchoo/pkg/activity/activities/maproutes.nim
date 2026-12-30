@@ -1,16 +1,15 @@
-## The frame of the activities on a map (`map/frames`): their routes, a GeoJSON file made from the data as they are,
-## for the activities the map is of.  Its style (a template the user can edit) is shipped here, next to it.
+## The routes of the activities as a file for other programs, offered to the map (`map/lines`, `lnRoutes`): GeoJSON,
+## made from the data as they are.  (The page draws them from their positions: `maplines.nim`.)
 
-import std/[options, sequtils, strformat]
+import std/[options, sequtils]
 import ../../../core/[errors, extension, ids, line, markup]
 import ../../library/time/time
 import ../../library/ui/units
-import ../../resource/cache/unpack
 import ../../resource/db/statement
 import ../../spine/user/session
 import ../tags/sport
-import ../../view/map/[frames, geojson]
-import ./mapfeatures
+import ../../view/map/lines
+import ./routefeatures
 
 {.push raises: [].}
 
@@ -20,8 +19,8 @@ const
     ## a line does not need) so that they stray at most this far
   metresPerDegree = 111320.0
 
-proc routesOf*(st: Session, ids: seq[ActivityId]): seq[Route] {.raises: [StoreError].} =
-  ## The routes of the activities, oldest first (the climbs' frame of the rides up them uses it too).
+proc routesOf(st: Session, ids: seq[ActivityId]): seq[Route] {.raises: [StoreError].} =
+  ## The routes of the activities, oldest first.
   for r in st.db.query(
     tuple[
       id: ActivityId,
@@ -47,7 +46,7 @@ proc routesOf*(st: Session, ids: seq[ActivityId]): seq[Route] {.raises: [StoreEr
       geometry: r.geometry,
     )
 
-proc makeRoutes(st: Session, things: seq[int64]): FrameData {.raises: [StoreError].} =
+proc makeRoutes(st: Session, things: seq[int64]): FileText {.raises: [StoreError].} =
   let ids = things.mapIt(ActivityId(it))
   let routes = routesOf(st, ids)
   let n = ids.len
@@ -60,37 +59,18 @@ proc makeRoutes(st: Session, things: seq[int64]): FrameData {.raises: [StoreErro
     let missing = n - routes.len
     let verb = if missing == 1: "has" else: "have"
     result.warnings.add ~"{count(missing)} of the {count(n)} selected activities {verb} no route (no positions in the files)"
-  result.geojson = featureCollection(routes.mapIt(routeFeature(it)))
-
-const
-  routesStyle* = Bundle(
-    name: "templates/activities-map-routes.json", data: staticRead("map-routes.json")
-  ) ## (with its drawing, `routesScript`, used for other routes too: the climbs' rides)
-  routesScript* = Bundle(
-    name: "templates/activities-map-routes.js", data: staticRead("map-routes.js")
-  )
-  routesStyleKeys* = @["weight", "opacity", "picked_weight", "others_opacity"]
-    ## what the drawing of the routes reads from its style
-  routesColours* =
-    @[(key: "color", style: "route"), (key: "faint", style: "route+ctxt")]
+  result.text = featureCollection(routes.mapIt(routeFeature(it)))
 
 proc contributions*(): seq[Contribution] =
-  ## The frame of the activities, offered to the map.
+  ## The routes, offered to the map.
   @[
     contribute(
-      mapFramePoint,
-      MapFrame(
-        subject: "activities",
+      mapLinePoint,
+      MapLine(
         name: "routes",
-        summary:
-          ~"the route of each activity (several over the same road show as a glow)",
-        shown: true,
+        kind: lnRoutes,
         tables: @["activity", "route", "tagged"],
-        make: makeRoutes,
-        style: routesStyle,
-        styleKeys: routesStyleKeys,
-        colours: routesColours,
-        script: some(routesScript),
+        routes: makeRoutes,
       ),
     )
   ]

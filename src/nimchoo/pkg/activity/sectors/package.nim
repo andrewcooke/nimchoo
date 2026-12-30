@@ -47,8 +47,7 @@
 ## on.
 ##
 ## **On the map of the activities** (`mapplaces.nim`) the page is given those that are selected and that they rode,
-## each named as its kind says (`SectorKind.name`), with its gates and where the rides were on it.  What the frames of
-## the kinds have in common is in `mapframes.nim`.
+## each named as its kind says (`SectorKind.name`), with its gates and where the rides were on it.
 
 import ../../../core/[extension, manifest]
 import ../../registry/upkeep/upkeep
@@ -61,9 +60,9 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 const package* = Package(
   depends: @[
     "activities", "altitude", "db", "time", "fold", "geo", "importer", "ranks",
-    "selection", "summary", "tags", "ui", "user", "cache", "map", "ride", "series",
-    "upkeep", "profiling", "lookup", "names", "roads", "subject", "near", "args",
-    "groups", "smallmap",
+    "selection", "summary", "tags", "ui", "user", "map", "ride", "series", "upkeep",
+    "profiling", "lookup", "names", "roads", "subject", "near", "args", "groups",
+    "smallmap",
   ],
   fragments: @[
     fragment("001-schema.sql")

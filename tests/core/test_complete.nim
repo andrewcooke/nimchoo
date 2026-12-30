@@ -267,8 +267,6 @@ suite "tab completion: the real commands":
     let g = Globals(extensions: extensions)
     check complete(headSpec().docs, commands, g, @["plot", "act"]).words ==
       @["activities", "activity"]
-    check complete(headSpec().docs, commands, g, @["map", "act"]).words ==
-      @["activities"] # (the inside of an activity is no map)
     check complete(headSpec().docs, commands, g, @["calendar", "c"]).words == @[
       "climbs"
     ]

@@ -32,11 +32,11 @@ type
       ## before serving or `--file`: some status to stop with (an empty selection, said), or none to go on
     page*: proc(dir: string): Made {.closure, raises: [].}
       ## the worker: make the page in `dir` (the user part of the cache)
-    frame*: proc(name, dir: string): Made {.closure, raises: [].}
-      ## the worker: make the data of one frame in `dir`, which the page fetches
+    data*: proc(name, dir: string): Made {.closure, raises: [].}
+      ## the worker: make the data of a name in `dir`, which the page fetches (a frame of a plot)
     files*: proc(dir: string): Made {.closure, raises: [].}
       ## `--file`: make the files of the frames in `dir` (and say what goes with them)
-    frameAsked*: Option[string] ## the worker's `--frame`
+    asked*: Option[string] ## the name of the data asked of the worker
 
 type Written* = object ## A frame made, as the text of its file, and what it says.
   stem*: string ## what its file is named, without the extension: `map-activities-routes`
@@ -114,8 +114,8 @@ proc runView*(g: Globals, mode: WebMode, v: View): int =
     let made =
       if mode.kind == wkFile:
         v.files(userDir(dir.get))
-      elif v.frameAsked.isSome:
-        v.frame(v.frameAsked.get, userDir(dir.get))
+      elif v.asked.isSome:
+        v.data(v.asked.get, userDir(dir.get))
       else:
         v.page(userDir(dir.get))
     if made.status != exitOk:

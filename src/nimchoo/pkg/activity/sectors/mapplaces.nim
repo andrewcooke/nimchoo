@@ -7,9 +7,15 @@ import ../../../core/[errors, extension, line]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
 import ../../view/map/lines
-import ./[chosen, kinds, mapfeatures]
+import ./[chosen, kinds, match, routes]
 
 {.push raises: [].}
+
+proc gatesOf(st: Session, sector: int64): seq[GateLine] {.raises: [StoreError].} =
+  ## The start and the finish of the sector (the lines `overPaths` counts a pass across); none if it has no length.
+  let g = gateLines(readRoute(st, sector))
+  if g.isSome:
+    result = @[g.get.start, g.get.finish]
 
 proc places(
     st: Session, things: seq[int64]
@@ -41,12 +47,11 @@ proc places(
       )
 
 proc contributions*(): seq[Contribution] =
-  ## The places, offered to the plots of the map of the activities.
+  ## The places, offered to the map.
   @[
     contribute(
       mapLinePoint,
       MapLine(
-        subject: "activities",
         tables: @["activity", "effort", "sector", "sector_selection"],
         name: placesName,
         kind: lnPlaces,

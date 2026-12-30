@@ -2,7 +2,7 @@
 ## on any free port, and asked for things over plain HTTP.  Needs a built ./build/nch-test (the
 ## `test` task builds it); without one these tests are skipped.
 
-import std/[httpclient, json, net, os, osproc, streams, strtabs, strutils, unittest]
+import std/[httpclient, net, os, osproc, streams, strtabs, strutils, unittest]
 import nimchoo/core/line
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
@@ -129,7 +129,7 @@ suite "nch map: a real server":
     check w.url.len > 0
     check output.contains("http://localhost:")
     check code == 0 and output.contains("in the background")
-    check w.url.contains("/map/activities?token=")
+    check w.url.contains("/map?token=")
     check w.token.len == 32
     # the printed address: the token is traded for a cookie
     let c = client()
@@ -139,22 +139,19 @@ suite "nch map: a real server":
       "nch=" & w.token & "; HttpOnly; SameSite=Strict; Path=/; Max-Age="
     )
     let pinned = $r1.headers["Location"]
-    check pinned == "/map/activities" # (the subject, not the data nor the frames)
-    # with the cookie: the page, which lists the frames and fetches the data of each it shows
+    check pinned == "/map"
+    # with the cookie: the page, which fetches its data
     let withCookie = client(w.token)
     let page = withCookie.request(w.base & pinned)
     check page.code == Http200
     let html = page.body
     check html.contains("leaflet@1.9.4")
-    check html.contains("\"name\":\"routes\"")
-    let data = withCookie.request(w.base & "/map/activities?frame=routes")
+    check html.contains("['path', 'places']")
+    let data = withCookie.request(w.base & "/map?data=path")
     check data.code == Http200
-    check $data.headers["Content-Type"] == "application/geo+json"
-    check parseJson(data.body)["features"].len == 2
-    check withCookie.request(w.base & "/map/activities?frame=nonesuch").code == Http500
-      # (the worker says it is not a frame of the subject)
-    # an address without a subject is the default one
-    check withCookie.request(w.base & "/map").code == Http200
+    check ($data.headers["Content-Type"]).startsWith("text/csv")
+    check withCookie.request(w.base & "/map?data=nonesuch").code == Http500
+      # (the worker says there is no such data)
     check dirExists(f.cache / "user") and dirExists(f.cache / "system")
     check fileExists(f.cache / "server-token")
       # (the token is at the top, not in what is served)
@@ -168,11 +165,11 @@ suite "nch map: a real server":
       let (w, _, _) = start(f.db, f.cache)
       check w.url.len > 0
       for k in 1 .. 3:
-        # (a frame needs a worker, so the reply is made after the connection has gone)
-        w.resetAfterSending("/map/activities?frame=routes")
+        # (the data need a worker, so the reply is made after the connection has gone)
+        w.resetAfterSending("/map?data=path")
       sleep(1500)
       let c = client(w.token)
-      check c.request(w.base & "/map/activities?frame=routes").code == Http200
+      check c.request(w.base & "/map?data=path").code == Http200
       check c.request(w.base & "/map").code == Http200
       check w.stop() == 0
     else:
@@ -199,7 +196,7 @@ suite "nch map: a real server":
     for path in [
       "/", "/destroy", "/import?x=1", "/list?save=1", "/map?worker=1",
       "/map?db=/etc/passwd", "/map?selection=AB", "/map?state=ab12cd",
-      "/map?layers=heat", "/map/a/b", "/map/Activities", "/map/activities?frames=Heat",
+      "/map?layers=heat", "/map/a/b", "/map/activities", "/map?frame=heat",
       "/files/server-token", "/files/..%2fx.geojson", "/files/%2e%2e%2fserver-token",
       "/files/nope.geojson",
     ]:
@@ -250,10 +247,10 @@ suite "nch map: a real server":
     check w.url.len > 0
     let (_, said, code) = start(f.db, f.cache, port = w.port)
     check code == 0
-    check said.contains(w.base & "/map/activities?token=")
+    check said.contains(w.base & "/map?token=")
     check said.contains("already running")
-    check client(w.token).request(w.base & "/map/activities?frame=routes").code ==
-      Http200 # (the first server makes the data the page asks for)
+    check client(w.token).request(w.base & "/map?data=path").code == Http200
+      # (the first server makes the data the page asks for)
     check w.stop() == 0
 
   test "--stop stops the server, from another command; with none running it says so":

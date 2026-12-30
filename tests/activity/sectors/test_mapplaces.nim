@@ -1,16 +1,15 @@
 ## The climbs and segments on the map of the activities, with their gates and where the rides were on them
-## (sectors/mapplaces.nim), and the routes over those of a kind (sectors/mapframes.nim), from the data as they are.
+## (sectors/mapplaces.nim), from the data as they are.
 
-import std/[json, os, sequtils, unittest]
-import nimchoo/core/[access, extension, line]
-import nimchoo/pkg/resource/db/[access, statement]
+import std/[os, sequtils, unittest]
+import nimchoo/core/extension
+import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/sectors/[kinds, mapframes]
-import nimchoo/pkg/view/map/[frames, lines]
-from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
+import nimchoo/pkg/view/map/lines
+from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/mapworld
 
-let dir = getTempDir() / "nch-test-sectors-frames"
+let dir = getTempDir() / "nch-test-sectors-places"
 
 proc places(db: string, things: seq[int64]): seq[Place] =
   ## What the page is told of the places, for these things.
@@ -45,23 +44,3 @@ suite "sectors places":
     )
     s.close()
     check places(w.db, @[1'i64])[0].gates != before
-
-suite "sectors frames: the routes over a kind's sectors":
-  test "the routes of the rides over the sectors; none ridden is said, in the kind's name":
-    let w = world(dir, "routes-over")
-    withClimb(w.db)
-    let s = openSession(
-      w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
-    )
-    defer:
-      s.close()
-    let kind = SectorKind(name: "hills", one: "hill")
-    let sector = s.db.scalar(int64, "select id from sector")
-    let over = routesOver(s, @[sector], kind)
-    check over.warnings.len == 0
-    check kinds(parseJson(over.geojson)) ==
-      @["route"] # (ride 1 went over it; ride 2 did not)
-    let none = routesOver(s, @[], kind)
-    check none.warnings.mapIt(it.plainText) ==
-      @["you have ridden none of the selected hills"]
-    check kinds(parseJson(none.geojson)).len == 0

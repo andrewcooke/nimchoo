@@ -110,23 +110,24 @@ suite "serve request: what is asked for":
     ]:
       check route(target(bad)).isNone
   test "the command on the list, with its options, each once":
-    let r = route(target("/map?frame=heat")).get
+    let r = route(target("/map?data=heat")).get
     check not r.isFile and r.command == "map"
-    check r.args == @["--frame", "heat"]
+    check r.args == @["--data", "heat"]
     check route(target("/map")).get.args.len == 0
-    check route(target("/map?token=T&frame=heat")).get.args ==
-      @["--frame", "heat"] # (the token is not an option)
+    check route(target("/map?token=T&data=heat")).get.args ==
+      @["--data", "heat"] # (the token is not an option)
   test "a command that takes a word has it after a slash, once, if it passes the check":
-    let r = route(target("/map/climbs?frame=heat")).get
-    check r.command == "map" and r.args == @["climbs", "--frame", "heat"]
-    check route(target("/map/climbs")).get.args == @["climbs"]
+    let r = route(target("/plot/climbs?frame=heat")).get
+    check r.command == "plot" and r.args == @["climbs", "--frame", "heat"]
+    check route(target("/plot/climbs")).get.args == @["climbs"]
+    check route(target("/map/climbs")).isNone # (the map takes none)
     for bad in [
-      "/map/", "/map/Climbs", "/map/a-b", "/map/a/b", "/map/..", "/map/%2e%2e",
-      "/map/a%2Fb", "/ff/default", "/ff/", "/files",
+      "/plot/", "/plot/Climbs", "/plot/a-b", "/plot/a/b", "/plot/..", "/plot/%2e%2e",
+      "/plot/a%2Fb", "/ff/default", "/ff/", "/files",
     ]:
       check route(target(bad)).isNone
-  test "a list is never in an address: the frames of a map are chosen on its page":
-    for bad in ["/map?frames=heat", "/map?frames=routes,heat", "/map?frame=heat,routes"]:
+  test "a list is never in an address: the frames of a plot are chosen on its page":
+    for bad in ["/plot?frames=heat", "/plot?frames=form,heat", "/map?data=heat,path"]:
       check route(target(bad)).isNone
   test "plot: the subject, the period and the frame":
     let r = route(target("/plot/ff?days=2018-08..2018-09&frame=form")).get
@@ -160,17 +161,17 @@ suite "serve request: what is asked for":
       "/Map",
       "/map?worker=1",
       "/map?save",
-      "/map?frame=heat&frame=heat",
-      "/map?frame=a%20b",
-      "/map?frame=a;b",
-      "/map?frame=../../x",
+      "/map?data=heat&data=heat",
+      "/map?data=a%20b",
+      "/map?data=a;b",
+      "/map?data=../../x",
       "/map?selection=AB",
       "/map?state=zz",
       "/map?file=1",
       "/map?style=lines",
       "/map?tolerance=5",
       "/map?db=/etc/x",
-      "/map?frame=" & "+".repeat(10),
+      "/map?data=" & "+".repeat(10),
     ]:
       check route(target(bad)).isNone
 

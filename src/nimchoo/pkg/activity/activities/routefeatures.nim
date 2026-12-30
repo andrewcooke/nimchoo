@@ -1,6 +1,6 @@
-## The routes of activities as GeoJSON features for the map's frames (`mapframes.nim`).  Every feature says what it is
-## in a property `kind` ("route") and carries only facts, never colours or widths: the frame's drawing decides how
-## things look.  Pure: the geometry arrives as GeoJSON text from the database, the rest is put round it here.
+## The routes of activities as GeoJSON features for `nch map --file` (`maproutes.nim`).  Every feature says what it is
+## in a property `kind` ("route") and carries only facts, never colours or widths.  Pure: the geometry arrives as
+## GeoJSON text from the database, the rest is put round it here.
 
 import std/[json, options, strutils]
 import ../../../core/ids
@@ -28,3 +28,8 @@ proc routeFeature*(r: Route): string =
   if r.distanceM.isSome:
     props.add ",\"distance_m\":" & formatFloat(r.distanceM.get, ffDecimal, 1)
   "{\"type\":\"Feature\",\"properties\":{" & props & "},\"geometry\":" & r.geometry & "}"
+
+func featureCollection*(features: seq[string]): string =
+  ## The whole file from its features (each a GeoJSON Feature, as text): valid JSON, a feature to a line, in the order
+  ## given.
+  "{\"type\":\"FeatureCollection\",\"features\":[\n" & features.join(",\n") & "\n]}\n"

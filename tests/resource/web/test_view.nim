@@ -72,15 +72,15 @@ suite "a view, as its web options ask":
       page: proc(d: string): Made {.closure, raises: [].} =
         called[].add "page"
         Made(),
-      frame: proc(name, d: string): Made {.closure, raises: [].} =
-        called[].add "frame " & name
+      data: proc(name, d: string): Made {.closure, raises: [].} =
+        called[].add "data " & name
         Made(),
       files: proc(d: string): Made {.closure, raises: [].} =
         called[].add "files"
         Made(),
     )
 
-  test "--file makes the files, unless there is nothing to show; the worker makes the page or the frame asked for":
+  test "--file makes the files, unless there is nothing to show; the worker makes the page or the data asked for":
     let g = fresh("run")
     var called = new(seq[string])
     check runView(g, WebMode(kind: wkFile), viewOf(called)) == exitOk
@@ -93,6 +93,6 @@ suite "a view, as its web options ask":
     check called[] == @["page"]
     called[] = @[]
     var v = viewOf(called)
-    v.frameAsked = some("heat")
+    v.asked = some("heat")
     check runView(g, WebMode(kind: wkWorker), v) == exitOk
-    check called[] == @["frame heat"]
+    check called[] == @["data heat"]

@@ -3,7 +3,7 @@ import nimchoo/core/extension
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/registry/subject/subjects
-import nimchoo/pkg/view/map/[frames, lines]
+import nimchoo/pkg/view/map/lines
 from nimchoo/registry import extensions
 
 func ride(kms: varargs[float]): seq[LinePoint] =
@@ -95,21 +95,17 @@ suite "map lines: the places selected":
     check $made[1]["on"] == "[[7,0.025,0.1],[8,0.0,1.0]]"
 
 suite "map lines: those of the program":
-  test "a subject with lines has one distance and one path, and two values shown at first; no line has the name of a frame":
+  test "one of each but the values, of which two are shown at first and one is the time; each name is its own":
     let all = extensions.get(mapLinePoint)
-    check all.len > 0
-    for subject in all.mapIt(it.subject).deduplicate:
-      checkpoint subject
-      let mine = all.filterIt(it.subject == subject)
-      check mine.countIt(it.kind == lnDistance) == 1
-      check mine.allIt(isWord(it.name)) # (else the page cannot ask for it)
-      check mine.allIt(it.kind != lnValue or it.title.len > 0)
-      check mine.filterIt(it.kind == lnPath).mapIt(it.name) == @[pathName]
-      check mine.countIt(it.kind == lnValue and it.shown) == 2
-      check mine.countIt(
-        it.kind == lnValue and it.name == timeName and it.unit == "s" and it.fromPlace
-      ) == 1
-      let names =
-        mine.mapIt(it.name) &
-        extensions.get(mapFramePoint).filterIt(it.subject == subject).mapIt(it.name)
-      check names.deduplicate.len == names.len
+    for kind in LineKind:
+      if kind != lnValue:
+        check all.countIt(it.kind == kind) == 1
+    check all.allIt(isWord(it.name)) # (else the page cannot ask for it)
+    check all.mapIt(it.name).deduplicate.len == all.len
+    check all.filterIt(it.kind == lnPath)[0].name == pathName
+    check all.filterIt(it.kind == lnPlaces)[0].name == placesName
+    check all.allIt(it.kind != lnValue or it.title.len > 0)
+    check all.countIt(it.kind == lnValue and it.shown) == 2
+    check all.countIt(
+      it.kind == lnValue and it.name == timeName and it.unit == "s" and it.fromPlace
+    ) == 1
