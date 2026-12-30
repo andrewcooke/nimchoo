@@ -12,8 +12,9 @@
   const { L, map, helpers: h } = ctx, s = ctx.style;
   const sameRoadM = 15;           // two sectors are on the same road if their points are this close
   const sameRoadLengthM = 60;     // ... along at least this length (so roads that merely cross are not the same road)
-  const roundingStepM = 10;       // the longest side corner cutting is given (so a corner is rounded close to it) ...
-  const cleanM = 1;               // ... and how far the points kept after it may stray from the curve (the rest are dropped)
+  const reach = 5;                // a band is worked out from the road at so many points in its distance from it
+  const cleanM = 1;               // how far the points kept of it may stray from the curve (the rest are dropped)
+  const pickedPx = 5;             // the one picked out in the list is at least this wide, in pixels, however far out
 
   // how far from the road (in metres, negative: to the right of the direction of travel) the middle of a lane is.  The lanes
   // alternate sides of the road: 0 to the right, 1 to the left, 2 further right, 3 further left ...
@@ -71,6 +72,31 @@
     return lanes;
   }
 
+  // a smooth curve beside a road, `off` metres from it: the road is evened out over about half that length, and what would be
+  // nearer to it than that (on the inside of a tight turn, where there is no such curve but a loop) is left out
+  function beside(road, off) {
+    const [lon0, lat0] = road[0], ky = h.metresPerDegree, kx = ky * Math.cos(lat0 * Math.PI / 180);
+    const p = h.densifyPath(road, Math.abs(off) / reach).map((q) => [(q[0] - lon0) * kx, (q[1] - lat0) * ky]), n = p.length;
+    const weights = Array.from({ length: reach + 1 }, (_, j) => Math.exp(-0.5 * (j / (reach / 2)) ** 2));
+    const even = p.map((_, i) => {
+      const w = Math.min(reach, i, n - 1 - i);                    // (less near the ends, which stay where they are)
+      let x = 0, y = 0, all = 0;
+      for (let j = -w; j <= w; j++) { const k = weights[Math.abs(j)]; x += k * p[i + j][0]; y += k * p[i + j][1]; all += k; }
+      return [x / all, y / all];
+    });
+    const line = [], nearest = (off * 0.95) ** 2;
+    for (let i = 0; i < n; i++) {
+      const a = even[Math.max(0, i - 1)], b = even[Math.min(n - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (d === 0) continue;
+      const x = even[i][0] - off * (b[1] - a[1]) / d, y = even[i][1] + off * (b[0] - a[0]) / d;
+      let clear = true;
+      for (let j = Math.max(0, i - 6 * reach); clear && j <= Math.min(n - 1, i + 6 * reach); j++)
+        clear = (even[j][0] - x) ** 2 + (even[j][1] - y) ** 2 > nearest;
+      if (clear) line.push([x / kx + lon0, y / ky + lat0]);
+    }
+    return h.simplifyPath(h.smoothPath(line, ctx.common.smooth_rounds), cleanM);
+  }
+
   const lanes = lanesOf(features);
   const placed = [];
   const layer = L.geoJSON({ type: 'FeatureCollection', features }, {
@@ -87,9 +113,7 @@
   // each in its lane, and as wide in pixels as its width in metres whenever the zoom changes
   placed.forEach(([f, original, l]) => {
     const off = offsetM(lanes.get(f.properties.id));
-    const road = h.simplifyPath(original, Math.abs(off) * 0.35);       // (so that hairpins do not make loops)
-    const beside = h.densifyPath(h.offsetPath(road, off), roundingStepM);
-    const drawn = h.simplifyPath(h.smoothPath(beside, ctx.common.smooth_rounds), cleanM);
+    const drawn = beside(original, off);
     l.setLatLngs(L.GeoJSON.coordsToLatLngs(drawn, 0));
   });
   // those that are ticked (`on`), the one the mouse is on in the list in its colour and the others faded
@@ -100,10 +124,15 @@
     for (const [f, , l] of placed) {
       const id = String(f.properties.id), me = id === at;
       if (on(id) !== layer.hasLayer(l)) { if (on(id)) layer.addLayer(l); else layer.removeLayer(l); }
-      l.setStyle({ weight, color: me ? s.cursor : s.color, opacity: at === null || me ? s.opacity : s.others_opacity });
+      l.setStyle({ weight: me ? Math.max(weight, pickedPx) : weight, color: me ? s.cursor : s.color, opacity: me ? 1 : at === null ? s.opacity : s.others_opacity });
     }
   };
-  const point = (id) => { at = id; update(); };
+  // (the one picked out is over the routes while it is)
+  const point = (id) => {
+    at = id;
+    update();
+    for (const [f, , l] of placed) if (layer.hasLayer(l)) { if (String(f.properties.id) === at) l.bringToFront(); else l.bringToBack(); }
+  };
   const caption = features.length ? h.counted(features.length, ctx.name) : '';
   return { bounds: layer.getBounds(), rank: 2, update, point, caption };
 }

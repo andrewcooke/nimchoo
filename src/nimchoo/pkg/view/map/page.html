@@ -46,31 +46,6 @@
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const mix = (a, b, t) => '#' + a.map((x, i) => Math.round(x + (b[i] - x) * t).toString(16).padStart(2, '0')).join('');
 
-  // the points of a path moved `offsetM` metres to the left of the direction of travel (negative: to the right).
-  // At a corner the point moves along the bisector, at most twice as far, so that a sharp bend does not make a spike.
-  function offsetPath(points, offsetM) {
-    const n = points.length;
-    if (n < 2 || offsetM === 0) return points;
-    const kx = metresPerDegree * Math.cos(points[0][1] * Math.PI / 180), ky = metresPerDegree;
-    const xy = points.map((p) => [p[0] * kx, p[1] * ky]);
-    const direction = [];                                         // the unit direction of each segment (null if it has no length)
-    for (let i = 0; i + 1 < n; i++) {
-      const dx = xy[i + 1][0] - xy[i][0], dy = xy[i + 1][1] - xy[i][1], d = Math.hypot(dx, dy);
-      direction.push(d > 0 ? [dx / d, dy / d] : null);
-    }
-    const nearest = (i, step) => { for (let j = i; j >= 0 && j < direction.length; j += step) if (direction[j]) return direction[j]; return null; };
-    return points.map((p, i) => {
-      const before = nearest(i - 1, -1) || nearest(i, 1), after = nearest(i, 1) || nearest(i - 1, -1);
-      if (!before || !after) return p;
-      const n1 = [-before[1], before[0]], n2 = [-after[1], after[0]];
-      let bx = n1[0] + n2[0], by = n1[1] + n2[1];
-      const len = Math.hypot(bx, by);
-      if (len < 1e-9) { bx = n1[0]; by = n1[1]; } else { bx /= len; by /= len; }
-      const scale = 1 / Math.max(bx * n1[0] + by * n1[1], 0.5);
-      return [p[0] + bx * offsetM * scale / kx, p[1] + by * offsetM * scale / ky].concat(p.slice(2));
-    });
-  }
-
   // corner cutting (Chaikin): each corner is replaced by two points a quarter of the way along each side, again and again, so
   // that a polyline becomes a smooth curve that stays close to it (it never swings out past a corner, as some splines do).  The
   // ends stay where they are, and the height (a third number) is carried along.
@@ -131,7 +106,7 @@
   const popup = (layer, html) => { if (!lines.length) layer.bindPopup(html); };
   // on such a page a click on what is drawn of a place selected (a climb), beside its road, is on the place (see `onDrawn`)
   const placed = (layer, id) => { if (lines.length) layer.on('click', (e) => { if (onDrawn(String(id), e)) L.DomEvent.stopPropagation(e); }); };
-  const helpers = { counted, popup, placed, metresPerDegree, text, metresPerPixel, rgb, mix, offsetPath, smoothPath, simplifyPath, densifyPath };
+  const helpers = { counted, popup, placed, metresPerDegree, text, metresPerPixel, rgb, mix, smoothPath, simplifyPath, densifyPath };
 
   // --- the frames: what is common to them (map-style.json), and each with its file, its own style and the name of its drawing
   const common = {{{style}}};
@@ -285,8 +260,9 @@
   function overPlace(s) {
     for (const d of shownNow()) if (d.drawn && d.point) d.point(s && s.id);
     pointed.clearLayers();
-    if (!s) return;
-    const [[thing, stretches]] = s.of, f = frameOf(s);
+    const f = s && frameOf(s);
+    if (!s || (f && f.shown && s.shown)) return;                   // (what is drawn of it is picked out; else, the road there)
+    const [[thing, stretches]] = s.of;
     if (paths.has(thing)) pointed.addLayer(L.polyline(pieceOf(paths.get(thing), ...stretches[0]), { color: f && f.style.cursor || {{{focus}}}, weight: 6, interactive: false }));
   }
   function comparePlace(s) {

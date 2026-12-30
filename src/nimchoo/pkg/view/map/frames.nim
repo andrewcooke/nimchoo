@@ -14,7 +14,7 @@
 ## with `?frame=NAME`).  `ctx` has `map` and `L` (Leaflet), `name` (the frame's), `style` (its own, filled in),
 ## `common` (`map-style.json`), `shared` (an object that the drawings of the page see, made anew when all are drawn
 ## again: the lanes that the climbs have taken, for the segments), `helpers` (`popup`, in place of Leaflet's
-## `bindPopup`, `text`, `counted`, `offsetPath`, `smoothPath`, `simplifyPath`, `metresPerDegree`, `metresPerPixel`,
+## `bindPopup`, `text`, `counted`, `smoothPath`, `simplifyPath`, `metresPerDegree`, `metresPerPixel`,
 ## `rgb`, `mix`: see `page.html`) and `add(layer, z)`.  **Every layer of the frame goes through `add`**, never onto the
 ## map directly: the page shows and hides a frame (its box in the list of frames) by putting its layers on the map or
 ## taking them off, in order of `z` (so what is underneath does not depend on the order frames are shown in: the heat

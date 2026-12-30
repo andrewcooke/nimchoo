@@ -430,6 +430,13 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+Climbs and segments are drawn as curves (2026-12-30, the author asked why they were polygons): the road had been cut to
+a few straight sides before it was moved aside, so that hairpins made no loops, and only the corners were rounded.  Now
+a band is the curve at its distance from the road, evened out over about half that distance, without what would be
+nearer to the road than it should be (the loops).  The one picked out in a list is drawn alone, over the routes and at
+least 5 pixels wide, as a band seen from far out is thinner than a pixel; the road under it is marked only if it is not
+drawn itself.
+
 The web server goes on in the background (2026-12-30, the author, who put it there by hand each time): the first `nch
 map` was the server, and held its terminal; now every command makes sure that there is a server, opens its page and
 returns.  The server is a copy of the process in a session of its own (`child/detached`), with nothing open that it was

@@ -61,10 +61,7 @@ What a reload keeps, built into each step as it is made:
   click.
 * unticked rides stay so, new ones start ticked; all, if none would be.
 
-Next is 6 (state of 2026-12-30; not yet given the go-ahead).  Asked, not
-answered: should the pages of `nch map` and `nch plot` say that the
-theme could not be read (the server is in the background, so the
-warning is only seen when a command is run)?  To judge with a mixed
+Next is 6 (state of 2026-12-30; not yet given the go-ahead).  To judge with a mixed
 selection: activities in the list are cut in the middle, which says
 little when all end at the same place (cut them at the end, or leave
 out the finish time and the sport?).
