@@ -4,7 +4,7 @@
 ## however it ends: there is nothing to clean up after one that was killed.  (Not on the database itself, whose locks
 ## are SQLite's.)  Where there are no such locks (not POSIX), no import is ever seen.
 
-import std/os
+import std/[options, os]
 when defined(posix):
   import std/posix
 
@@ -31,19 +31,23 @@ when defined(posix):
     result = fcntl(fd, F_GETLK, addr lock) == 0 and lock.l_type != cshort(F_UNLCK)
     discard close(fd)
 
-  proc startImport*(db: string): tuple[alone: bool, importing: Importing] =
-    ## Say that this process is importing into the database at the path (whose directory is there); not `alone`: another
-    ## is, and this one must not.  If the file cannot be made the import goes on, unseen.
+  proc startImport*(db: string): Option[Importing] =
+    ## Say that this process is importing into the database at the path, which need not be there yet; none: another is,
+    ## and this one must not.  If the file cannot be made the import goes on, unseen.
     if db == ":memory:":
-      return (true, Importing(fd: -1))
+      return some(Importing(fd: -1))
+    try:
+      createDir(parentDir(db))
+    except OSError, IOError:
+      return some(Importing(fd: -1)) # (opening the database will say what is wrong)
     let fd = posix.open(cstring(db.lockPath), O_RDWR or O_CREAT or O_CLOEXEC, 0o644)
     if fd < 0:
-      return (true, Importing(fd: -1))
+      return some(Importing(fd: -1))
     var lock = wholeFile(cshort(F_WRLCK))
     if fcntl(fd, F_SETLK, addr lock) != 0 and errno in [EACCES, EAGAIN]:
       discard close(fd)
-      return (false, Importing(fd: -1))
-    (true, Importing(fd: fd))
+      return none(Importing)
+    some(Importing(fd: fd))
 
   proc finish*(i: Importing) =
     ## The import has ended.
@@ -54,17 +58,11 @@ else:
   proc importRunning*(db: string): bool =
     false
 
-  proc startImport*(db: string): tuple[alone: bool, importing: Importing] =
-    (true, Importing(fd: -1))
+  proc startImport*(db: string): Option[Importing] =
+    some(Importing(fd: -1))
 
   proc finish*(i: Importing) =
     discard
-
-proc waitForImport*(db: string) =
-  ## Return when no other process is importing into the database at the path.  (It looks again and again: to be woken by
-  ## the system it would have to take the lock, and others would see that as an import.)
-  while importRunning(db):
-    sleep(200)
 
 const
   importRunningText* = "an import is running: try again when it has finished"

@@ -1,7 +1,7 @@
 ## What `nch` does with its command line (`nimchoo/head.nim`): the options before the command, the dispatch and its exit
 ## codes, and the log of a run (`src/nch.nim` is a main module, so it is tested through this).
 
-import std/[os, sequtils, strutils, unittest]
+import std/[options, os, sequtils, strutils, unittest]
 import nimchoo/core/[globals, line, optdoc]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/importing
@@ -40,8 +40,8 @@ suite "nch: the options before the command, and the command":
     let text = readFile(log)[before .. ^1] # (what this run added)
     check "users     run" in text and "users     exit       0" in text
   test "while an import runs on the database, every command says so and ends; the usage does not":
-    let (alone, importing) = startImport(db)
-    check alone
+    let importing = startImport(db)
+    check importing.isSome
     proc status(args: seq[string]): int =
       forked(
         proc(): int {.raises: [].} =
@@ -60,13 +60,13 @@ suite "nch: the options before the command, and the command":
     check status(on & @["users", "--help"]) == exitOk
     check status(@["--db", dir / "y.db", "--no-network", "users"]) == exitOk
       # (another database)
-    importing.finish()
+    importing.get.finish()
     check status(on & "users") == exitOk
   test "with --wait a command waits for the import to end, and then runs":
     let other = dir / "z.db"
     let importer = started(
       proc(): int {.raises: [].} =
-        let (alone, _) = startImport(other)
+        let alone = startImport(other).isSome
         sleep(500)
         ord(alone) # (it ends without saying so, as one that is killed)
     )
@@ -76,6 +76,17 @@ suite "nch: the options before the command, and the command":
     check runNch(@["--db", other, "--no-network", "--wait", "users"]) == exitOk
     check not importRunning(other)
     check importer.ended == 1
+  test "an import says that it runs before it makes the database":
+    let made = dir / "new" / "w.db"
+    let importer = started(
+      proc(): int {.raises: [].} =
+        runNch(@["--db", made, "--no-network", "import", dir / "nonesuch.fit"])
+    )
+    while not fileExists(made):
+      sleep(1)
+    check fileExists(made & "-import")
+    discard importer.ended
+    check not importRunning(made)
   test "the globals of a command know the whole registry":
     let g = withRegistry(Globals())
     check "users" in g.commandNames and g.commandNames == allCommands.mapIt(it.name)

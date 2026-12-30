@@ -19,7 +19,8 @@
 ## * **Spatial conditions** (`distance.nim`): `withinSql`, whether a geometry comes within a distance of a point,
 ##   quickly (the distance in degrees decides first, the exact one only near the edge), for the searches by place.
 ## * **An import running** (`importing.nim`) is known by a lock on a file beside the database; while there is one, any
-##   other `nch` says so and ends, with status 1 (`head.nim`; not `--help`, `--version`, `--config` or completion).
+##   other `nch` says so and ends, with status 1, or with `--wait` runs when it has ended (`head.nim`; not `--help`,
+##   `--version`, `--config` or completion).
 ## * **What was given by hand** (`given.nim`) is kept as the commands that give it again, in a script beside the
 ##   database that `db --delete` leaves; it is run before and after every import.
 ## * **Recording what is read and written**: `startRecording()`, `recordedWrites()` and `stopRecording()` (`access.nim`)

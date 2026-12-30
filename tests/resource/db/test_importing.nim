@@ -1,6 +1,6 @@
 ## Whether an import is running, asked from another process (the lock is a process's: its own does not stop it).
 
-import std/[os, unittest]
+import std/[options, os, unittest]
 import nimchoo/pkg/resource/db/importing
 import ../../support/forked
 
@@ -20,24 +20,24 @@ suite "db: an import running":
     proc startable(): bool =
       forked(
         proc(): int {.raises: [].} =
-          ord(startImport(db).alone)
+          ord(startImport(db).isSome)
       ) == 1
 
     check not running() and not fileExists(db & "-import") # (looking makes nothing)
-    let (alone, importing) = startImport(db)
-    check alone and running() and not startable()
-    importing.finish()
+    let importing = startImport(db)
+    check importing.isSome and running() and not startable()
+    importing.get.finish()
     check not running() and startable()
 
   test "one that ended without saying so is not seen, though its file is there":
     let db = dir / "b.db"
     check forked(
       proc(): int {.raises: [].} =
-        ord(startImport(db).alone)
+        ord(startImport(db).isSome)
     ) == 1
     check fileExists(db & "-import") and not importRunning(db)
-    check startImport(db).alone
+    check startImport(db).isSome
 
   test "a database in memory is no other process's":
-    check not importRunning(":memory:") and startImport(":memory:").alone
+    check not importRunning(":memory:") and startImport(":memory:").isSome
     check not fileExists(":memory:-import")

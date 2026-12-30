@@ -4,7 +4,7 @@
 ## Options that every command can use (which database, which user) come before the command name and are parsed here.
 ## With no command, `nch` runs what one package provides for that (`registry.alone`: the summary).
 
-import std/[algorithm, options, sequtils, sets, strformat, strutils, terminal]
+import std/[algorithm, options, os, sequtils, sets, strformat, strutils, terminal]
 import ./[completion, introspect, registry, settings]
 import ./core/[globals, logfile, manifest, theme]
 import ./core/registry as packageRegistry
@@ -268,13 +268,31 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
         @[],
         ~"`{unread.get}` has no part in this command (see `nch {name} -h`)",
       )
-  if not rest.anyIt(it in ["-h", "--help"]) and
-      importRunning(resolveDbPath(head.g.dbPath)):
-    # (every command, whether or not it reads the database, but not the usage of one)
-    if not head.wait:
-      return failure(g, "nch", importRunningText)
-    g.warn importWaitText
-    waitForImport(resolveDbPath(head.g.dbPath))
+  let usage = rest.anyIt(it in ["-h", "--help"])
+  let imports = not bare and not usage and provided[0].settings
+  var importing = none(Importing)
+  defer:
+    if importing.isSome:
+      importing.get.finish()
+  if not usage:
+    # (every command, whether or not it reads the database, but not the usage of one.  An import says that it runs
+    # before it does anything, so that no other command finds a database that it has only begun)
+    let path = resolveDbPath(head.g.dbPath)
+    proc free(): bool =
+      if imports:
+        importing = startImport(path)
+        importing.isSome
+      else:
+        not importRunning(path)
+
+    if not free():
+      if not head.wait:
+        return failure(g, "nch", importRunningText)
+      g.warn importWaitText
+      # (it looks again and again: to be woken by the system it would have to take the lock, and others would see that
+      # as an import)
+      while not free():
+        sleep(200)
   g.leading = args[0 ..< i]
   if name != "log": # (reading the log is not logged)
     let path = envLogPath()
@@ -288,7 +306,7 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
   result =
     if bare:
       alone.run(g)
-    elif provided[0].settings and not rest.anyIt(it in ["-h", "--help"]):
+    elif imports:
       repeatSettings(g, name, telling = false)
       let status = provided[0].run(g, rest)
       if status != exitUsage:
