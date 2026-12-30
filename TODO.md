@@ -7,9 +7,11 @@ coloured by the order of the selection (`nch activities --sort KEY
 
 * map: the activities, climbs and segments that are selected.  The
   street map is only background, and the routes are one colour.
-* list, a column at the right (so the map is squarer): the activities
-  in the selection's order, each with its colour and its box.  The
-  mouse over one picks out its curves.
+* list, a column at the right of the map (the plots have the whole
+  width): the activities in the selection's order, by date, each with
+  its colour and its box.  The mouse over one gives its whole name and
+  picks out its curves, or draws it if it is not ticked; nothing else
+  picks one out.
 * plots, two, under the map: any value (y) by distance (x), zoomed
   along x.  A line is a pass, not a ride (one ride may pass twice, in
   one colour).  Aligned at the start of each ride until a click.
@@ -56,5 +58,12 @@ What a reload keeps, built into each step as it is made:
 * only the attempts on a sector, if it is still selected; else a plain
   click.
 * unticked rides stay so, new ones start ticked; all, if none would be.
+
+Next is 4 (state of 2026-12-29; all that is done is pushed, and the
+author likes it).  Offered, not decided: more values to plot (the
+impulse so far first; heart rate zone, metres climbed so far, time
+ahead of one chosen ride); values by time, so that the heart rate is
+seen to fall at a stop; making the segments step of an import faster
+(68 s of 192 on the laptop, with 413 segments in place of 140).
 
 Later: `--sort climb-heart-rate:CLIMB` (as `climb-time:CLIMB`).
