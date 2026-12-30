@@ -121,11 +121,10 @@ suite "activities frames: the heat":
     check kinds(parseFile(frameFile(w.cache, "routes"))).len == 2
 
 suite "activities frames: the map, with the real registry":
-  test "by default the routes and the climbs, a file each":
+  test "by default the routes alone":
     let w = world(dir, "default")
     check map(w.db) == exitOk
-    check files(w.cache) ==
-      @["map-activities-climbs.geojson", "map-activities-routes.geojson"]
+    check files(w.cache) == @["map-activities-routes.geojson"]
   test "frames are chosen, in any order, once each; a file for each":
     let w = world(dir, "choose")
     withCells(w.db)
@@ -151,13 +150,14 @@ suite "activities frames: the map, with the real registry":
     let j = parseFile(path)
     check j["features"].len == 1
     check j["features"][0]["geometry"]["coordinates"][0].len == 2
-  test "--worker makes the page: every frame of the activities with its style and drawing, routes and climbs ticked":
+  test "--worker makes the page: every frame of the activities with its style and drawing, the routes alone ticked":
     let w = world(dir, "worker")
     check mapRaw(w.db, "--worker") == exitOk
     check files(w.cache) == @["map-activities.html"]
     let page = readFile(w.cache / "map-activities.html")
     for name in ["routes", "heat", "climbs", "gates", "segments"]:
       check page.contains("\"name\":\"" & name & "\"")
+    check page.count("\"shown\":true") == 1
     check page.contains("\"style\":{\"weight\":3,")
       # the style of the routes, in the page
     check page.contains("\"gap_m\":15") # and of the climbs

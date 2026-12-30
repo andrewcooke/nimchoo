@@ -99,6 +99,7 @@ effort+$    fg=BRIGHTER  bg=.bg
 rank+$      fg=scale(#0d0887, #7e03a8, #cc4778, #f0903a)
 
 map+route    fg=#475569
+map+route+ctxt  fg=#a3b1c4
 map+climb    fg=#5c636a
 map+segment  fg=#845ef7
 map+climb+cursor    fg=#1c7ed6

@@ -227,7 +227,8 @@ proc pageHtml*(
         drawers.add (drawer, drawerText(f.script.get))
     var swatches: seq[string]
     for (_, style) in f.colours:
-      if "cursor" notin style.split('+'):
+      if style.split('+').allIt(it notin ["cursor", "ctxt"]):
+        # (what it is when it is itself)
         let made = theme.mapColours(style)
         swatches.add deduplicate(@[made[0], made[^1]])
     frames.add PageFrame(

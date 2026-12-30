@@ -81,6 +81,7 @@ rank+$ fg=scale(#0d0887, #7e03a8, #cc4778, #f0903a)
 # what is drawn on the web page of a map, all inside `map` (what has no rule here is as it is elsewhere): exact colours
 # only, on a light page; `focus` is the place that rides are compared at
 map+route    fg=#475569
+map+route+ctxt  fg=#a3b1c4
 map+climb    fg=#5c636a
 map+segment  fg=#845ef7
 map+climb+cursor    fg=#1c7ed6

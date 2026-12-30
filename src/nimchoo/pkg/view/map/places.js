@@ -149,6 +149,9 @@
   }
   // the points of a path from a distance to another
   function pieceOf(p, from, to) {
-    const inside = [...p.km.keys()].filter((i) => p.km[i] > from && p.km[i] < to).map((i) => [p.lat[i], p.lon[i]]);
-    return [pointAt(p, from), pointAt(p, to)].map((q) => (q ? [[q.lat, q.lon]] : [])).reduce((a, b) => [...a, ...inside, ...b]);
+    const piece = [], end = (q) => { if (q) piece.push([q.lat, q.lon]); };
+    end(pointAt(p, from));
+    for (let i = 0; i < p.km.length; i++) if (p.km[i] > from && p.km[i] < to) piece.push([p.lat[i], p.lon[i]]);
+    end(pointAt(p, to));
+    return piece;
   }

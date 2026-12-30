@@ -29,10 +29,12 @@
 ## page nothing drawn on the map has a popup (`helpers.popup`).
 ##
 ## **The frames are for a kind of thing, the lists for each.**  Under the list of the things is one of the climbs and
-## one of the segments that are selected and that the things were on, the most ridden first; one list is open at a time.
-## What is not ticked in its list, or whose frame is not ticked, is not drawn, not marked on the plots and not found by
-## a click.  The mouse on a name picks it out (`map+climb+cursor`) and fades the others, and a click on the name
-## compares the attempts on it from its start.
+## one of the segments that are selected and that the things were on, the most ridden first; one list is open at a
+## time. What is not ticked in its list, or whose frame is not ticked, is not drawn, not marked on the plots and not
+## found by a click.  The mouse on a name picks it out (`map+climb+cursor`) and fades the others, and a click on the
+## name compares the attempts on it from its start.  While a frame of them is on (none is at first) the routes are
+## faint (`map+route+ctxt`) but where they are on what is drawn, or, when the attempts on one are compared, on that
+## one.
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
 ## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script,

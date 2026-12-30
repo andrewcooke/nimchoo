@@ -22,7 +22,7 @@ suite "climbs frames: the climbs":
     let w = world(dir, "climbs")
     withClimb(w.db)
     chooseSectors(w.db)
-    check map(w.db) == exitOk
+    check map(w.db, "--frames", "routes", "climbs") == exitOk
     check kinds(parseFile(frameFile(w.cache, "routes"))) == @["route", "route"]
     let j = parseFile(frameFile(w.cache, "climbs"))
     check kinds(j) == @["climb"]

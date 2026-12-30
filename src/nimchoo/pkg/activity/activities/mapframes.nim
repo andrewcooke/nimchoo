@@ -105,7 +105,8 @@ const
   )
   routesStyleKeys* = @["weight", "opacity", "picked_weight", "others_opacity"]
     ## what the drawing of the routes reads from its style
-  routesColours* = @[(key: "color", style: "route")]
+  routesColours* =
+    @[(key: "color", style: "route"), (key: "faint", style: "route+ctxt")]
   heatScript =
     Bundle(name: "templates/activities-map-heat.js", data: staticRead("map-heat.js"))
 

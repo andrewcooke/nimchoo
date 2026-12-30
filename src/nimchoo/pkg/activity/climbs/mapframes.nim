@@ -101,7 +101,7 @@ proc contributions*(): seq[Contribution] =
         subject: "activities",
         name: "climbs",
         summary: ~"the climbs of the selection that the activities went up",
-        shown: true,
+        shown: false,
         tables: climbTables,
         make: makeClimbs,
         style: climbsStyle,

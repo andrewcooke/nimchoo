@@ -430,6 +430,11 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The routes are faint while climbs or segments are drawn, but on those (2026-12-30, the author): the map then says where
+they are, and the rest is only context (so `map+route+ctxt`; not `hide`, which is for bookkeeping).  When the attempts
+on one are compared only that one is dark, as the plots show only it.  Both frames are off at first, with every box of
+the lists ticked, so that the page opens on the plain routes.
+
 The efforts are no longer drawn on the map (2026-12-30, the author): the frame marked the part of each ride between the
 times it crossed the gates, to look at how rides are matched, and it said nothing that the gates and the plots do not.
 The gates are now those of the climbs and segments that are on the map (selected, ticked, and their frame ticked), not
