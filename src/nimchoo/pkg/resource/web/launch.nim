@@ -182,6 +182,7 @@ proc configOf(g: Globals, token, cacheDir, command: string): ServerConfig =
     baseArgs: args,
     log: g.log,
     logCommand: command,
+    database: resolveDbPath(g.dbPath),
     identity: serverIdentity(args),
     policy: contentPolicy(libraries()),
   )

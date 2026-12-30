@@ -430,6 +430,13 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The map follows the selection (2026-12-30).  The page asks the server once and is answered when there is a change (the
+author's idea, in place of a page that asks every second): while a page waits, and only then, the server looks at the
+time and size of the database file each half second, which costs nothing, and answers when it has changed and settled,
+and no import is running.  The page then asks `nch` whether the selection is another, by a mark of what is selected, so
+that a new name does not load it again.  Refused: that `--select` tells the server, as every command that selects would
+have to know of it; watching the file by the system's means, which differ between Linux and the Mac.
+
 The activities in the lists of the pages are short (2026-12-30, the author): when each started, and where, cut at the end.
 Cut in the middle, rides to one place all ended alike.  Pointing at one says all of it.
 

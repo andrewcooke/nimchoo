@@ -320,6 +320,23 @@
     map.on('click', (e) => clicked({ lat: e.latlng.lat, lon: e.latlng.lng }, e.originalEvent.shiftKey));
   }
 
+  // --- the selection: once another is made the page is loaded again, which keeps what is set on it (`keep`).  The server answers
+  // when the database has changed (`/changed`, web/handler.nim); whether that was the selection, the program says.  Only a page
+  // that is seen waits
+  async function follow() {
+    for (let since = ''; ;) {
+      try {
+        if (document.hidden) await new Promise((seen) => document.addEventListener('visibilitychange', seen, { once: true }));
+        const answer = await fetch('/changed?since=' + since);
+        if (!answer.ok) throw new Error('HTTP ' + answer.status);
+        const stamp = await answer.text();
+        if (stamp !== since && await request('selection').then((got) => got.response.json()) !== {{{selection}}}) return location.reload();
+        since = stamp;
+      } catch (e) { await new Promise((later) => setTimeout(later, 3000)); } // (no server, for now, or it cannot say)
+    }
+  }
+  follow();
+
   // --- the keys, and what the mouse does: listed in a box by `?`, until any key or a click closes it (as in the window of `nch`).
   // Those with a `run` are the keys of the page
   const keys = [
@@ -337,7 +354,7 @@
     { part: 'list', key: 'click a name', does: 'tick it, or not' },
     { part: 'list', key: 'apply', does: 'only the parts of the routes on the climbs or segments ticked are dark' },
     { part: 'page', key: 'click a title', does: 'open it, or close it' },
-    { part: 'page', key: 'Ctrl-R', does: 'the selection as it is now' },
+    { part: 'page', key: 'Ctrl-R', does: 'the data as they are now (another selection is shown by itself)' },
     { part: 'page', key: '?', does: 'the keys', run() { help.hidden = false; } }
   ];
   const help = document.getElementById('keys');

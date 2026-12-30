@@ -85,9 +85,11 @@ proc renderPage*(
     colours: seq[string] = @[],
     lines: seq[MapLine] = @[],
     look: seq[(string, string)] = @[],
+    selection = "",
 ): string {.raises: [TemplateError].} =
   ## The page from a template text, the libraries, the css, the style, the activities to tick with their colours, the
-  ## values that can be plotted, and the colours of what is drawn (`pageColours`).  Pure.
+  ## values that can be plotted, the colours of what is drawn (`pageColours`), and the mark of what is
+  ## selected.  Pure.
   var values = newJArray()
   for l in lines:
     values.add %*{
@@ -109,6 +111,7 @@ proc renderPage*(
           ("fetch-frame", text(fetchFrameJs)),
           ("controls", text(controlsJs)),
           ("controls-css", text(controlsCss)),
+          ("selection", text(escapeJson(selection))),
           ("picks", text(scriptJson(picksJson(picks)))),
           ("lines", text(scriptJson($values))),
           ("places", text(placesJs)),
@@ -120,11 +123,12 @@ proc renderPage*(
   )
 
 proc pageHtml*(
-    lines: seq[MapLine], picks: seq[Pick], theme = Theme()
+    lines: seq[MapLine], picks: seq[Pick], theme = Theme(), selection = ""
 ): string {.raises: [TemplateError].} =
   ## The page of the activities selected (`picks`), coloured in their order (`rankColours`), with the values that can be
   ## plotted, from the templates and the libraries in use (the author's if they have put their own in the cache's
-  ## `system/` part).
+  ## `system/` part).  `selection` is the mark of what is selected, which the page sees change
+  ## (`command.selectionMark`).
   var css: string
   try:
     css = render(resolve(cssBundle).data, context(libraryValues()))
@@ -139,4 +143,5 @@ proc pageHtml*(
     rankColours(theme, picks.len),
     lines,
     pageColours.mapIt((it, theme.mapColour(it))),
+    selection,
   )

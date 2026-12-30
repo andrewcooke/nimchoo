@@ -91,6 +91,8 @@ const
     ## the subject the map is of (`subject/subjects`): its things are those selected
   pathName* = "path" ## the name of the positions (the page asks for it)
   placesName* = "places" ## the name of the places selected, likewise
+  selectionName* = "selection"
+    ## the name of what says whether the selection is another (`command.selectionMark`), likewise
   timeName* = "elapsed"
     ## the name of the time since a thing started, a value there always is (the plots may be along it)
   finestKm* = 0.01 ## the finest step, about what is ridden between two readings

@@ -12,12 +12,15 @@
 ## the page fetches: every request makes them again, so a page shows the data as they are) or a file of the cache
 ## directory (`/files/NAME`).  Anything else is "not found".
 ##
+## A page can wait for the data to change: `/changed?since=STAMP` is answered when the database file is not as it was
+## (`stampOf`), or after a while (`server.nextStamp`), without a worker; the page then asks for what it needs to know.
+##
 ## Two addresses are for `nch` itself, never for a page: `/status` (what the server is: `ServerConfig.identity`, so that
 ## a later `nch map` can open its page here instead of starting another server) and `/stop`.  They need the token in a
 ## header of their own (`X-Nch-Token`), which a browser never sends, so a web page that has the cookie cannot stop the
 ## server or read what it is.
 
-import std/[json, options, os, sequtils, strformat, strutils, uri]
+import std/[json, options, os, sequtils, strformat, strutils, times, uri]
 import ../../../core/logfile
 import ../cache/cache
 import ./[pages, request]
@@ -42,6 +45,7 @@ type
     logCommand*: string
     policy*: string
       ## the Content-Security-Policy of every reply (`libraries.contentPolicy`)
+    database*: string ## the file the workers look at
     identity*: string
       ## what the server is, as `/status` says it: the build of nch and the options its workers get (`serverIdentity`)
 
@@ -49,12 +53,18 @@ type
     meth*, target*, host*, cookie*: string
     token*: string ## the `X-Nch-Token` header ("" if none)
 
-  Step* = object
-    ## What `begin` made of a request: the reply, or a page that needs a worker run first.
-    case needsWorker*: bool
-    of false:
+  StepKind* = enum
+    skReply ## the reply is made
+    skWorker ## a page, or its data, that a worker has to make first
+    skChange ## to be answered when the database has changed
+
+  Step* = object ## What `begin` made of a request.
+    case kind*: StepKind
+    of skReply:
       reply*: Reply
-    of true:
+    of skChange:
+      since*: string ## what the database was (`stampOf`); "": nothing is known of it
+    of skWorker:
       args*: seq[string]
         ## the arguments of the worker (the same arguments give the same page)
       route: Route
@@ -97,7 +107,7 @@ proc cacheReply(cfg: ServerConfig, name: string): Reply =
 
 converter toStep(r: Reply): Step =
   ## (so that a reply that needs nothing more can be returned as it is)
-  Step(needsWorker: false, reply: r)
+  Step(kind: skReply, reply: r)
 
 proc page(cfg: ServerConfig, route: Route, r: WorkerResult): Reply =
   ## What the worker made and named first: a page, or the data a page asked for (a map's frame: GeoJSON), from the
@@ -169,13 +179,18 @@ proc answer(cfg: ServerConfig, port: int, req: Incoming): Step =
     )
   if not sameToken(cookieValue(req.cookie, cookieName), cfg.token):
     return reply(403, "forbidden: open the address that an `nch` view printed\n")
+  if t.path == changedPath:
+    let since = t.query.queryValue(sinceParam).get("")
+    if not isStamp(since):
+      return reply(404, "not found")
+    return Step(kind: skChange, since: since)
   let route = route(t, cfg.pages)
   if route.isNone:
     return reply(404, "not found")
   if route.get.isFile:
     return cacheReply(cfg, route.get.fileName)
   Step(
-    needsWorker: true,
+    kind: skWorker,
     args: cfg.baseArgs & @[route.get.command, "--worker"] & route.get.args,
     route: route.get,
   )
@@ -213,21 +228,40 @@ proc begin*(cfg: ServerConfig, port: int, req: Incoming): Step =
   ## Decide what to do with a request: answer it, or say which worker has to run for it.
   answer(cfg, port, req)
 
+proc stampOf*(database: string): string =
+  ## What the database file is now, as text that is another once anything is written to it: when it and its log of what
+  ## is not yet in it (`-wal`) were written, and their sizes; "" if there is none.
+  for path in [database, database & "-wal"]:
+    try:
+      let info = getFileInfo(path)
+      if path == database or info.size > 0:
+        let t = info.lastWriteTime
+        result.add fmt"{t.toUnix}.{t.nanosecond}-{info.size}-"
+    except OSError:
+      if path == database:
+        return ""
+
+proc changed*(cfg: ServerConfig, stamp: string): Reply =
+  ## The reply to a page that waited for a change: what the database is.  (Not in the log: a page always waits.)
+  withSecurity(reply(200, stamp), cfg.policy)
+
 proc answered*(cfg: ServerConfig, req: Incoming, step: Step): Reply =
   ## The reply of a step that did not need a worker.
-  doAssert not step.needsWorker,
-    "a step that needs a worker is finished with its result"
+  doAssert step.kind == skReply, "a step with no reply yet"
   conclude(cfg, req, step.reply)
 
 proc finish*(cfg: ServerConfig, req: Incoming, step: Step, r: WorkerResult): Reply =
   ## The reply of a step that needed a worker, given what the worker did.
-  doAssert step.needsWorker, "a step that needs no worker has its reply already"
+  doAssert step.kind == skWorker, "a step that needs no worker"
   conclude(cfg, req, page(cfg, step.route, r))
 
 proc handle*(cfg: ServerConfig, port: int, req: Incoming, run: WorkerRunner): Reply =
-  ## The reply to a request, running the worker (if there is one) with `run`.
+  ## The reply to a request, running the worker (if there is one) with `run`, and waiting for nothing.
   let step = begin(cfg, port, req)
-  if step.needsWorker:
+  case step.kind
+  of skWorker:
     finish(cfg, req, step, run(step.args))
-  else:
+  of skChange:
+    changed(cfg, stampOf(cfg.database))
+  of skReply:
     answered(cfg, req, step)

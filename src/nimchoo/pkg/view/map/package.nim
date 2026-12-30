@@ -29,6 +29,10 @@
 ## With the mouse on a name it is as if only that one were ticked, and its list applied; one whose attempts are compared
 ## (shift-click) is alone likewise.
 ##
+## **The page follows the selection.**  It waits for the server to say that the database has changed (`/changed`,
+## `web`), asks whether the selection has (`?data=selection`), and if so loads itself again; what is set on it (what is
+## not ticked, the place compared at, the zoom, the values plotted) is kept where it still means something.
+##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
 ## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script),
 ## `map.css` (its look) and `map-style.json` (the widths and opacities of what is drawn).  The css has the colours of

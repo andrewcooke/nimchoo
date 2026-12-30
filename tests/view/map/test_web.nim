@@ -174,6 +174,32 @@ suite "nch map: a real server":
       check w.stop() == 0
     else:
       skip()
+  test "a page waits for a change without holding up the rest, and then finds the selection another":
+    requireBuilt()
+    let f = fixture("changed")
+    let (w, _, _) = start(f.db, f.cache)
+    check w.url.len > 0
+    let c = client(w.token)
+    let before = c.request(w.base & "/changed").body
+    let mark = c.request(w.base & "/map?data=selection").body
+    check before.len > 0 and mark.len > 2
+    check c.request(w.base & "/map").body.contains(mark) # (the page knows its own)
+    let waiting = newSocket()
+    waiting.connect("localhost", Port(parseInt(w.port)))
+    waiting.send(
+      "GET /changed?since=" & before & " HTTP/1.1\r\nHost: localhost:" & w.port &
+        "\r\nCookie: nch=" & w.token & "\r\nConnection: close\r\n\r\n"
+    )
+    check c.request(w.base & "/map?data=selection").body == mark
+    let s = openSession(f.db, allFragments, access = allAccess, extensions = extensions)
+    s.db.execute("delete from activity_selection where activity_id = 1")
+    s.close()
+    check waiting.recvLine(timeout = 10_000).contains("200")
+    waiting.close()
+    check c.request(w.base & "/changed?since=" & before).body != before
+    check c.request(w.base & "/map?data=selection").body != mark
+    check w.stop() == 0
+
   test "without the token or with the wrong Host: forbidden":
     requireBuilt()
     let f = fixture("forbidden")

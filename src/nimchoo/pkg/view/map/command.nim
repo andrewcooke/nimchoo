@@ -3,9 +3,11 @@
 ##
 ## It is live: the page (`/map`, `map.html`) lists the activities selected when it is loaded, and fetches what it draws
 ## from the same address with `?data=NAME` (the worker with `--data`; `map-NAME.csv`), made from the data as they are.
+## The page finds out by itself that something else has been selected, and loads itself again.
+##
 ## `--file` makes the routes, as GeoJSON, for other programs (`map-routes.geojson`).
 
-import std/[math, options, sequtils, sets, strutils, tables]
+import std/[json, math, options, sequtils, sets, strutils, tables]
 import ../../../core/[errors, extension, globals, line, markup]
 import ../../library/args/[args, usage]
 import ../../library/atomic/atomic
@@ -34,7 +36,7 @@ const
     ~"Show the selected activities on a map (see `nch activities --select`), with plots of their values along the way, compared at any place you click; `?` on the page lists what it does.  The climbs and segments that are selected can pick out the parts of the routes that are on them.  It serves the page on localhost and opens it in a browser (one server serves every page, and keeps running after the command returns: `--stop` stops it); with `--file` it makes a GeoJSON file of the routes in the cache directory instead, and prints where."
   ]
   notes = @[
-    ~"The page is of the selection as it is when it is loaded: reload it to see another."
+    ~"The page follows the selection: select other activities, climbs or segments, and it shows them, keeping what you have set on it where that still means something."
   ]
 
 proc usageText*(g: Globals, room: Room): seq[Line] =
@@ -118,10 +120,19 @@ proc makeRoutes(g: Globals, dir: string): Made =
       routes.routes(st, things),
   )
 
+proc selectionMark(g: Globals, st: Session): string {.raises: [StoreError].} =
+  ## Text that is another when anything else is selected, of any subject whose things are selected themselves, or in
+  ## another order.
+  var all: string
+  for s in g.extensions.get(subjectPoint):
+    if s.via.isNone:
+      all.add s.name & " " & s.selected(st).join(" ") & "\n"
+  sha256Hex(all)[0 ..< 16]
+
 proc makeData(g: Globals, name: string, ticked: Option[seq[int64]], dir: string): Made =
   ## Make what the page asks for by `name`: a value along the distance (`linesCsv`), the paths (a row an activity: its
   ## number, then its `corners`), or the climbs and segments selected and where the activities were on them
-  ## (`placesJson`).  An activity that has none has no row.
+  ## (`placesJson`); an activity that has none has no row.  Or the mark of what is selected (`selectionMark`).
   let distance = theLine(g, lnDistance)
   if name == pathName:
     let path = theLine(g, lnPath)
@@ -156,6 +167,17 @@ proc makeData(g: Globals, name: string, ticked: Option[seq[int64]], dir: string)
             if s.thing notin along:
               along[s.thing] = distance.along(st, s.thing)
         result.text = placesJson(places, along),
+    )
+  if name == selectionName:
+    return makeFile(
+      g,
+      dir,
+      name,
+      ufJson,
+      @[],
+      ticked,
+      proc(st: Session, things: seq[int64]): FileText {.raises: [StoreError].} =
+        FileText(text: escapeJson(selectionMark(g, st))),
     )
   for l in linesOf(g, lnValue):
     if l.name == name:
@@ -194,8 +216,15 @@ proc valuesHad(g: Globals): seq[MapLine] {.raises: [StoreError].} =
 proc makePage(g: Globals, dir: string): Made =
   ## Make the page, which fetches its data.
   try:
+    # (the mark first: a selection made meanwhile is then seen as another)
+    let st = openSession(g)
+    let mark =
+      try:
+        selectionMark(g, st)
+      finally:
+        st.close()
     let path = cacheFile(dir, fileStem("page"), ufHtml)
-    writeAtomic(path, pageHtml(valuesHad(g), g.selectedPicks(mapped(g)), g.theme))
+    writeAtomic(path, pageHtml(valuesHad(g), g.selectedPicks(mapped(g)), g.theme, mark))
     result = Made(paths: @[path])
   except IOError, OSError:
     result = Made(status: cannotWrite(g, "nch map", dir))

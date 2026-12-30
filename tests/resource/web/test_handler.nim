@@ -58,6 +58,25 @@ func header(r: Reply, name: string): string =
     if k == name:
       return v
 
+suite "serve handler: a page waiting for a change":
+  test "it is answered by what the database is, without a worker, for the cookie only":
+    let s = setup("changed")
+    var cfg = s.cfg
+    cfg.database = s.cache / "x.db"
+    check stampOf(cfg.database) == ""
+    writeFile(cfg.database, "1")
+    let before = stampOf(cfg.database)
+    check isStamp(before) and before.len > 0
+    check begin(cfg, port, get("/changed")).since == ""
+    let step = begin(cfg, port, get("/changed?since=" & before))
+    check step.kind == skChange and step.since == before
+    check handle(cfg, port, get("/changed"), runner(s.fake)).body == before
+    writeFile(cfg.database & "-wal", "more")
+    check stampOf(cfg.database) != before
+    check handle(cfg, port, get("/changed", cookie = ""), runner(s.fake)).code == 403
+    check handle(cfg, port, get("/changed?since=../x"), runner(s.fake)).code == 404
+    check s.fake.calls.len == 0
+
 suite "serve handler: who may ask":
   test "no token, no cookie: forbidden, and it says what to do":
     let s = setup("none")

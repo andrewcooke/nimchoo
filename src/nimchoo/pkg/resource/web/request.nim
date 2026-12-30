@@ -88,6 +88,9 @@ const
   statusPath* = "/status"
     ## what the server is: its build and the database and user its workers look at
   stopPath* = "/stop" ## stop the server
+  changedPath* = "/changed"
+    ## for a page: answered once the database is not as it was (`?since=STAMP`), with what it is now (`isStamp`)
+  sinceParam* = "since"
   defaultPort* = 62466 ## the digits of "mchoo" on a phone keypad
 
 func encodedPath(path: string): string =
@@ -177,6 +180,10 @@ func sameToken*(a, b: string): bool =
   for i in 0 ..< a.len:
     diff = diff or (ord(a[i]) xor ord(b[i]))
   diff == 0
+
+func isStamp*(value: string): bool =
+  ## Whether it may be what the database was at a time (`handler.stampOf`).
+  value.len <= 120 and value.allCharsInSet({'0' .. '9', '.', '-'})
 
 func plainNumber*(value: string): bool =
   ## Digits and at most one dot, not starting or ending with it, up to 8 characters.

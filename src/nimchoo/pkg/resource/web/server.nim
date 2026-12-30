@@ -7,6 +7,7 @@
 import
   std/[asyncdispatch, asynchttpserver, httpcore, nativesockets, strformat, strutils]
 import ../../../core/logfile
+import ../db/importing
 import ./[handler, request, workers]
 
 {.push raises: [].}
@@ -24,7 +25,25 @@ type
     of seCannotListen, seFailed:
       why*: string
 
+const
+  changeTickMs = 500
+    ## how often the database is looked at while a page waits for it to change
+  changeWaitMs = 25_000
+    ## how long a page is kept waiting (one that has gone is noticed when it is answered)
+
 {.pop.} # (the standard library's server and its async callbacks may raise anything)
+
+proc nextStamp(database, since: string): Future[string] {.async.} =
+  ## What the database is (`stampOf`), once that is not `since`, nor changing still (the same twice, and no import is
+  ## running); or `since`, after `changeWaitMs`.
+  var last = ""
+  for k in 0 .. changeWaitMs div changeTickMs:
+    let now = stampOf(database)
+    if now.len > 0 and now != since and now == last and not importRunning(database):
+      return now
+    last = now
+    await sleepAsync(changeTickMs)
+  since
 
 proc serveForever*(
     cfg: ServerConfig,
@@ -55,26 +74,32 @@ proc serveForever*(
       # one request that goes wrong (a worker that cannot be started, a browser gone before its reply) is that
       # request's failure, logged; left to rise it would end the loop, and the server with every page it serves
       var r: Reply
+      var waited = false
       {.cast(gcsafe).}:
         # (one thread: nothing else touches the config, the log or the workers)
         try:
           let step = begin(cfg, actual, incoming)
-          if step.needsWorker:
+          case step.kind
+          of skWorker:
             let done = await workers.run(step.args)
             r = finish(cfg, incoming, step, done)
-          else:
+          of skChange:
+            waited = true
+            r = changed(cfg, await nextStamp(cfg.database, step.since))
+          of skReply:
             r = answered(cfg, incoming, step)
         except CatchableError as e: # (the top of a request in the server loop)
           r = failed(cfg, incoming, e.msg)
         try:
           await req.respond(HttpCode(r.code), r.body, newHttpHeaders(r.headers))
         except CatchableError as e: # (the top of a request in the server loop)
-          cfg.log.log(
-            lvWarn,
-            cfg.logCommand,
-            leFailed,
-            fmt"{incoming.target}: not answered: {e.msg}",
-          )
+          if not waited: # (a page that waited is often closed meanwhile)
+            cfg.log.log(
+              lvWarn,
+              cfg.logCommand,
+              leFailed,
+              fmt"{incoming.target}: not answered: {e.msg}",
+            )
       if r.stop:
         # (the loop is already waiting for the next connection: closing the socket ends the wait)
         stopping = true
