@@ -253,7 +253,7 @@
       className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path fill="' + look.focus + '" d="M0,-13 L8,10 L-8,10 Z" transform="rotate(' +
         (Math.atan2(p.east, p.north) * 180 / Math.PI).toFixed(1) + ')"/></svg>' }) }));
     const some = found.size + ' of ' + paths.size + ' ' + subject, times = [...found.values()].flat().length;
-    placeNote = !passes ? '' : 'compared at \u25b2' + (sector ? ' on ' + sector.name + ': ' + (times === 1 ? '1 attempt' : times + ' attempts') + ' by ' + some
+    placeNote = !passes ? '' : 'compared at \u25b6\ufe0e' + (sector ? ' on ' + sector.name + ': ' + (times === 1 ? '1 attempt' : times + ' attempts') + ' by ' + some
       : ': ' + some + (parts.length ? ', on ' + parts.map((s) => s.name).join(', ') + ' (shift-click: only its attempts)' : '')) + (others ? ' (r: the other way)' : '');
     say();
     showDiscs();
