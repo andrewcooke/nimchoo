@@ -284,12 +284,15 @@
     const [here] = sectorsAt(new Map([[s.id, s]]), paths, at);
     if (here) comparedAt({ lat: at.lat, lon: at.lon, east: here.pass.east, north: here.pass.north, before: here.pass.before, after: here.pass.after }, false, s.id);
   }
-  // a click on the map is on a road, or with shift on the climb or the segment there (again at the same place: on the next there).
+  // a click on the map is on a road (where the routes are faint but on some climbs and segments, on one of those: the rest is as
+  // the bare map, no place), or with shift on the climb or the segment there (again at the same place: on the next there).
   const reachOf = (lat) => onPlace * metresPerPixel(map.getZoom(), lat);
   function clicked(at, shift) {
     const onM = reachOf(at.lat), mine = there(), end = endNear(mine, paths, at, onM);
-    const to = end || at;                                         // (near where a sector starts or finishes: there exactly)
-    const near = placeNear([...paths.values()], to.lat, to.lon, Math.max(passM, onM));
+    const dark = sector ? [sector] : [...mine.values()];
+    const counts = (thing, km) => !dark.length || dark.some((s) => stretchAt(s, thing, km));
+    const placeAt = (p) => placeNear(paths, p.lat, p.lon, Math.max(passM, onM), counts);
+    const near = (end && placeAt(end)) || placeAt(at);            // (near where a sector starts or finishes: there exactly)
     const here = near && shift ? sectorsAt(mine, paths, near, end && end.sector) : [];
     if (!here.length) return comparedAt(near, false);
     const last = sector && metresApart(place, near) <= Math.max(passM, onM) ? here.findIndex((h) => h.sector === sector) : -1;
@@ -433,7 +436,7 @@
   // --- the keys, and what the mouse does: listed in a box by `?`, until any key or a click closes it (as in the window of `nch`).
   // Those with a `run` are the keys of the page; `plots`: only where there are some
   const keys = [
-    { part: 'map', key: 'click a route', does: 'compare the ' + subject + ' there', plots: true },
+    { part: 'map', key: 'click a route', does: 'compare the ' + subject + ' there (while some of it is faint, on the dark parts)', plots: true },
     { part: 'map', key: 'shift-click', does: 'only the attempts on the climb or segment there; again: the next', plots: true },
     { part: 'map', key: 'click elsewhere', does: 'from their starts again', plots: true },
     { part: 'map', key: 'r', does: 'compare them the other way', plots: true, run() { if (passes && others) comparedAt(reversed(place), true); } },

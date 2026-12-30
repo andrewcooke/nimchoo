@@ -30,9 +30,10 @@
 ## **The climbs and the segments are filters.**  Under the list of the things is one of the climbs and one of the
 ## segments that are selected and that the things were on, the most ridden first; one list is open at a time.  While a
 ## list is applied (its box `apply`, not ticked at first) the routes are faint (`map+route+ctxt`) but where they are on
-## what is ticked in it, which has its gates (`map+start`, `map+finish`), and that is marked on the plots and found by
-## a shift-click.  If nothing is ticked the routes are plain.  With the mouse on a name it is as if only that one were
-## ticked, and its list applied; one whose attempts are compared (shift-click) is alone likewise.
+## what is ticked in it, which has its gates (`map+start`, `map+finish`), and that is marked on the plots and found by a
+## shift-click; a click on a faint part is as one away from the routes.  If nothing is ticked the routes are plain.
+## With the mouse on a name it is as if only that one were ticked, and its list applied; one whose attempts are compared
+## (shift-click) is alone likewise.
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
 ## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script,

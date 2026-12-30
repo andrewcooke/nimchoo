@@ -85,11 +85,12 @@
   }
   const reversed = (p) => ({ ...p, east: -p.east, north: -p.north, before: p.after, after: p.before });
 
-  // the place on a path nearest to where the map was clicked (within `reachM`), and the direction most go there (the first's, if
-  // as many go another): { lat, lon, east, north, before, after }, or null
-  function placeNear(paths, lat, lon, reachM) {
-    const nearest = (at, m) => paths.flatMap((p) => passesOf(p, at.lat, at.lon, m));
-    const near = nearest({ lat, lon }, reachM).reduce((a, b) => (a && a.off <= b.off ? a : b), null);
+  // the place on a path nearest to where the map was clicked (within `reachM`), of the parts of the paths that count (`counts`, of
+  // a thing and a distance), and the direction most go there (the first's, if as many go another): { lat, lon, east, north,
+  // before, after }, or null
+  function placeNear(paths, lat, lon, reachM, counts) {
+    const nearest = (at, m) => [...paths].flatMap(([thing, p]) => passesOf(p, at.lat, at.lon, m).map((q) => ({ ...q, thing })));
+    const near = nearest({ lat, lon }, reachM).filter((q) => counts(q.thing, q.km)).reduce((a, b) => (a && a.off <= b.off ? a : b), null);
     if (!near) return null;
     const all = nearest(near, passM);
     let most = null, votes = 0;

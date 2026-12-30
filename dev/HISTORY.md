@@ -430,6 +430,9 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+Only the dark parts of the routes can be clicked (2026-12-30, the author): a click on a part that is faint is one on the
+bare map, and compares nothing, as what is faint is not what is being looked at.
+
 The box over the map does not say how many routes there are (2026-12-30, the author), as the lists do: it has the
 position of the pointer, written as a position is typed, what is compared, and what is wrong.
 
