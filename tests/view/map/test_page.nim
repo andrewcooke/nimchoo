@@ -92,8 +92,9 @@ suite "map page: the text":
     check h.contains("new URLSearchParams({ frame: name })")
     check h.contains("localStorage") # (the browser remembers which are ticked)
   test "the things of the selection are listed, to tick; the title says the subject":
-    let h = pageHtml("climbs", @[Pick(id: 12, label: "Cerro </script>")])
-    check h.contains("\"id\":12") and h.contains("\"label\":\"Cerro \\u003c/script>\"")
+    let h = pageHtml("climbs", @[Pick(id: 12, name: "Cerro </script>", facts: "4C")])
+    check h.contains("\"id\":12") and h.contains("\"name\":\"Cerro \\u003c/script>\"") and
+      h.contains("\"label\":\"Cerro \\u003c/script> (4C)\"")
     check h.contains("<title>Map of climbs</title>") and
       h.contains("const subject = \"climbs\"")
     check "{{" notin h and "Cerro </script>" notin h
@@ -110,7 +111,7 @@ suite "map page: the text":
     for t in builtInThemes:
       checkpoint t.name
       check rankColours(parseTheme(t.text), 5).deduplicate.len == 5
-    let two = @[Pick(id: 1, label: "a"), Pick(id: 2, label: "b")]
+    let two = @[Pick(id: 1, name: "a"), Pick(id: 2, name: "b")]
     check pageHtml(@[real("routes")], @[], two, "activities", theme).contains(
       "const colours = [\"#000000\",\"#FFFFFF\"];"
     )

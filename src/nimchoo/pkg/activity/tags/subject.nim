@@ -20,7 +20,7 @@ proc tagsOf(st: Session, activities: Sql): seq[Pick] {.raises: [StoreError].} =
     sqlOf("select distinct t.tag_id, t.tag from tagged t where t.activity_id in ") &
       activities & " order by t.tag",
   ):
-    result.add Pick(id: id, start: none(int64), short: name, label: name)
+    result.add Pick(id: id, start: none(int64), name: name)
 
 proc selectedTags(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   ## The tags of the selected activities.

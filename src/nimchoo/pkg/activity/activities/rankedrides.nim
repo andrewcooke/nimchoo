@@ -11,6 +11,7 @@ import ../../library/ui/[laidout, units, vocabulary]
 import ../../resource/db/sqltext
 import ../../spine/selection/selection
 import ../../spine/user/session
+import ../../registry/subject/subjects
 import ../ranks/[places, ranks]
 import ../../view/summary/blocks
 import ./subject

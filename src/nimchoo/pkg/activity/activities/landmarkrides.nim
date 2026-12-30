@@ -5,6 +5,7 @@ import ../../../core/[errors, extension, markup]
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../reference/names/[activity, naming, rides]
+import ../../registry/subject/subjects
 import ./subject
 
 {.push raises: [].}

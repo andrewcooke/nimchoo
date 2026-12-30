@@ -23,8 +23,10 @@ type
     id*: int64 ## the thing's number (an activity's)
     start*: Option[int64]
       ## when it began, Unix seconds; none for a thing with no time of its own (a climb)
-    short*: string ## its name in a list of them: "2026-11-21"
-    label*: string ## all of it: "2026-11-21 09:21 El Toyo and back"
+    name*: string
+      ## what tells it from the others, whole (a page cuts it to the width of its list): "Farellones₃"
+    facts*: string
+      ## what else there is to say of it, if anything: "HC, 14.5km, +1,052m, 7.2%"
 
   PickList* = proc(st: Session): seq[Pick] {.nimcall, raises: [StoreError].}
     ## Some of the subject's things, in their own order.
@@ -76,6 +78,13 @@ type
     gaps*: Option[GapList]
       ## where a line over a thing's own time breaks (a ride's pauses), so that every line of it breaks at the same
       ## places, whoever drew it; none: nowhere
+
+func label*(p: Pick): string =
+  ## All of it: "Farellones₃ (HC, 14.5km, +1,052m, 7.2%)".
+  if p.facts.len > 0:
+    p.name & " (" & p.facts & ")"
+  else:
+    p.name
 
 func emptyText*(s: Subject): Line =
   ## What a view says, as a warning, when the selection it would show is empty: nothing to show is no failure.

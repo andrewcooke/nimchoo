@@ -10,9 +10,12 @@ html, body { height: 100%; margin: 0; }
 #menus { flex: none; display: flex; align-items: flex-start; gap: 10px; }
 #menus .controls { position: static; box-sizing: border-box; max-width: 40vw; max-height: 100%; pointer-events: auto; }
 /* the lists, one under another, of which one is open: as long as there is room for over the plots */
-#lists { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; max-height: calc(100vh - 20px - var(--under)); }
+#lists { display: flex; flex-direction: column; align-items: stretch; gap: 10px; max-height: calc(100vh - 20px - var(--under)); }
 #lists .controls { min-height: 0; }
 #lists .controls.folded { flex: none; }
+#lists .controls .body { scrollbar-gutter: stable; }
+/* (folded, a list is as wide as it is open, so that they are all alike and nothing moves) */
+#lists .controls.folded .body { display: block; height: 0; padding-top: 0; padding-bottom: 0; visibility: hidden; }
 #menus .controls .long { max-height: none; }
 #menus > .controls h2 { display: none; }
 #plots { left: 10px; bottom: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;

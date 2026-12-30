@@ -18,15 +18,6 @@ import ./[chosen, kinds, listing, ranks, sorting]
 
 {.push raises: [].}
 
-func label(d: Described): string =
-  ## "Farellones₃ (HC, 14.5km, +1,052m, 7.2%)": the sector's name, then the rest of its description (a pick's label is
-  ## text).
-  let texts = d.cells.mapIt(it.plainText)
-  if texts.len < 2:
-    texts.join
-  else:
-    texts[0] & " (" & texts[1 ..^ 1].join(", ") & ")"
-
 proc sectorPicks(
     st: Session, k: SectorKind, ids: seq[int64]
 ): seq[Pick] {.raises: [StoreError].} =
@@ -36,9 +27,9 @@ proc sectorPicks(
   for d in k.describe(st, ids):
     described[d.id] = d
   for id in ids:
-    let d = described.must(id)
+    let texts = described.must(id).cells.mapIt(it.plainText)
     result.add Pick(
-      id: id, start: none(int64), short: d.cells[0].plainText, label: label(d)
+      id: id, start: none(int64), name: texts[0], facts: texts[1 ..^ 1].join(", ")
     )
 
 proc pickSectors*(st: Session, k: SectorKind): seq[Pick] {.raises: [StoreError].} =

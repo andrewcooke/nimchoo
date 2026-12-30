@@ -32,7 +32,7 @@
   // value that is NaN breaks a line (a pause).
   const frames = {{{frames}}};
   const axis = '{{axis}}';
-  const picks = {{{picks}}};     // for axis 'activity': the activities to tick, in the selection's order ({ id, start, label })
+  const picks = {{{picks}}};     // for axis 'activity': the activities to tick, in the selection's order ({ id, start, name, label })
   const day = 86400000;
   const panels = document.getElementById('panels');
   const legend = document.getElementById('legend');
@@ -45,7 +45,7 @@
   const overActivity = axis === 'activity';
   for (const [i, p] of picks.entries()) p.shown = i === 0;
   // a ride's lines and colour are known by its label: two alike (one ride recorded by two devices) are numbered
-  for (const alike of d3.group(picks, (p) => p.label).values()) alike.slice(1).forEach((p, i) => { p.label += ' (' + (i + 2) + ')'; });
+  for (const alike of d3.group(picks, (p) => p.label).values()) alike.slice(1).forEach((p, i) => { const n = ' (' + (i + 2) + ')'; p.label += n; p.name += n; });
   // each activity ticked keeps its colour while it is ticked: the first free one when it is ticked (so the ones shown are
   // the most distinct, and ticking another changes no colour already there)
   // (without the colours of the breaks, orange, red, green and grey, so that no ride looks like one: interim, 2026-11-25)

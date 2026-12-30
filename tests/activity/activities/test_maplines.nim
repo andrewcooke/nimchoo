@@ -4,9 +4,8 @@ import std/[math, os, sequtils, strutils, unittest]
 import nimchoo/core/[access, extension]
 import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/time/time
-import nimchoo/pkg/resource/db/[access, sqltext]
+import nimchoo/pkg/resource/db/access
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/activities/subject
 import nimchoo/pkg/activity/sectors/kinds
 import nimchoo/pkg/view/map/[command, lines]
 from nimchoo/registry import allFragments, extensions, newAllAccess
@@ -38,18 +37,6 @@ suite "activities: the lines of the map's plots":
     check lineOf(pathName).path(s, 1).mapIt(it.len) == @[eastbound(5.0).len]
     check lineOf("heartrate").make(s, 1).len == 0 # (it has none)
     check lineOf("elapsed").make(s, 2).len == 0
-
-  test "a ride is listed by its day, and by its time too if another listed is of that day":
-    let s = fresh("map-picks")
-    defer:
-      s.close()
-    const day = 86_400
-    s.addRide("default", "a", 10 * day + 43_200, 5.0, eastbound(5.0))
-    s.addRide("default", "b", 10 * day + 46_800, 5.0, eastbound(5.0))
-    s.addRide("default", "c", 20 * day + 43_200, 5.0, eastbound(5.0))
-    let picks = picksWhere(s, sqlOf("(1, 2, 3) order by a.id"))
-    check picks.mapIt(it.short.len) == @["1970-01-11 12:00".len, 16, "1970-01-21".len]
-    check picks.allIt(it.label.startsWith(it.short))
 
   test "on a real ride, each declares the tables it reads, and the page's address gives its file":
     let w = world("map-lines-real", ride = "2018-03-04-qdp.fit")

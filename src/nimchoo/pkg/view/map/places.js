@@ -103,7 +103,7 @@
   // the distances at which a path passes a place in its direction
   const passing = (p, place) => passesOf(p, place.lat, place.lon, passM).filter((q) => sameWay(q, place)).map((q) => q.km);
 
-  // the places selected (climbs, segments) that things were on, in their order, by number: { id, kind ("climbs"), short, label (its
+  // the places selected (climbs, segments) that things were on, in their order, by number: { id, kind ("climbs"), name, label (its
   // name, and all that is said of it), of (a Map from things to the stretches of each, [from, to] in km) }, from a file with a row
   // a stretch: the thing, the place, from, to, the kind, the name
   function sectorsOf(csv, byId) {
@@ -111,11 +111,11 @@
     for (const row of csv.trimEnd().split('\n')) {
       const [thing, id, from, to, kind, ...name] = row.split(','), t = byId.get(Number(thing));
       if (!t) continue;
-      if (!sectors.has(id)) sectors.set(id, { id, kind, short: name.join(','), label: '', of: new Map() });
+      if (!sectors.has(id)) sectors.set(id, { id, kind, name: name.join(','), label: '', of: new Map() });
       const of = sectors.get(id).of;
       of.set(t, (of.get(t) || []).concat([[Number(from), Number(to)]]));
     }
-    for (const s of sectors.values()) s.label = s.short + ' (ridden by ' + s.of.size + ' of them)';
+    for (const s of sectors.values()) s.label = s.name + ' (ridden by ' + s.of.size + ' of them)';
     return sectors;
   }
   // the stretch of a thing on a sector that a distance is in (a little outside too, as a gate is crossed beside its middle)

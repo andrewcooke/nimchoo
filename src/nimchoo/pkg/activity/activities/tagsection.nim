@@ -10,6 +10,7 @@ import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/active
 import ../../spine/selection/selection
 import ../../spine/user/session
+import ../../registry/subject/subjects
 import ../../view/summary/[blocks, sections]
 import ./subject
 

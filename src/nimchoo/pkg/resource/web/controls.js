@@ -1,18 +1,39 @@
   // the controls of a page (web/controls.js): a panel over the picture, folded to its first line and opened by a click on it
   // (the browser remembers which, as `kept`; at first it is `folded` or not), of sections: boxes to tick, or one of several to
   // choose, and a hint at the end.  It goes in `parent`.  Of the panels given the same list `among`, opening one folds the others
+  // What is said of an item is beside the panel while the mouse is on it.  A name is cut in its middle to the width that its place
+  // has (names that start alike differ at the end), the start with an ellipsis as the CSS does it and the end whole
   function controls({ parent = document.body, kept = 'nch-controls', folded = false, among = [] } = {}) {
     const make = (tag, parent, props) => parent.appendChild(Object.assign(document.createElement(tag), props));
     const panel = make('div', parent, { className: 'controls' });
     const head = make('button', panel, { className: 'head', type: 'button' });
     const body = make('div', panel, { className: 'body' });
     const hint = make('div', body, { className: 'hint' });
+    const said = make('div', document.body, { className: 'controls-said', hidden: true });
+    const wholeEnd = 14;                                          // how many letters of the end of a name are always seen
+    function named(parent, text) {
+      const letters = [...text], from = letters.length - Math.min(wholeEnd, letters.length >> 1);
+      const name = make('span', parent, { className: 'name' });
+      make('span', name, { className: 'start', textContent: letters.slice(0, from).join('') });
+      make('span', name, { textContent: letters.slice(from).join('') });
+    }
+    function say(row, text) {
+      said.hidden = !text;
+      if (!text) return;
+      said.textContent = text;
+      const p = panel.getBoundingClientRect();
+      said.style.right = (document.documentElement.clientWidth - p.left + 6) + 'px';
+      said.style.maxWidth = Math.max(0, p.left - 30) + 'px';
+      said.style.top = Math.max(0, Math.min(row.getBoundingClientRect().top, innerHeight - said.offsetHeight)) + 'px';
+    }
+    body.addEventListener('scroll', () => say(null, ''), { capture: true });
     let title = '', colour = null, listed = null;
     try { folded = (localStorage.getItem(kept) || (folded ? 'folded' : 'open')) === 'folded'; } catch (e) { /* (no storage) */ }
     function show() {
       panel.classList.toggle('folded', folded);
       head.setAttribute('aria-expanded', String(!folded));
-      head.textContent = (folded ? '\u25b8 ' : '\u25be ') + title;
+      head.textContent = (folded ? '\u25b8 ' : '\u25be ');
+      named(head, title);
       if (colour) make('span', head, { className: 'colour' }).style.background = colour;
     }
     function fold(to) {
@@ -33,7 +54,9 @@
     }
     // a box or a round one, and its text
     function item(parent, type, group, name, summary, on) {
-      const row = make('div', parent, { className: 'item', title: summary || '' });
+      const row = make('div', parent, { className: 'item' });
+      row.addEventListener('mouseenter', () => say(row, summary));
+      row.addEventListener('mouseleave', () => say(null, ''));
       const id = 'control-' + (controls.items = (controls.items || 0) + 1);
       const input = make('input', row, { type, name: group, id, checked: on });
       return { row, input, text: () => make('label', row, { htmlFor: id, textContent: name }) };
@@ -62,13 +85,14 @@
           i.input.addEventListener('change', () => changed(c));
         }
       },
-      // a box for each of the things of a kind ({ short, label, shown }: its name, and all of it with the mouse on it), in place of
+      // a box for each of the things of a kind ({ name, label, shown }: its name, and all there is to say of it), in place of
       // those listed before; how many are ticked is the panel's first line, with the `colour` of the kind.  One with a `colour` has
       // it beside its box.  A click on a name ticks only that one, or is `choose(thing)`.  `over(thing)`: the mouse is over it (null:
       // over none).  With three or more, a box above is for all of them (a dash: some are ticked); with more than `most` it only
       // unticks
       things(name, things, changed, { most = Infinity, over = () => {}, choose = null, colour = null } = {}) {
         if (listed) listed.remove();
+        say(null, '');
         const { s, h } = section('');
         listed = s;
         const list = make('div', s, { className: 'long' });
@@ -81,7 +105,7 @@
             every.indeterminate = n > 0 && n < things.length;
             every.disabled = n === 0 && things.length > most;
           }
-          this.title(things.length === 1 && n === 1 ? things[0].short : n + ' of ' + things.length + ' ' + name, colour);
+          this.title(things.length === 1 && n === 1 ? things[0].name : n + ' of ' + things.length + ' ' + name, colour);
         };
         const tick = (on) => {
           for (const t of things) { t.shown = on(t); inputs.get(t).checked = t.shown; }
@@ -95,14 +119,15 @@
           make('label', h, {}).append(every, 'all');
         } else h.remove();
         for (const t of things) {
-          const i = item(list, 'checkbox', '', t.short, t.label, t.shown);
+          const i = item(list, 'checkbox', '', t.name, t.label, t.shown);
           inputs.set(t, i.input);
           if (t.colour) make('span', i.row, { className: 'colour' }).style.background = t.colour;
           i.row.addEventListener('mouseenter', () => over(t));
           i.row.addEventListener('mouseleave', () => over(null));
           i.input.setAttribute('aria-label', t.label);
-          make('button', i.row, { type: 'button', textContent: t.short })
-            .addEventListener('click', () => (choose ? choose(t) : tick((other) => other === t)));
+          const only = make('button', i.row, { type: 'button' });
+          named(only, t.name);
+          only.addEventListener('click', () => (choose ? choose(t) : tick((other) => other === t)));
           i.input.addEventListener('change', () => tick((o) => (o === t ? i.input.checked : o.shown)));
         }
         count();

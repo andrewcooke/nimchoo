@@ -249,7 +249,7 @@
     sector = attempts.size ? on : null;
     const found = sector ? attempts : passed;
     // the parts of the sectors there: of each, where the passes of it are, and its ends
-    const parts = [...sector ? [sector] : there().values()].map((s) => ({ name: s.short, on: [...found].flatMap(([thing, kms]) =>
+    const parts = [...sector ? [sector] : there().values()].map((s) => ({ name: s.name, on: [...found].flatMap(([thing, kms]) =>
       kms.flatMap((at) => { const st = stretchAt(s, thing, at); return st ? [{ thing, at, from: st[0], to: st[1] }] : []; })) })).filter((s) => s.on.length);
     others = !!p && [...paths.values()].some((path) => passing(path, reversed(p)).length);
     passes = found.size ? found : null;
@@ -259,7 +259,7 @@
       className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path fill="' + {{{focus}}} + '" d="M0,-13 L8,10 L-8,10 Z" transform="rotate(' +
         (Math.atan2(p.east, p.north) * 180 / Math.PI).toFixed(1) + ')"/></svg>' }) }));
     const some = found.size + ' of ' + paths.size + ' ' + subject, times = [...found.values()].flat().length;
-    placeNote = !passes ? '' : 'compared at \u25b2' + (sector ? ' on ' + sector.short + ': ' + (times === 1 ? '1 attempt' : times + ' attempts') + ' by ' + some
+    placeNote = !passes ? '' : 'compared at \u25b2' + (sector ? ' on ' + sector.name + ': ' + (times === 1 ? '1 attempt' : times + ' attempts') + ' by ' + some
       : ': ' + some + (parts.length ? ', on ' + parts.map((s) => s.name).join(', ') + ' (shift-click: only its attempts)' : '')) + (others ? ' (r: the other way)' : '');
     say();
     showDiscs();
@@ -272,7 +272,7 @@
     for (const s of sectors.values()) s.shown = !offPlaces.has(s.id);
     for (const kind of new Set([...placeLists.keys(), ...[...sectors.values()].map((s) => s.kind)])) {
       if (!placeLists.has(kind)) placeLists.set(kind, controls({ parent: lists, kept: 'nch-map-' + kind, folded: true, among: oneOpen }));
-      const mine = [...sectors.values()].filter((s) => s.kind === kind).sort((a, b) => b.of.size - a.of.size || a.short.localeCompare(b.short));
+      const mine = [...sectors.values()].filter((s) => s.kind === kind).sort((a, b) => b.of.size - a.of.size || a.name.localeCompare(b.name));
       const f = frames.find((one) => one.name === kind);
       placeLists.get(kind).things(kind, mine, () => {
         for (const s of mine) if (s.shown) offPlaces.delete(s.id); else offPlaces.add(s.id);

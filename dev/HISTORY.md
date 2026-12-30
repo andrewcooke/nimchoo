@@ -430,6 +430,12 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+One name for a thing in the lists of the pages (2026-12-30, the author): the short names are gone (an activity had its
+day, but nothing is short for a segment).  Every list cuts the name to one width, about 30 letters, and all that is said
+of the thing is beside the list with the mouse on it.  The cut is in the middle, because names that start alike differ
+at the end: of 572 climbs and segments, 37 would look like another with the end cut off at 30 letters, and 13 with the
+middle.
+
 Lists of the climbs and of the segments on the map (2026-12-30, the author): `frames` is the global control and the
 lists the fine one, a box for each, so both were kept.  What is drawn, listed, marked on the plots and found by a click
 is now one set, the climbs and segments that are selected and that the rides were on; the `climbs` frame used to draw
