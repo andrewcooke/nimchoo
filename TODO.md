@@ -66,6 +66,11 @@ selection: activities in the list are cut in the middle, which says
 little when all end at the same place (cut them at the end, or leave
 out the finish time and the sport?).
 
+Asked, not answered: drop the bands beside the road on the map of the
+activities, as the dark parts of the routes now show the climbs and
+segments (the lists and `gates` still tell overlapping ones apart; the
+climbs' and segments' own maps keep theirs)?
+
 Offered, not decided: more values to plot (the
 impulse so far first; heart rate zone, metres climbed so far, time
 ahead of one chosen ride); values by time, so that the heart rate is
