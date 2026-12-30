@@ -20,6 +20,7 @@
     let clocks = new Map();                                       // the seconds since the start at each step of a thing's distance, if x is the time
     let full = [0, 1];                                            // the x there are, from the start or the place
     let passes = null;                                            // where each thing passes the place (a Map to distances); null: no place
+    let parts = [];                                               // the sectors at the place: { name, on: [{ thing, at (the place), from, to }] }, in km
     let zoom = before && Array.isArray(before.zoom) && before.zoom.length === 2 && before.zoom.every(Number.isFinite) &&
       before.zoom[1] > before.zoom[0] ? before.zoom : null;       // the x in sight (null: all)
     let picked = null;
@@ -195,6 +196,8 @@
         redraw();
       }, (e) => { if (guest === mine) p.said.textContent = 'could not load it: ' + e; });
     }
+    // where a sector starts and where it finishes along x, for each time it was ridden: [starts, finishes]
+    const endsOf = (s) => ['from', 'to'].map((end) => s.on.map((o) => alongAt(o.thing, o[end]) - alongAt(o.thing, o.at)).filter((v) => !Number.isNaN(v)));
     function draw(p) {
       const w = p.canvas.clientWidth, h = p.canvas.clientHeight, dense = window.devicePixelRatio || 1;
       if (!w || !h) return;
@@ -210,7 +213,7 @@
       let low = Infinity, high = -Infinity;
       const paths = rows.flatMap((r) => starts(r.thing).map((from) => {
         const step = r.step, path = [], distance = isDistance(p.drawnLine), base = baseOf(p, r, from), end = r.values.length - 1, x0 = alongAt(r.thing, from), whole = alongAt(r.thing, end * step);
-        if (Number.isNaN(x0)) return { thing: r.thing, path };
+        if (Number.isNaN(x0)) return { thing: r.thing, from, path };
         // (as many values to a point as there are to a pixel, their mean; the groups stay the same as the view moves)
         const group = whole > 0 ? Math.max(1, Math.floor((b - a) * end / whole / (w - left - right))) : 1;
         const stepAt = (x, outside) => { const km = kmAt(r.thing, x + x0); return Number.isNaN(km) ? outside : km / step / group; };
@@ -224,7 +227,7 @@
           path.push([x, v]);
           if (!Number.isNaN(v) && x >= a && x <= b) { low = Math.min(low, v); high = Math.max(high, v); }
         }
-        return { thing: r.thing, path };
+        return { thing: r.thing, from, path };
       }));
       if (low > high) return;
       const pad = (high - low) * 0.05 || 1;
@@ -243,6 +246,15 @@
       c.textAlign = 'center'; c.textBaseline = 'top';
       const along = ticks(a, b, (w - left - right) / 80, inTime ? 's' : 'km');
       along.forEach((t, i) => { rule(x(t.at), top, x(t.at), h - bottom); c.fillText(t.text + (i === along.length - 1 && !inTime ? 'km' : ''), Math.min(x(t.at), w - 14), h - bottom + 4); });
+      // the sectors at the place: of each a bar at the bottom as long as most rode it, a line up from each end (along the time each
+      // thing took its own, so the ends are dots on its line, below)
+      if (!inTime) parts.forEach((s, k) => {
+        const ends = endsOf(s).map((of) => of.sort((m, n) => m - n)[of.length >> 1]), [from, to] = ends.map((v) => x(Math.max(a, Math.min(b, v))));
+        c.strokeStyle = '#aaa';
+        for (const v of ends) if (v >= a && v <= b) rule(x(v), top, x(v), h - bottom);
+        c.fillStyle = '#bbb';
+        c.fillRect(from, h - bottom - 3 - 4 * k, to - from, 2);
+      });
       if (passes && a <= 0 && b >= 0) { c.strokeStyle = '#888'; rule(x(0), top, x(0), h - bottom); }
       c.save();
       c.beginPath(); c.rect(left, top, w - left - right, h - top - bottom); c.clip();
@@ -263,6 +275,14 @@
       c.globalAlpha = mine ? 0.15 : Math.max(0.25, Math.min(0.9, 20 / paths.length));
       for (const q of paths) if (!(mine && q.thing === picked)) stroke(q);
       if (mine) { c.globalAlpha = 1; c.lineWidth = 2.5; paths.filter((q) => q.thing === picked).forEach(stroke); }
+      if (inTime) for (const s of parts) for (const o of s.on) for (const q of paths) if (q.thing === o.thing && q.from === o.at) {
+        c.globalAlpha = mine && q.thing !== picked ? 0.15 : 1;
+        c.fillStyle = q.thing.colour || '#475569';
+        for (const km of [o.from, o.to]) {
+          const at = alongAt(o.thing, km) - alongAt(o.thing, o.at), v = heightAt(q, at);
+          if (!Number.isNaN(v)) { c.beginPath(); c.arc(x(at), y(v), 3.5, 0, 2 * Math.PI); c.fill(); }
+        }
+      }
       c.restore();
     }
     // (once a frame, however often it is asked for)
@@ -362,13 +382,19 @@
       // draw one that is not ticked too, from these distances, until another is picked out
       visit(thing, from) { guest = { thing, starts: from }; all.forEach(loadGuest); },
       // draw from where each thing passes a place (a Map from things to distances; null: from the starts).  The place is in the
-      // middle, with as much round it as was in sight if that was not everything; `keep`: the view stays as it is
-      align(to, keep) {
+      // middle, with as much round it as was in sight if that was not everything; `keep`: the view stays as it is.  `sectors` are
+      // those there, marked (see `parts`); `whole`: they are what is in sight
+      align(to, keep, sectors, whole) {
         const wide = zoom ? zoom[1] - zoom[0] : 0;
         passes = to;
+        parts = sectors;
         if (!keep || (!to && zoom && zoom[0] < 0)) zoom = null;
         measure();
         if (!to || keep) return redraw();
+        if (whole) {
+          const ends = sectors.flatMap((s) => endsOf(s).flat()), from = Math.min(...ends), long = Math.max(...ends) - from;
+          if (long > 0) return look(from - 0.05 * long, from + 1.05 * long);
+        }
         const [a, b] = wide ? [-wide / 2, wide / 2] : converted([-placedKm / 2, placedKm / 2], (r, from, km) => alongAt(r, from + km) - alongAt(r, from));
         look(a, b);
       },

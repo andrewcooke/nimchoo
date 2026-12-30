@@ -102,3 +102,41 @@
 
   // the distances at which a path passes a place in its direction
   const passing = (p, place) => passesOf(p, place.lat, place.lon, passM).filter((q) => sameWay(q, place)).map((q) => q.km);
+
+  // the places selected (climbs, segments) that things were on, in their order, by number: { id, name, of (a Map from things to
+  // the stretches of each, [from, to] in km) }, from a file with a row a stretch: the thing, the place, from, to, the name
+  function sectorsOf(csv, byId) {
+    const sectors = new Map();
+    for (const row of csv.trimEnd().split('\n')) {
+      const [thing, id, from, to, ...name] = row.split(','), t = byId.get(Number(thing));
+      if (!t) continue;
+      if (!sectors.has(id)) sectors.set(id, { id, name: name.join(','), of: new Map() });
+      const of = sectors.get(id).of;
+      of.set(t, (of.get(t) || []).concat([[Number(from), Number(to)]]));
+    }
+    return sectors;
+  }
+  // the stretch of a thing on a sector that a distance is in (a little outside too, as a gate is crossed beside its middle)
+  const stretchAt = (sector, thing, km) => (sector.of.get(thing) || []).find(([from, to]) => km > from - 0.03 && km < to + 0.03);
+
+  // the sectors at a place, each with a pass of it that is on the sector (so, the way it is ridden): `first`, if it is there, then
+  // those that the most things were on
+  function sectorsAt(sectors, paths, place, first) {
+    const all = [...paths].flatMap(([thing, p]) => passesOf(p, place.lat, place.lon, passM).map((pass) => ({ thing, pass })));
+    return [...sectors.values()].flatMap((sector) => {
+      const on = all.find((q) => stretchAt(sector, q.thing, q.pass.km));
+      return on ? [{ sector, pass: on.pass }] : [];
+    }).sort((a, b) => (b.sector === first) - (a.sector === first) || b.sector.of.size - a.sector.of.size);
+  }
+  const metresApart = (a, b) => Math.hypot((a.lat - b.lat) * metresADegree, (a.lon - b.lon) * metresADegree * Math.cos(a.lat * Math.PI / 180));
+  // the start or the finish of a sector nearest to where the map was clicked, within `reachM`: { sector, lat, lon }, or null; of
+  // those as near, that of the sector most things were on
+  function endNear(sectors, paths, at, reachM) {
+    let best = null, off = reachM;
+    const byMost = [...sectors.values()].sort((a, b) => b.of.size - a.of.size);
+    for (const sector of byMost) for (const [thing, stretches] of sector.of) for (const km of stretches.flat()) {
+      const p = paths.has(thing) && pointAt(paths.get(thing), km);
+      if (p && metresApart(p, at) < off) { best = { sector, ...p }; off = metresApart(p, at); }
+    }
+    return best;
+  }

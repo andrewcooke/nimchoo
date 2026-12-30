@@ -22,8 +22,10 @@
 ## each plot is how far apart the highest line and the lowest are.  The mouse on a thing in the list picks it out; one
 ## that is not ticked is drawn while it is there.  A click on a route compares them at a **place** (`places.js`): the
 ## lines are then drawn from where each passes it, one for each time, the way most go (a triangle), or the other (`r`);
-## a click away from the routes is no place again.  So on such a page nothing drawn on the map has a popup
-## (`helpers.popup`).
+## a click away from the routes is no place again.  Of the climbs and segments that are selected (`lnStretches`), those
+## that are there are marked on the plots, and with shift only the attempts on one of them are compared, the way it is
+## ridden, all of it in sight: first the one that most of the things were on, and again, the next.  A click near where
+## one starts or finishes is exactly there.  So on such a page nothing drawn on the map has a popup (`helpers.popup`).
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
 ## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script,

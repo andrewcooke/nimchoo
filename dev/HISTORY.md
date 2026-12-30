@@ -430,6 +430,14 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+Climbs and segments on the plots of the map (2026-12-30, agreed with the author): those selected that are where the map
+is clicked are marked, and shift-click compares only the attempts on one.  The page gets where each ride was on them as
+distances along the ride (`stretches`, from the times at the gates), and nothing of the road: a place is on a climb if a
+ride that passes it was on the climb there.  Of several at a place the first is the one most of the rides were on (after
+a full import all are selected, and the first was one that a single ride had been on).  Shading the plot for each hid
+the lines where five overlapped, so each is a thin bar with a line at its ends; along the time, where every ride has its
+own, dots on the lines.
+
 The map is the whole page (2026-12-30, the author): the list and the plots are panels over it, as the frames' menu was,
 each opened and folded by its title, so that all folded there is only the map.  A folded plot is a strip as tall as the
 plot, its title up it, which opens to the right.  The map keeps its size, so nothing on it moves when a panel opens; the

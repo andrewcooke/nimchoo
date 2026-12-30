@@ -41,11 +41,10 @@ coloured by the order of the selection (`nch activities --sort KEY
   Then following by itself is only the page noticing a change
   and doing the same: the last step.
 
-Steps, each of use without the next (1, the map and the list, 2,
-the plots aligned at the start, 3, a click on a road, the triangle,
-`r` and the discs, and 5, `x`, are done):
+Steps, each of use without the next.  All are done but the last (before
+the climbs and segments, 4, the author liked the page as it was: commit
+37d9104d, to go back to if they make it too complicated):
 
-4. sectors.
 6. the page notices a new selection by itself: it asks the server about
    once a second, only while its tab is visible, and only the selection
    counts (an import must not keep redrawing it).
@@ -60,8 +59,7 @@ What a reload keeps, built into each step as it is made:
   click.
 * unticked rides stay so, new ones start ticked; all, if none would be.
 
-Next is 4 (state of 2026-12-29; all that is done is pushed, and the
-author likes it).  Offered, not decided: more values to plot (the
+Next is 6 (state of 2026-12-30).  Offered, not decided: more values to plot (the
 impulse so far first; heart rate zone, metres climbed so far, time
 ahead of one chosen ride); values by time, so that the heart rate is
 seen to fall at a stop; making the segments step of an import faster

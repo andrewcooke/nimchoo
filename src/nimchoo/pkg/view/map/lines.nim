@@ -8,7 +8,7 @@
 ## which the page finds, without asking again, where a thing is at a distance and at what distances it passes a place.
 ## Pure, but for the point.
 
-import std/[math, options, strutils]
+import std/[math, options, strutils, tables]
 import ../../../core/[errors, extension, line]
 import ../../library/geo/geo
 import ../../library/ride/coord
@@ -28,10 +28,21 @@ type
     proc(st: Session, thing: int64): seq[seq[Coord]] {.nimcall, raises: [StoreError].}
     ## The positions of one thing in time order, in pieces: from one to the next it was not recorded, or carried.
 
+  Stretch* = object ## the part of a thing that was on a named place (a climb)
+    thing*, place*: int64
+    name*: string ## the place's
+    start*, finish*: float ## the instants it came to it and left it
+
+  MakeStretches* = proc(st: Session, things: seq[int64]): seq[Stretch] {.
+    nimcall, raises: [StoreError]
+  .}
+    ## The stretches of the things on the places that are selected, those of a place together, in the places' order.
+
   LineKind* = enum
     lnValue ## a value, to plot
     lnDistance ## the distance in km, which the values are plotted along
     lnPath ## the positions
+    lnStretches ## where they were on the places selected
 
   MapLine* = object
     subject*: string ## the subject whose things have it ("activities")
@@ -53,6 +64,8 @@ type
       along*: MakeLine
     of lnPath:
       path*: MakePath
+    of lnStretches:
+      stretches*: MakeStretches
 
 const mapLinePoint* = extensionPoint(MapLine, "map/lines")
   ## The values the packages that know a subject offer the plots of its map.
@@ -60,6 +73,7 @@ const mapLinePoint* = extensionPoint(MapLine, "map/lines")
 const
   pathName* = "path"
     ## the name of the positions, for every subject (the page asks for it)
+  stretchesName* = "stretches" ## the name of the stretches, likewise
   timeName* = "elapsed"
     ## the name of the time since a thing started, a value every subject with lines has (the plots may be along it)
   finestKm* = 0.01 ## the finest step, about what is ridden between two readings
@@ -70,18 +84,22 @@ const
 
 type Along = object ## the distances of a thing, read at instants in time order
   points: seq[LinePoint]
-  k: int ## the last point at or before the instant read
+  k: int
+    ## the last point at or before the instant read (instants read in order are found at once)
 
-func at(a: var Along, t: int64): Option[float] =
+func at(a: var Along, t: float): Option[float] =
   ## The distance at an instant, between the two readings either side; none before the first and after the last.
-  if a.points.len == 0 or t < a.points[0].t or t > a.points[^1].t:
+  if a.points.len == 0 or t < float(a.points[0].t) or t > float(a.points[^1].t):
     return
-  while a.k + 1 < a.points.len and a.points[a.k + 1].t <= t:
+  if float(a.points[a.k].t) > t:
+    a.k = 0
+  while a.k + 1 < a.points.len and float(a.points[a.k + 1].t) <= t:
     inc a.k
   var d = a.points[a.k].value
   if a.k + 1 < a.points.len:
     let next = a.points[a.k + 1]
-    d += (next.value - d) * float(t - a.points[a.k].t) / float(next.t - a.points[a.k].t)
+    d +=
+      (next.value - d) * (t - float(a.points[a.k].t)) / float(next.t - a.points[a.k].t)
   if not d.isNaN:
     result = some(d)
 
@@ -98,7 +116,7 @@ func sampled*(along, values: openArray[LinePoint]): seq[float] =
   for (t, v) in values:
     if v.isNaN:
       continue
-    let d = distance.at(t)
+    let d = distance.at(float(t))
     if d.isNone:
       continue
     let at = clamp(int(round(d.get / finestKm)), 0, steps)
@@ -123,7 +141,7 @@ func corners*(along: openArray[LinePoint], path: seq[seq[Coord]]): string =
   for piece in path:
     var places: seq[tuple[km: float, c: Coord]]
     for c in piece:
-      let d = distance.at(int64(c.t))
+      let d = distance.at(float(c.t))
       if d.isSome:
         places.add (d.get, c)
     if places.len == 0:
@@ -140,6 +158,25 @@ func corners*(along: openArray[LinePoint], path: seq[seq[Coord]]): string =
         result.add ","
       result.add formatFloat(km, ffDecimal, 3) & "," & formatFloat(c.lat, ffDecimal, 5) &
         "," & formatFloat(c.lon, ffDecimal, 5)
+
+func stretchesCsv*(
+    stretches: openArray[Stretch], along: Table[int64, seq[LinePoint]]
+): string =
+  ## A row a stretch: its thing's number, its place's, the distances (km, to a metre) from which to which it is, and the
+  ## place's name (last, as it may have commas).  One that is not within the distances of its thing (`along`) is left
+  ## out.
+  var distances: Table[int64, Along]
+  for thing, points in along:
+    distances[thing] = Along(points: points)
+  for s in stretches:
+    distances.withValue(s.thing, distance):
+      let ends = [distance[].at(s.start), distance[].at(s.finish)]
+      if ends[0].isSome and ends[1].isSome:
+        var cells = @[$s.thing, $s.place]
+        for km in ends:
+          cells.add formatFloat(km.get, ffDecimal, 3)
+        cells.add s.name.splitLines.join(" ")
+        result.add cells.join(",") & "\n"
 
 func coarsened*(values: openArray[float], times: int): seq[float] =
   ## The values at steps `times` as wide: each the mean of those nearest it (NaN if there are none).

@@ -15,7 +15,7 @@
 ## This module is above `subject`: it reads the registry of subjects and of frames, and nothing of the packages that
 ## provide them.
 
-import std/[math, options, sequtils, sets, strutils]
+import std/[math, options, sequtils, sets, strutils, tables]
 import ../../../core/[errors, extension, globals]
 import ../../library/args/[args, usage]
 import ../../library/atomic/atomic
@@ -123,8 +123,8 @@ proc makeFrames(
   )
 
 proc linesOf(g: Globals, subject: string, kind: LineKind): seq[MapLine] =
-  ## What the plots know of the things of the subject: the values, or (one of each, if there are values) the distance
-  ## and the path.
+  ## What the plots know of the things of the subject: the values, the stretches, or (one of each, if there are values)
+  ## the distance and the path.
   g.extensions.get(mapLinePoint).filterIt(it.subject == subject and it.kind == kind)
 
 proc makeLines(
@@ -156,8 +156,9 @@ proc makeLines(
 proc makeAsked(
     g: Globals, c: Chosen, name: string, ticked: Option[seq[int64]], dir: string
 ): Option[Made] =
-  ## Make what the plots of the page ask for by `name`, if it is theirs: a value along the distance (`linesCsv`), or
-  ## the paths (a row a thing: its number, then its `corners`).  A thing that has none has no row.
+  ## Make what the plots of the page ask for by `name`, if it is theirs: a value along the distance (`linesCsv`), the
+  ## paths (a row a thing: its number, then its `corners`), or the stretches on the places selected (`stretchesCsv`).  A
+  ## thing that has none has no row.
   let distances = linesOf(g, c.subject.name, lnDistance)
   if distances.len == 0:
     return
@@ -195,6 +196,28 @@ proc makeAsked(
           if row.len > 0:
             result.add($id & "," & row & "\n")
       ,
+    )
+  if name == stretchesName:
+    let known = linesOf(g, c.subject.name, lnStretches)
+    var tables = distance.tables
+    for l in known:
+      tables.add l.tables
+    return some makeLines(
+      g,
+      c,
+      name,
+      tables,
+      ticked,
+      dir,
+      proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
+        var stretches: seq[Stretch]
+        for l in known:
+          stretches.add l.stretches(st, things)
+        var along: Table[int64, seq[LinePoint]]
+        for s in stretches:
+          if s.thing notin along:
+            along[s.thing] = distance.along(st, s.thing)
+        stretchesCsv(stretches, along),
     )
 
 proc valuesHad(g: Globals, c: Chosen): seq[MapLine] {.raises: [StoreError].} =

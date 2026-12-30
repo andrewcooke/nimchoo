@@ -7,6 +7,7 @@ import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[access, sqltext]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/activities/subject
+import nimchoo/pkg/activity/sectors/kinds
 import nimchoo/pkg/view/map/[command, lines]
 from nimchoo/registry import allFragments, extensions, newAllAccess
 import ../../support/[arrays, climbdata, declared, env, rideworld, testglobals]
@@ -65,9 +66,16 @@ suite "activities: the lines of the map's plots":
         discard l.along(s, 1)
       of lnPath:
         discard l.path(s, 1)
+      of lnStretches:
+        discard l.stretches(s, @[1'i64])
       let read = stopRecording()
       check read.len > 0
-      check undeclared(read, l.tables).len == 0
+      # (what is said of a sector is read by its kind, which declares it)
+      let kinds = (
+        if l.kind == lnStretches: s.extensions.get(sectorKindPoint).mapIt(it.tables)
+        else: @[]
+      )
+      check undeclared(read, l.tables & kinds.concat).len == 0
     s.close()
     defer:
       useTestCache()

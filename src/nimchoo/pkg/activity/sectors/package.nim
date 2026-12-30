@@ -48,15 +48,16 @@
 ##
 ## **The gates of the sectors and the efforts on them are frames of the map of the activities** (`mapframes.nim`:
 ## `gates`, `efforts`), each sector named as its kind says (`SectorKind.one`, `name`); the climbs subject draws its
-## gates with them (`gatesOf`).
+## gates with them (`gatesOf`).  Where the rides were on the climbs and segments selected is for the plots of that map
+## (`mapstretches.nim`).
 
 import ../../../core/[extension, manifest]
 import ../../registry/upkeep/upkeep
-import ./[efforts, kinds, mapframes, summarysection]
+import ./[efforts, kinds, mapframes, mapstretches, summarysection]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[contribute(upkeepPoint, effortsTask), summarysection.contribution()] &
-    mapframes.contributions()
+    mapframes.contributions() & mapstretches.contributions()
 
 const package* = Package(
   depends: @[

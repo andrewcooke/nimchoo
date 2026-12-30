@@ -9,7 +9,7 @@ import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[access, statement]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/sectors/[kinds, mapframes]
-import nimchoo/pkg/view/map/frames
+import nimchoo/pkg/view/map/[frames, lines]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[declared, mapworld]
 
@@ -41,6 +41,23 @@ suite "sectors frames: gates and efforts":
     check gates["features"][1]["properties"]["end"].getStr == "finish"
     check gates["features"][0]["properties"]["sector"].getStr == "climb" and
       e["properties"]["sector"].getStr == "climb"
+  test "the plots get where each ride was on the climbs that are selected, by its distance; none is, nothing":
+    let w = world(dir, "stretches")
+    withClimb(w.db)
+    withRideAlongClimb(w.db)
+    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
+    defer:
+      s.close()
+    let l = extensions.get(mapLinePoint).filterIt(it.kind == lnStretches)[0]
+    check l.stretches(s, @[1'i64, 2]).len == 0
+    s.db.execute(
+      "insert into sector_selection(user_id, sector_id, n) select :userId, id, 0 from sector",
+      userId = s.userId,
+    )
+    let made = l.stretches(s, @[1'i64, 2])
+    check made.mapIt((it.thing, it.name, it.start, it.finish)) ==
+      @[(1'i64, "Cerro", 1.0, 61.0)]
+    check l.stretches(s, @[2'i64]).len == 0
   test "the efforts and the gates follow the climbs and the efforts as they are":
     let w = world(dir, "effortsfollow")
     withClimb(w.db)

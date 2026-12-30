@@ -1,4 +1,4 @@
-import std/[math, sequtils, unittest]
+import std/[math, sequtils, tables, unittest]
 import nimchoo/core/extension
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
@@ -59,6 +59,23 @@ suite "map lines: the path":
     check corners(ride(0.0, 0.1), @[@[at(-5, 9, 9)], @[at(0, 0, 0), at(99, 9, 9)]]) ==
       "0.000,0.00000,0.00000"
     check corners([], @[@[at(0, 0, 0)]]) == "" and corners(ride(0.0, 0.1), @[]) == ""
+
+suite "map lines: the stretches on the places selected":
+  test "each is a row with where it is along its thing, in the order given; one outside the distances is left out":
+    proc on(thing, place: int64, name: string, start, finish: float): Stretch =
+      Stretch(thing: thing, place: place, name: name, start: start, finish: finish)
+
+    let along = {7'i64: ride(0.0, 0.1, 0.3), 8'i64: ride(0.0, 1.0)}.toTable
+    check stretchesCsv(
+      [
+        on(7, 2, "Cerro, el", 15, 20),
+        on(7, 1, "a", 2.5, 10), # (an instant before the last one read)
+        on(8, 1, "a", 0, 10),
+        on(8, 1, "a", 5, 10.5),
+        on(9, 1, "a", 0, 10),
+      ],
+      along,
+    ) == "7,2,0.200,0.300,Cerro, el\n7,1,0.025,0.100,a\n8,1,0.000,1.000,a\n"
 
 suite "map lines: those of the program":
   test "a subject with lines has one distance and one path, and two values shown at first; no line has the name of a frame":
