@@ -4,6 +4,7 @@
 ## however it ends: there is nothing to clean up after one that was killed.  (Not on the database itself, whose locks
 ## are SQLite's.)  Where there are no such locks (not POSIX), no import is ever seen.
 
+import std/os
 when defined(posix):
   import std/posix
 
@@ -59,5 +60,14 @@ else:
   proc finish*(i: Importing) =
     discard
 
-const importRunningText* = "an import is running: try again when it has finished"
-  ## said by any other command
+proc waitForImport*(db: string) =
+  ## Return when no other process is importing into the database at the path.  (It looks again and again: to be woken by
+  ## the system it would have to take the lock, and others would see that as an import.)
+  while importRunning(db):
+    sleep(200)
+
+const
+  importRunningText* = "an import is running: try again when it has finished"
+    ## said by any other command
+  importWaitText* = "an import is running: waiting for it to finish"
+    ## said by one that waits (`nch --wait`)

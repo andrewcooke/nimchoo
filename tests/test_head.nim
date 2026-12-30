@@ -20,8 +20,8 @@ suite "nch: the options before the command, and the command":
     let names = headSpec().docs.mapIt(it.names[0])
     check names ==
       @[
-        "--db", "--user", "--no-network", "-w", "--no-window", "--no-style", "--theme",
-        "--install-completion", "--version", "--config", "-h",
+        "--db", "--user", "--no-network", "--wait", "-w", "--no-window", "--no-style",
+        "--theme", "--install-completion", "--version", "--config", "-h",
       ]
     check usageText(withRegistry(Globals()), 80).anyIt("--theme" in it.plainText)
   test "the exit codes: help, the version and no command (the summary) succeed; an unknown command or a bad option is a usage error":
@@ -62,6 +62,20 @@ suite "nch: the options before the command, and the command":
       # (another database)
     importing.finish()
     check status(on & "users") == exitOk
+  test "with --wait a command waits for the import to end, and then runs":
+    let other = dir / "z.db"
+    let importer = started(
+      proc(): int {.raises: [].} =
+        let (alone, _) = startImport(other)
+        sleep(500)
+        ord(alone) # (it ends without saying so, as one that is killed)
+    )
+    while not importRunning(other):
+      sleep(5)
+    check runNch(@["--db", other, "--no-network", "users"]) == exitFailure
+    check runNch(@["--db", other, "--no-network", "--wait", "users"]) == exitOk
+    check not importRunning(other)
+    check importer.ended == 1
   test "the globals of a command know the whole registry":
     let g = withRegistry(Globals())
     check "users" in g.commandNames and g.commandNames == allCommands.mapIt(it.name)

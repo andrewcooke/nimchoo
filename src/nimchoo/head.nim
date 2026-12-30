@@ -27,6 +27,7 @@ type Head* = object ## The options before the command name.
   help, version, config: bool
   theme: Option[string] ## `--theme`
   noStyle: bool ## `--no-style`
+  wait: bool ## `--wait`
   install: Option[Shell] ## `--install-completion`
 
 func takeWindow(p: var Head, choice: WindowChoice): Problem =
@@ -77,6 +78,12 @@ func headSpec*(): Spec[Head] =
         ~"do not use the network (already cached data are used where possible)",
         body = (p.g.offline = true; fine),
       ),
+      flag(
+        Head,
+        ["--wait"],
+        wait,
+        ~"if an import is running, wait for it to finish and then run (without this, `nch` says so and ends)",
+      ),
       customFlag(
         Head,
         ["-w", "--window"],
@@ -126,7 +133,7 @@ proc usageText*(g: Globals, room: Room): seq[Line] =
   ## The usage: the options every command takes, what `nch` alone does, and the commands.
   usageOf(
     "usage: nch " & hoDbAndUser.headText &
-      " [--no-network] [-w | --no-window] [--no-style] [--theme NAME] [COMMAND [ARGS]]",
+      " [--no-network] [--wait] [-w | --no-window] [--no-style] [--theme NAME] [COMMAND [ARGS]]",
     room,
     options = headSpec().docs,
     notes = alone.intro & @[~"for help on a specific command: `nch COMMAND --help`"],
@@ -264,7 +271,10 @@ proc runNch*(args: seq[string]): int {.raises: [].} =
   if not rest.anyIt(it in ["-h", "--help"]) and
       importRunning(resolveDbPath(head.g.dbPath)):
     # (every command, whether or not it reads the database, but not the usage of one)
-    return failure(g, "nch", importRunningText)
+    if not head.wait:
+      return failure(g, "nch", importRunningText)
+    g.warn importWaitText
+    waitForImport(resolveDbPath(head.g.dbPath))
   g.leading = args[0 ..< i]
   if name != "log": # (reading the log is not logged)
     let path = envLogPath()

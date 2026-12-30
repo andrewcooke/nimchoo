@@ -342,12 +342,13 @@ character of its drawing, so that they are what its colours show; those of a cli
 effort: over 50m they reached up to 8 points more on the climbs looked at (28% for 20%), where a few metres of error in the
 heights is many per cent, and over 500m a short climb has only one.
 
-While an import runs, any other `nch` says "an import is running" and ends (2026-12-25).  The author started `nch` during a
-rebuild and it seemed to hang: before it shows a page it works out what is lacking (climbs, bests, efforts), and there it
-waited for the import's writes, one after another, up to 10 s each, silently, and would have done the same work beside it.
-Showing the page without that work, or showing the wait, were the alternatives; the author chose to refuse, for every
-command, also those that do not read the database.  Known by a lock of the system's on a file beside the database
-(`db/importing`), which goes with the import however it ends, so that one killed blocks nothing.
+While an import runs, any other `nch` says "an import is running" and ends (2026-12-25).  The author started `nch`
+during a rebuild and it seemed to hang: before it shows a page it works out what is lacking (climbs, bests, efforts),
+and there it waited for the import's writes, one after another, up to 10 s each, silently, and would have done the same
+work beside it. Showing the page without that work, or showing the wait, were the alternatives; the author chose to
+refuse, for every command, also those that do not read the database.  Known by a lock of the system's on a file beside
+the database (`db/importing`), which goes with the import however it ends, so that one killed blocks nothing.  With `nch
+--wait` the command says that it waits, and runs when the import has ended (2026-12-30, the author).
 
 The profile's axis is dots of braille, `⠤⠤⠤⠤`, where it was a line (2026-12-25, the author): in `hide`, and plain over the
 stretch the cursor is on, as the sparkline is over what is in sight (it was a thick line there; now, as there, nothing is
