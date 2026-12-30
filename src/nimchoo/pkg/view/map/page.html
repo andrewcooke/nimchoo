@@ -10,14 +10,15 @@
 {{{controls-css}}}</style>
 </head>
 <body>
-<div id="top">
 <div id="picture">
 <div id="map"></div>
-<div id="caption">loading the map ...</div>
 <div id="cursor"></div>
-</div>
+<div id="over">
+<div id="caption">loading the map ...</div>
+<div id="menus"></div>
 </div>
 <div id="plots"></div>
+</div>
 <div id="keys" hidden></div>
 <script src="{{leaflet-js}}" integrity="{{leaflet-js-hash}}" crossorigin=""></script>
 {{{scripts}}}
@@ -29,7 +30,7 @@
   const caption = document.getElementById('caption');
   const cursor = document.getElementById('cursor');
   const map = L.map('map', { preferCanvas: true });
-  new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('map')); // (the column opened or folded)
+  new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('map')); // (the window is another size)
   L.tileLayer('{{{tiles}}}', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -328,6 +329,22 @@
     for (const s of placed) if ((s.rank ?? 2) === rank) bounds.extend(s.bounds);
     return bounds;
   }
+  // what is left of the map between the open panels, as how far it is from each side
+  function covered() {
+    const open = (of) => [...document.querySelectorAll(of + ':not(.folded)')].map((e) => e.getBoundingClientRect());
+    const size = map.getSize();
+    return { left: 54, top: 54,
+             right: Math.max(10, ...open('#menus .controls').map((r) => size.x - r.left + 10)),
+             bottom: Math.max(10, ...open('#plots .plot').map((r) => size.y - r.top + 10)) };
+  }
+  function inSight(bounds) {
+    const c = covered(), size = map.getSize();
+    return L.latLngBounds(map.containerPointToLatLng([c.left, c.top]), map.containerPointToLatLng([size.x - c.right, size.y - c.bottom])).intersects(bounds);
+  }
+  function fit(bounds) {
+    const c = covered();
+    map.fitBounds(bounds, { paddingTopLeft: [c.left, c.top], paddingBottomRight: [c.right, c.bottom] });
+  }
   // draw what is ticked once all of it is there, in the order of the list (so that what a drawing shares, as the routes' spread,
   // is there for the ones after it), unless something else has been ticked by then
   let round = 0;
@@ -351,7 +368,8 @@
     const names = JSON.parse(localStorage.getItem(remembered) || 'null');
     if (Array.isArray(names)) for (const f of frames) f.shown = names.includes(f.name);
   } catch (e) { /* (no storage, or what is there is not ours: the defaults) */ }
-  const framesMenu = controls({ parent: document.getElementById('picture'), kept: 'nch-map-frames', folded: true });
+  const menus = document.getElementById('menus');
+  const framesMenu = controls({ parent: menus, kept: 'nch-map-frames', folded: true });
   framesMenu.title('frames');
   framesMenu.frames(frames, () => {
     try { localStorage.setItem(remembered, JSON.stringify(frames.filter((f) => f.shown).map((f) => f.name))); }
@@ -360,7 +378,7 @@
   });
   // (a moment after the last box, as several are often ticked one after another; the view stays if any of it is in sight)
   let waiting = null;
-  if (things.length) controls({ parent: document.getElementById('top'), column: true }).things(subject, things, () => {
+  if (things.length) controls({ parent: menus, kept: 'nch-map-things' }).things(subject, things, () => {
     round++;
     if (picked) over(picked);                                     // (it may be ticked now, or not)
     asked = new Map();
@@ -369,7 +387,7 @@
       if (under) { under.load(); loadPaths(); }
       show().then((done) => {
         const bounds = extent();
-        if (done && bounds.isValid() && !map.getBounds().intersects(bounds)) map.fitBounds(bounds);
+        if (done && bounds.isValid() && !inSight(bounds)) fit(bounds);
       });
     }, 200);
   }, { over });
@@ -393,12 +411,13 @@
     { part: 'map', key: 'r', does: 'compare them the other way', plots: true, run() { if (passes && others) comparedAt(reversed(place), true); } },
     { part: 'map', key: 'wheel, drag', does: 'zoom, move' },
     { part: 'plots', key: 'x', does: 'along the time, or the distance', plots: true, run() { under.turn(); } },
-    { part: 'plots', key: 'p', does: 'one plot, or two', plots: true, run() { under.fold(); } },
+    { part: 'plots', key: 'p', does: 'close them, or open them', plots: true, run() { under.fold(); } },
     { part: 'plots', key: 'mouse over', does: 'where each is, on the map; how far apart, at the right', plots: true },
     { part: 'plots', key: 'wheel, drag', does: 'zoom, move along', plots: true },
     { part: 'plots', key: 'double click', does: 'all of it', plots: true },
     { part: 'list', key: 'mouse over', does: 'its whole name, and pick it out (or show it, if not ticked)' },
     { part: 'list', key: 'click a name', does: 'only that one' },
+    { part: 'page', key: 'click a title', does: 'open it, or close it' },
     { part: 'page', key: 'Ctrl-R', does: 'the selection as it is now' },
     { part: 'page', key: '?', does: 'the keys', run() { help.hidden = false; } }
   ].filter((k) => under || !k.plots);
@@ -422,7 +441,7 @@
   map.setView([view[0], view[1]], view[2]);
   show().then(() => {
     const bounds = extent();
-    if (bounds.isValid() && !(before.view && map.getBounds().intersects(bounds))) map.fitBounds(bounds);
+    if (bounds.isValid() && !(before.view && inSight(bounds))) fit(bounds);
   });
 </script>
 </body>

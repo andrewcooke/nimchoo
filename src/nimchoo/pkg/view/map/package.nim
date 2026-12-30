@@ -13,15 +13,17 @@
 ## at first: with some ticked every frame is made again of those (`&things=12.15`).  The page is served on localhost
 ## (`web`; `--file` makes the files only, and prints their paths).
 ##
-## Under the map are two **plots**, each of a value chosen on the page along the distance of the things ticked, a line
-## a thing in its colour in the list, if the subject has such values (`map/lines`, `lines.nim`; drawn by `plots.js`);
-## those that nothing selected has are not offered.  `x` is along the time instead, stops included.  `?` lists the
-## keys, and what the mouse does. The upper can be hidden (`p`).  With the mouse on a plot a disc on the map is where
-## each thing is at that distance, or time, and at the right of each plot is how far apart the highest line and the
-## lowest are.  The mouse on a thing in the list picks it out; one that is not ticked is drawn while it is there.  A
-## click on a route compares them at a **place** (`places.js`): the lines are then drawn from where each passes it, one
-## for each time, the way most go (a triangle), or the other (`r`); a click away from the routes is no place again.  So
-## on such a page nothing drawn on the map has a popup (`helpers.popup`).
+## The map is all of the page: the frames, the list and the plots are panels over it, each folded or opened by its
+## title, and the view is fitted to what they leave.  At the bottom are two **plots**, each of a value chosen on the
+## page along the distance of the things ticked, a line a thing in its colour in the list, if the subject has such
+## values (`map/lines`, `lines.nim`; drawn by `plots.js`); those that nothing selected has are not offered.  `x` is
+## along the time instead, stops included.  `?` lists the keys, and what the mouse does. `p` folds them, or opens them.
+## With the mouse on a plot a disc on the map is where each thing is at that distance, or time, and at the right of
+## each plot is how far apart the highest line and the lowest are.  The mouse on a thing in the list picks it out; one
+## that is not ticked is drawn while it is there.  A click on a route compares them at a **place** (`places.js`): the
+## lines are then drawn from where each passes it, one for each time, the way most go (a triangle), or the other (`r`);
+## a click away from the routes is no place again.  So on such a page nothing drawn on the map has a popup
+## (`helpers.popup`).
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
 ## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script,

@@ -7,8 +7,9 @@ coloured by the order of the selection (`nch activities --sort KEY
 
 * map: the activities, climbs and segments that are selected.  The
   street map is only background, and the routes are one colour.
-* list, a column at the right of the map (the plots have the whole
-  width): the activities in the selection's order, by date, each with
+* the map is the whole page; the frames, the list and the plots are
+  panels over it that fold.
+* list, at the top right: the activities in the selection's order, by date, each with
   its colour and its box.  The mouse over one gives its whole name and
   picks out its curves, or draws it if it is not ticked; nothing else
   picks one out.

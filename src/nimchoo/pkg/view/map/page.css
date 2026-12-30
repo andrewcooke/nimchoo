@@ -1,27 +1,40 @@
-{{! The look of the page: the map, with the list of what is ticked in a column beside it, over the plots.  A colour is any CSS colour. }}
+{{! The look of the page: the map is all of it, with panels over it that fold: the frames and the list of what is ticked at the top right, the plots at the bottom.  A colour is any CSS colour. }}
 html, body { height: 100%; margin: 0; }
-body { height: 100vh; display: flex; flex-direction: column; }
-#top { flex: 1; min-height: 0; display: flex; }
-#picture { position: relative; flex: 1; min-width: 0; }
-#picture .controls { position: absolute; max-height: calc(100% - 20px); }
-#picture .controls h2 { display: none; }
-#plots { flex: none; color: #222222; font: 12px system-ui, sans-serif; }
-.plot { position: relative; height: 20vh; box-sizing: border-box; border-top: 1px solid #dddddd; }
+/* the panels keep a gap from the edge and from each other; `--under` is what the open plots take from the bottom */
+#picture { position: relative; height: 100vh; overflow: hidden; --under: 10px; }
+#picture:has(.plot:last-child:not(.folded)) { --under: calc(20vh + 20px); }
+#picture:has(.plot:first-child:not(.folded)) { --under: calc(40vh + 30px); }
+/* (what is between the panels is the map's to click on) */
+#over, #plots { position: absolute; z-index: 1000; right: 10px; pointer-events: none; }
+#over { left: 54px; top: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+#menus { flex: none; display: flex; align-items: flex-start; gap: 10px; }
+#menus .controls { position: static; box-sizing: border-box; max-width: 40vw; max-height: calc(100vh - 20px - var(--under)); pointer-events: auto; }
+#menus .controls .long { max-height: none; }
+#menus .controls:first-child h2 { display: none; }
+#plots { left: 10px; bottom: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+         color: #222222; font: 12px system-ui, sans-serif; }
+.plot { height: 20vh; display: flex; background: rgba(255, 255, 255, 0.92); border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+        overflow: hidden; pointer-events: auto; }
+.plot:not(.folded) { width: 100%; }
+/* its title is a strip up its left side, all there is of it folded */
+.plot .head { flex: none; width: 26px; padding: 8px 0; border: 0; background: none; color: inherit; font: 13px system-ui, sans-serif; cursor: pointer;
+              writing-mode: vertical-rl; text-orientation: sideways; transform: rotate(180deg); text-align: right; white-space: nowrap; }
+.plot .head:hover { text-decoration: underline; }
+.plot .body { position: relative; flex: 1; min-width: 0; }
+.plot.folded .body { display: none; }
 .plot canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-.plot[hidden] { display: none; }
-.plot .choice { position: absolute; left: 56px; top: 4px; display: flex; gap: 4px; }
-.plot .choice > * { font: inherit; }
-.plot .choice button { padding: 0 6px; cursor: pointer; }
+.plot select { position: absolute; left: 56px; top: 4px; font: inherit; }
 .plot .cursor { position: absolute; top: 6px; bottom: 18px; width: 1px; background: #222222; pointer-events: none; }
 .plot .level { position: absolute; height: 1px; background: #222222; pointer-events: none; }
 .plot .apart { position: absolute; transform: translateY(-50%); font-size: 11px; background: #ffffff; pointer-events: none; }
 .plot .said { position: absolute; right: 66px; top: 4px; padding: 0 4px; background: rgba(255, 255, 255, 0.85); pointer-events: none; }
 #map { height: 100%; outline: none; }
+#map .leaflet-bottom { bottom: calc(var(--under) - 10px); }
 /* the streets are the background: little colour, little contrast (what is drawn on them is not changed) */
 #map .leaflet-tile-pane { filter: grayscale(0.85) contrast(0.5) brightness(1.25); }
 
 #cursor {
-  position: absolute; z-index: 1000; left: 10px; bottom: 24px; padding: 2px 6px;
+  position: absolute; z-index: 900; left: 46px; bottom: var(--under); padding: 2px 6px;
   background: rgba(255, 255, 255, 0.85);
   color: #222222;
   font: 12px monospace;
@@ -30,7 +43,7 @@ body { height: 100vh; display: flex; flex-direction: column; }
 #cursor:empty { display: none; }
 
 #caption {
-  position: absolute; z-index: 750; left: 54px; top: 10px; margin-right: 110px; padding: 4px 8px;
+  padding: 4px 8px;
   background: rgba(255, 255, 255, 0.85);
   color: #222222;
   font: 13px sans-serif;

@@ -1,16 +1,14 @@
   // the controls of a page (web/controls.js): a panel over the picture, folded to its first line and opened by a click on it
   // (the browser remembers which, as `kept`; at first it is `folded` or not), of sections: boxes to tick, or one of several to
-  // choose, and a hint at the end.  It goes in `parent`; as a `column` it is beside the picture, not over it, and always open
-  // (`parent` is a row: `display: flex`), headed by its sections
-  function controls({ parent = document.body, kept = 'nch-controls', folded = false, column = false } = {}) {
+  // choose, and a hint at the end.  It goes in `parent`
+  function controls({ parent = document.body, kept = 'nch-controls', folded = false } = {}) {
     const make = (tag, parent, props) => parent.appendChild(Object.assign(document.createElement(tag), props));
-    const panel = make('div', parent, { className: 'controls' + (column ? ' column' : '') });
+    const panel = make('div', parent, { className: 'controls' });
     const head = make('button', panel, { className: 'head', type: 'button' });
     const body = make('div', panel, { className: 'body' });
     const hint = make('div', body, { className: 'hint' });
     let title = '';
-    if (column) head.remove();
-    else try { folded = (localStorage.getItem(kept) || (folded ? 'folded' : 'open')) === 'folded'; } catch (e) { /* (no storage) */ }
+    try { folded = (localStorage.getItem(kept) || (folded ? 'folded' : 'open')) === 'folded'; } catch (e) { /* (no storage) */ }
     function show() {
       panel.classList.toggle('folded', folded);
       head.setAttribute('aria-expanded', String(!folded));
@@ -55,14 +53,12 @@
           i.input.addEventListener('change', () => changed(c));
         }
       },
-      // a box for each of the things the page is of ({ short, label, shown }: its name, and all of it with the mouse on it), and
-      // only the one whose name is clicked on; how many are ticked is the panel's first line, or the heading in a column.  One with a `colour` has it beside its box.  `over(thing)`: the mouse is over it
-      // (null: over none).  With three or more, a box beside the heading is for all of them (a dash: some are ticked); with more
-      // than `most` it only unticks
+      // a box for each of the things the page is of ({ short, label, shown }: its name, and all of it with the mouse on it),
+      // and only the one whose name is clicked on; how many are ticked is the panel's first line.  One with a `colour` has it
+      // beside its box.  `over(thing)`: the mouse is over it (null: over none).  With three or more, a box beside the heading
+      // is for all of them (a dash: some are ticked); with more than `most` it only unticks
       things(name, things, changed, { most = Infinity, over = () => {} } = {}) {
         const { s, h } = section(name);
-        const said = h.appendChild(document.createElement('span'));
-        if (column) h.firstChild.remove();
         const list = make('div', s, { className: 'long' });
         const inputs = new Map();
         const every = things.length > 2 ? document.createElement('input') : null;
@@ -73,8 +69,7 @@
             every.indeterminate = n > 0 && n < things.length;
             every.disabled = n === 0 && things.length > most;
           }
-          const counted = n + ' of ' + things.length + ' ' + name;
-          if (column) said.textContent = counted; else this.title(things.length === 1 && n === 1 ? things[0].label : counted);
+          this.title(things.length === 1 && n === 1 ? things[0].short : n + ' of ' + things.length + ' ' + name);
         };
         const tick = (on) => {
           for (const t of things) { t.shown = on(t); inputs.get(t).checked = t.shown; }

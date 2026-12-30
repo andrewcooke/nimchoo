@@ -16,7 +16,3 @@
   .controls .hint { color: #666; font-size: 12px; }
   .controls .hint:empty { display: none; }
   .controls .colour { flex: none; align-self: center; width: 12px; height: 12px; border-radius: 2px; }
-  .controls.column { position: static; flex: none; max-width: 30vw; max-height: none; box-sizing: border-box; padding-top: 4px;
-              border-radius: 0; background: #fff; }
-  .controls.column section { border-top: 0; }
-  .controls.column .long { max-height: none; }

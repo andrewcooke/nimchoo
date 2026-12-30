@@ -24,7 +24,6 @@
       before.zoom[1] > before.zoom[0] ? before.zoom : null;       // the x in sight (null: all)
     let picked = null;
     let guest = null;                                             // one that is not ticked but drawn for now: { thing, starts }
-    let folded = !!(before && before.folded);                     // whether the upper plot is hidden
     let cursorX = null;                                           // the x the mouse is at (null: on no plot)
     let waiting = 0;
 
@@ -105,20 +104,33 @@
       if (zoom && (zoom[0] >= high || zoom[1] <= low)) zoom = null;
     }
 
+    // which plots are folded, remembered by the browser
+    const kept = 'nch-map-plots';
+    let closed = [];
+    try { closed = JSON.parse(localStorage.getItem(kept) || '[]') || []; } catch (e) { /* (no storage: they are open) */ }
+    function showFolds() {
+      for (const p of all) p.showHead();
+      try { localStorage.setItem(kept, JSON.stringify(all.map((p) => p.folded))); } catch (e) { /* (no storage) */ }
+    }
     const all = [0, 1].map((k) => {
-      const box = make('div', parent, { className: 'plot' });
-      const at = make('div', box, { className: 'choice' });
-      const choice = make('select', at, { title: 'what is plotted' });
-      const fold = make('button', at, { type: 'button', textContent: k ? '+' : '\u00d7', title: k ? 'the other plot too (p)' : 'hide this plot (p)' });
-      fold.addEventListener('click', turnFold);
+      const plot = make('div', parent, { className: 'plot' });
+      const head = make('button', plot, { type: 'button', className: 'head' });
+      const box = make('div', plot, { className: 'body' });
+      const choice = make('select', box, { title: 'what is plotted' });
+      // its title, with a mark as on the other panels: it points to where the plot opens, or back (they are turned with the text)
+      const showHead = () => {
+        plot.classList.toggle('folded', p.folded);
+        head.setAttribute('aria-expanded', String(!p.folded));
+        head.textContent = (p.folded ? '\u25be ' : '\u25b4 ') + (isDistance(p.line) ? 'distance' : p.line.title);
+      };
+      head.addEventListener('click', () => { p.folded = !p.folded; showFolds(); });
       const names = () => {
         choice.replaceChildren();
         for (const l of lines) make('option', choice, isDistance(l) ? { value: l.name, textContent: 'distance (km)', title: 'the distance ridden' }
           : { value: l.name, textContent: l.title + ' (' + (l.unit === 's' ? 'h:m:s' : l.unit) + ')', title: l.summary });
-        if (p) choice.value = p.line.name;
+        if (p) { choice.value = p.line.name; showHead(); }
       };
       let p = null;
-      names();
       const said = make('span', box, { className: 'said' });
       const canvas = make('canvas', box, {});
       const asked = before && Array.isArray(before.values) ? named(before.values[k]) : undefined;
@@ -126,10 +138,10 @@
       const cursor = make('div', box, { className: 'cursor', hidden: true });
       const levels = [0, 1].map(() => make('div', box, { className: 'level', hidden: true }));
       const apart = make('div', box, { className: 'apart', hidden: true });
-      p = { box, canvas, said, cursor, levels, apart, fold, names, guest: null, drawn: [], line: asked || usual[k] || usual[0], data: null, y: null };
-      choice.value = p.line.name;
+      p = { box, canvas, said, cursor, levels, apart, names, showHead, folded: closed[k] === true, guest: null, drawn: [], line: asked || usual[k] || usual[0], data: null, y: null };
+      names();
       choice.setAttribute('aria-label', 'what plot ' + (k + 1) + ' shows');
-      choice.addEventListener('change', () => { p.line = named(choice.value); load(p); });
+      choice.addEventListener('change', () => { p.line = named(choice.value); showHead(); load(p); });
       return p;
     });
 
@@ -143,7 +155,6 @@
       return from.get(name);
     }
     function load(p) {
-      if (p === all[0] && folded) { p.data = null; return undefined; }
       const name = p.line.name, from = got;
       p.said.textContent = 'loading ...';
       return Promise.all([linesOf(name), inTime ? linesOf(timeName) : null]).then(([data, times]) => {
@@ -176,7 +187,7 @@
     }
     function loadGuest(p) {
       const mine = guest, name = p.line.name;
-      if (!mine || (p === all[0] && folded)) return;
+      if (!mine) return;
       Promise.all([guestRow(name), inTime ? guestRow(timeName) : null]).then(([row, time]) => {
         if (guest !== mine || p.line.name !== name) return;
         if (time) clocks.set(...clockIn(time));
@@ -184,16 +195,6 @@
         redraw();
       }, (e) => { if (guest === mine) p.said.textContent = 'could not load it: ' + e; });
     }
-    function showFold() {
-      all[0].box.hidden = folded;
-      all[1].fold.hidden = !folded;
-    }
-    function turnFold() {
-      folded = !folded;
-      showFold();
-      if (!folded) { load(all[0]); loadGuest(all[0]); }
-    }
-
     function draw(p) {
       const w = p.canvas.clientWidth, h = p.canvas.clientHeight, dense = window.devicePixelRatio || 1;
       if (!w || !h) return;
@@ -353,12 +354,11 @@
       p.canvas.addEventListener('pointerleave', () => { pointer(null); if (p.data && p.data.rows.length) p.said.textContent = ''; });
       new ResizeObserver(redraw).observe(p.canvas);
     }
-    showFold();
     return {
       // the things ticked are others: what is drawn stays until their lines are there
       load() { got = new Map(); return Promise.all(all.map(load)); },
-      // the upper plot is hidden, or there again
-      fold: turnFold,
+      // the plots are all folded, or if they are, all open
+      fold() { const any = all.some((p) => !p.folded); for (const p of all) p.folded = any; showFolds(); },
       // draw one that is not ticked too, from these distances, until another is picked out
       visit(thing, from) { guest = { thing, starts: from }; all.forEach(loadGuest); },
       // draw from where each thing passes a place (a Map from things to distances; null: from the starts).  The place is in the
@@ -389,6 +389,6 @@
         }, (e) => { for (const p of all) p.said.textContent = 'could not load the time: ' + e; });
       },
       pick(t) { if (t !== picked || guest) { picked = t; guest = null; redraw(); } },
-      state: () => ({ folded, values: all.map((p) => p.line.name), zoom, inTime })
+      state: () => ({ values: all.map((p) => p.line.name), zoom, inTime })
     };
   }
