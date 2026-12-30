@@ -430,6 +430,10 @@ roads in `hide` (too close to `em`, and lost in the city).  With no such row the
 for them to be told from; the author had them in `ctxt` always.  A ride's map reads almost every ride: 253 ms to open at the median (45 rides), 289 at most;
 0.2 ms as the cursor moves.  On a climb with one road in and out the efforts look much alike.
 
+The routes on the map are no longer spread (2026-12-30, the author): each was moved up to 4m to its side, so that rides
+over one road were several threads from close.  The list picks one out now, in its colour, which says more, and a disc
+or the triangle is on the line again and not beside it.
+
 Climbs and segments on the plots of the map (2026-12-30, agreed with the author): those selected that are where the map
 is clicked are marked, and shift-click compares only the attempts on one.  The page gets where each ride was on them as
 distances along the ride (`stretches`, from the times at the gates), and nothing of the road: a place is on a climb if a

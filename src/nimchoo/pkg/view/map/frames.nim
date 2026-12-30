@@ -11,9 +11,8 @@
 ##
 ## **A drawing** is a script template holding one JavaScript function, `(features, ctx) => { ... }`, called by the page
 ## once, the first time the frame is shown, with the features of its data (which the page fetches from its own address
-## with `?frame=NAME`).  `ctx` has `map` and `L` (Leaflet), `name` (the frame's), `style` (its own, filled in), `common`
-## (`map-style.json`), `shared` (an object every drawing of the page sees: the routes put their `routesSpreadM` there,
-## for the climbs beside them), `helpers` (`popup`, in place of Leaflet's `bindPopup`, `text`, `counted`, `offsetPath`,
+## with `?frame=NAME`).  `ctx` has `map` and `L` (Leaflet), `name` (the frame's), `style` (its own, filled in),
+## `common` (`map-style.json`), `helpers` (`popup`, in place of Leaflet's `bindPopup`, `text`, `counted`, `offsetPath`,
 ## `smoothPath`, `simplifyPath`, `metresPerDegree`, `metresPerPixel`, `rgb`, `mix`: see `page.html`) and `add(layer,
 ## z)`.  **Every layer of the frame goes through `add`**, never onto the map directly: the page shows and hides a frame
 ## (its box in the list of frames) by putting its layers on the map or taking them off, in order of `z` (so what is
@@ -57,7 +56,7 @@ type
       ## how it looks: JSON with the groups the page reads, built in and kept in the cache's `system/templates/`, where
       ## the user can change it (its colours are its own)
     styleKeys*: seq[string]
-      ## the keys that the style must have, which the drawing reads ("color", "spread_m")
+      ## the keys that the style must have, which the drawing reads ("color", "weight")
     libraries*: seq[string]
       ## the libraries its drawing uses besides Leaflet (names in the libraries file, `web/libraries.cdn`:
       ## "leaflet-heat-js"), which the page loads, each with its hash

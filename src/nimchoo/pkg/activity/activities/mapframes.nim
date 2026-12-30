@@ -103,9 +103,8 @@ const
   routesScript* = Bundle(
     name: "templates/activities-map-routes.js", data: staticRead("map-routes.js")
   )
-  routesStyleKeys* = @[
-    "color", "weight", "opacity", "spread_m", "picked_weight", "others_opacity"
-  ] ## what the drawing of the routes reads from its style
+  routesStyleKeys* = @["color", "weight", "opacity", "picked_weight", "others_opacity"]
+    ## what the drawing of the routes reads from its style
   heatScript =
     Bundle(name: "templates/activities-map-heat.js", data: staticRead("map-heat.js"))
 

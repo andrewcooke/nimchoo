@@ -60,7 +60,6 @@ const
 proc contributions*(): seq[Contribution] =
   ## The frames of the segments subject.
   @[
-    # (the routes first: the segments are drawn beside their threads, from the spread the routes' drawing says)
     contribute(
       mapFramePoint,
       MapFrame(

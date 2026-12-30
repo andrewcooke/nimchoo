@@ -4,7 +4,7 @@
 // shows under the name.
 //
 // Transparent bands beside the road, marking sections of it, under the routes.  A band is a fixed width on the ground and a
-// fixed distance beyond the outermost thread of the routes, in metres, so it is a band beside the road when zoomed in and all but
+// fixed distance from the routes, in metres, so it is a band beside the road when zoomed in and all but
 // disappears when zoomed out (its width in pixels is worked out again when the zoom changes).  Sectors on the same stretch of
 // road go in different lanes so that they do not overlap: a sector takes the lowest lane that no sector on the same road (a
 // longer one, placed first) has, and sectors that share no road share a lane.
@@ -16,9 +16,9 @@
   const cleanM = 1;               // ... and how far the points kept after it may stray from the curve (the rest are dropped)
 
   // how far from the road (in metres, negative: to the right of the direction of travel) the middle of a lane is.  The lanes
-  // alternate sides of the road: 0 to the right, 1 to the left, 2 further right, 3 further left ...  (no routes: no threads)
+  // alternate sides of the road: 0 to the right, 1 to the left, 2 further right, 3 further left ...
   const offsetM = (lane) =>
-    (lane % 2 === 0 ? -1 : 1) * ((ctx.shared.routesSpreadM || 0) + s.gap_m + s.width_m / 2 + s.lane_m * Math.floor(lane / 2));
+    (lane % 2 === 0 ? -1 : 1) * (s.gap_m + s.width_m / 2 + s.lane_m * Math.floor(lane / 2));
 
   // the points of a path every `stepM` metres along it, in metres from `origin` ([lon, lat]), with a grid to find the ones near
   // a point
@@ -84,22 +84,17 @@
     }
   });
   ctx.add(layer, 10);
-  // moved to their lanes the first time (when every frame is drawn, so the routes' spread is known), and made as wide in pixels as
-  // their width in metres whenever the zoom changes
-  let moved = false;
+  // each in its lane, and as wide in pixels as its width in metres whenever the zoom changes
+  placed.forEach(([f, original, l]) => {
+    const off = offsetM(lanes.get(f.properties.id));
+    const road = h.simplifyPath(original, Math.abs(off) * 0.35);       // (so that hairpins do not make loops)
+    const beside = h.densifyPath(h.offsetPath(road, off), roundingStepM);
+    const drawn = h.simplifyPath(h.smoothPath(beside, ctx.common.smooth_rounds), cleanM);
+    l.setLatLngs(L.GeoJSON.coordsToLatLngs(drawn, 0));
+  });
   const update = () => {
-    if (!moved) {
-      placed.forEach(([f, original, l]) => {
-        const off = offsetM(lanes.get(f.properties.id));
-        const road = h.simplifyPath(original, Math.abs(off) * 0.35);       // (so that hairpins do not make loops)
-        const beside = h.densifyPath(h.offsetPath(road, off), roundingStepM);
-        const drawn = h.simplifyPath(h.smoothPath(beside, ctx.common.smooth_rounds), cleanM);
-        l.setLatLngs(L.GeoJSON.coordsToLatLngs(drawn, 0));
-      });
-      moved = true;
-    }
     const weight = s.width_m / h.metresPerPixel(map.getZoom(), map.getCenter().lat);
-    placed.forEach(([f, original, l]) => l.setStyle({ weight }));
+    placed.forEach(([, , l]) => l.setStyle({ weight }));
   };
   const m = features.length;
   const caption = m ? h.counted(m, ctx.name) + ' (' + s.color_name + ', beside the road, to either side)' : '';

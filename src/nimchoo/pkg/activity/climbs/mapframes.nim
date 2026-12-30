@@ -107,7 +107,6 @@ proc contributions*(): seq[Contribution] =
         script: some(sectorsScript),
       ),
     ),
-    # (the routes first: the climbs are drawn beside their threads, from the spread the routes' drawing says)
     contribute(
       mapFramePoint,
       MapFrame(

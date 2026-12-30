@@ -160,7 +160,6 @@
   // things ticked every frame is of those (&things=12.15), so ticking others fetches the frames shown again; what is drawn
   // stays until they are all there.  What is on the map is the layers of the ticked frames, put there in order of their `z`
   // (so what is underneath does not depend on the order the frames were shown in).
-  const shared = {};
   // what is kept when the page is loaded again (in this tab: `sessionStorage`), as the selection may be another then: which
   // things are not ticked, new ones being ticked (and all, if none would be), where the map is, what is plotted, and
   // the place compared at
@@ -309,7 +308,7 @@
     const s = of(drawn, f);
     if (s.drawn || !s.data) return;
     s.layers = [];
-    const ctx = { map, L, name: f.name, style: f.style, common, shared, helpers,
+    const ctx = { map, L, name: f.name, style: f.style, common, helpers,
                   add: (layer, z) => s.layers.push({ layer, z: z ?? 50, k: order++ }) };
     try { Object.assign(s, (f.drawer ? drawers[f.drawer] : generic)(s.data.features || [], ctx) || {}); s.drawn = true; }
     catch (e) { s.failed = f.name + ': ' + e; }
@@ -360,8 +359,7 @@
     const c = covered();
     map.fitBounds(bounds, { paddingTopLeft: [c.left, c.top], paddingBottomRight: [c.right, c.bottom] });
   }
-  // draw what is ticked once all of it is there, in the order of the list (so that what a drawing shares, as the routes' spread,
-  // is there for the ones after it), unless something else has been ticked by then
+  // draw what is ticked once all of it is there, unless something else has been ticked by then
   let round = 0;
   function show() {
     const mine = ++round;

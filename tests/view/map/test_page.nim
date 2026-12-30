@@ -49,11 +49,11 @@ suite "map page: the text":
     check h.contains("\"name\":\"routes\"") and
       h.contains("\"style\":{\"color\":\"#475569\"")
       # (the routes' colour, in their style, under the frame's name)
-    check h.contains("\"spread_m\":4") and h.contains("\"smooth_rounds\":2")
+    check h.contains("\"picked_weight\":5") and h.contains("\"smooth_rounds\":2")
     check h.contains("const common = {") and h.contains("const frames = [")
       # the page reads them
     check h.contains("drawers[\"activities-map-routes\"] = (") and
-      h.contains("ctx.shared.routesSpreadM") # the routes' drawing, in the page
+      h.contains("=== 'route'") # the routes' drawing, in the page
     check not h.contains("{{!") # (comments are gone)
   test "no placeholder is left":
     let h = pageHtml("t")
@@ -190,17 +190,17 @@ suite "map page: the css and the style are files too":
     check readFile(systemDir(top) / "templates" / "map.css") == cssBundle.data
     check readFile(systemDir(top) / "templates" / "map-style.json") == styleBundle.data
     check readFile(systemDir(top) / "templates" / "activities-map-routes.json").contains(
-      "spread_m"
+      "picked_weight"
     ) # (a style for each frame, shipped by its provider)
     writeFile(systemDir(top) / "templates" / "map.css", "body { color: #123456; }\n")
     writeFile(
       systemDir(top) / "templates" / "activities-map-routes.json",
       readFile(systemDir(top) / "templates" / "activities-map-routes.json").replace(
-        "\"spread_m\": 4", "\"spread_m\": 9"
+        "\"picked_weight\": 5", "\"picked_weight\": 9"
       ),
     )
     let h = pageHtml("t")
-    check h.contains("body { color: #123456; }") and h.contains("\"spread_m\":9") and
+    check h.contains("body { color: #123456; }") and h.contains("\"picked_weight\":9") and
       not h.contains("height: 100%")
     check readFile(systemDir(top) / "templates" / "map.css") ==
       "body { color: #123456; }\n" # (still the author's)
@@ -259,7 +259,7 @@ suite "map page: the drawings of the frames are files too":
     putEnv("NCH_CACHE", top)
     discard pageHtml("t")
     let js = systemDir(top) / "templates" / "activities-map-routes.js"
-    check readFile(js).contains("routesSpreadM") # (unpacked, as the provider ships it)
+    check readFile(js).contains("=== 'route'") # (unpacked, as the provider ships it)
     writeFile(js, "// mine\n(features, ctx) => ({ caption: 'my routes' })\n")
     check pageHtml("t").contains("caption: 'my routes'")
     writeFile(js, "(features, ctx) => '</SCRIPT>'\n")
