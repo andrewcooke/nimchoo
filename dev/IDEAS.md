@@ -144,11 +144,10 @@
 ## Left on purpose
 
 * **Susceptible climbs** (evidence in dev/HISTORY.md, "Gates have no
-  direction"): of 4,493 efforts 4,411 are right (`tools/gatetruth.nim
-  truth`); the rest are on 17 of 183 climbs whose gate meets the
-  climb's own line elsewhere, where a direction rule is not safe.  Not
-  worth more until someone cares about a climb; look with `nch map`,
-  the climb ticked and applied.
+  direction"): of 4,493 efforts 4,411 are right; the rest are on 17 of
+  183 climbs whose gate meets the climb's own line elsewhere, where a
+  direction rule is not safe.  Not worth more until someone cares about
+  a climb; look with `nch map`, the climb ticked and applied.
   
 * **The authorizer's `caller ""`** (`db/access.nim`): code outside the
     packages is not checked, by design.
