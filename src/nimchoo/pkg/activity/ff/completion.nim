@@ -1,4 +1,4 @@
-## Completing the name of a model (`nch ff --model NAME`): the models whose names start with what has been typed.
+## Completing the name of a model (`nch ff --edit NAME`): the models whose names start with what has been typed.
 
 import ../../../core/[errors, globals]
 import ../../resource/db/[prefix, sqltext, statement, store]

@@ -64,7 +64,7 @@
 ## what it made, each count in its style above zero and `hide` at zero, joined by dots: "climbing 14/40
 ## activities · climbs 12 · efforts 122".  A step does not choose its own styles: it gives the counts (`Progress`).
 ##
-## A warning or a failure is one colour: what is between backticks in it is not in `code` (`theme.messageStyles`).
+## A warning or a failure is one colour: what is between backticks in it is not in `code` (`line.messageStyles`).
 ## There are no notes: what is not a problem is not said (a setting is `nch --config`'s).  A test refuses "warning: "
 ## and "done: " written anywhere but the helpers, and a package naming another's command in its messages.
 ##

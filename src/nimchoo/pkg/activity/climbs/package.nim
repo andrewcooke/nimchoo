@@ -2,7 +2,7 @@
 ##
 ## The climbs are found in the rides, from their altitude (`altitude`: the device's and the terrain's blended), once
 ## (after an import, which works out those of every activity not yet looked at, about a minute for two thousand rides;
-## the import and `nch climbs` do any that are still lacking; `nch map` only says so) and kept: a climb is a sector
+## the import, and whatever reads the climbs, do any that are still lacking) and kept: a climb is a sector
 ## (`sectors`, which has its route, name and efforts) with a row in `climb`, its gain and gradient (its category is that
 ## of the gain: `altitude/rules`); `climb` and `climbs_done` are the tables this package owns.  A ride that goes over
 ## part of a climb but not all of it makes a climb of its own.  Climbs are shared by all users; a climb is never deleted

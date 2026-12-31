@@ -64,7 +64,7 @@ proc shown(s: Session, args: varargs[string]): seq[Line] =
   )
 
 suite "nch calendar: the command line":
-  test "--detail 1 to 3, and a shade; -v and --all are gone":
+  test "--detail 1 to 3, and a shade":
     check parseArgs(@[]).params.detail.isNone and parseArgs(@[]).params.shade.isNone
     let p = parseArgs(@["--detail", "2", "--shade", "fitness"])
     check p.problem == "" and p.params.detail == some(dtRange) and

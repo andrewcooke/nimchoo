@@ -9,7 +9,7 @@
 ## A style with nothing in it (`<em >`, or `<em>`) is an empty span in it.  `<fill>` is a space where a
 ## view that fills its window may add more (`line.fillStyle`): `<hide 1–40 of 112><fill><hide ? keys>`.
 ##
-## A style may run over a newline: the text is read into lines (`style.Line`), and each span carries its styles, so a
+## A style may run over a newline: the text is read into lines (`line.Line`), and each span carries its styles, so a
 ## line is drawn on its own (it starts from nothing and ends with a reset), and can be cut or printed without the next.
 ##
 ## Reading the markup needs no theme, and every style name is checked against `programStyles` when the program is

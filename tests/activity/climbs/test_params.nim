@@ -112,9 +112,6 @@ suite "climbs params: --names":
       @["--retired"], @["--duplicates"], @["--retire"], @["--auto"], @["--rename", "Y"]
     ]:
       check parseArgs(@["--names", "x"] & o).problem.len == 0
-  test "-v and --everyone are gone (each attempt is in a climb's summary)":
-    check parseArgs(@["-v"]).problem.len > 0
-    check parseArgs(@["--everyone"]).problem.len > 0
 
 suite "climbs params: criteria":
   test "each criterion is read, and they go together":
@@ -162,9 +159,8 @@ suite "climbs params: criteria":
       "`--radius` does not go with `--all`"
     check parseArgs(@["--radius", "3km"]).problem ==
       "`--radius` goes with `--from` or `--near`"
-  test "--select keeps what --all finds too; --save is gone":
+  test "--select keeps what --all finds too":
     check parseArgs(@["--all", "--select"]).params.list.search.select
-    check parseArgs(@["--ridden", "--save"]).problem.len > 0
 
   test "--also adds the climbs selection to what is found, --within searches only it":
     let a = parseArgs(@["--ridden", "--also"]).params.list

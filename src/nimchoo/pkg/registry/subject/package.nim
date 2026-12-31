@@ -17,7 +17,7 @@ const package* = Package(
       subjectPoint,
       ptkVariant,
       summary =
-        "the subjects a view can show (activities, ...): a name, a summary, whether it is the default, and how many its selection holds",
+        "the subjects a view can show (activities, ...): a name, a summary, what the user's selection of it holds, and its things one by one",
     ),
     pointDecl(
       valuePoint,

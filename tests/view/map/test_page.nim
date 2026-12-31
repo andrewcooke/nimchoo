@@ -1,5 +1,6 @@
-import std/[json, os, sequtils, strutils, tables, unittest]
+import std/[json, math, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/[extension, theme]
+import nimchoo/pkg/library/geo/geo
 import nimchoo/pkg/library/templating/templating
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/cache/[cache, unpack]
@@ -33,8 +34,10 @@ suite "map page: the text":
   test "the look comes from the css":
     let h = page()
     check h.contains("#map .leaflet-tile-pane { filter: ") # the css, in the page
-    check h.contains("color: #222222;") # (the text, in map.css)
+    check h.contains("color: " & pageText & ";") # (the text, in map.css)
     check not h.contains("{{!") # (comments are gone)
+  test "a degree is as long in the script as in the program":
+    check mapScript.contains("metresADegree = " & $int(round(metresPerDegree)) & ";")
   test "what is drawn has the theme's colours, inside `map`":
     let theme = parseTheme(
       "route fg=#111111\nmap+route fg=#222233\nstart fg=#334455\nfinish fg=red"

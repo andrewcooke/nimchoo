@@ -96,9 +96,6 @@ func isWord*(value: string): bool =
   ## A name of a subject or of a frame: lower case letters and digits.
   value.len > 0 and value.allIt(it in {'a' .. 'z', '0' .. '9'})
 
-const frameName* = check(isWord, "the name of a frame")
-  ## the values of `--frames` and `--frame` of a view
-
 func takeSubject*(subjects: var seq[string], arg: string): Problem =
   ## The positional `SUBJECT` of a view: a name (`isWord`); the modes allow one.
   if not isWord(arg):

@@ -38,7 +38,7 @@ function keptOf({ over, overSector, visited, cursor, ...set }, database) {
 
 // the things ticked and where they pass the place, whatever climbs and segments are picked out: { ticked (the things),
 // paths (of those that have one, in their order), sectors (those that any of them was on), others (whether any goes the
-// other way), shown (what the plots show, `shownOf`), from(passes, parts) (that for others) }
+// other way), shown (what the plots show, below), from(passes, parts) (that for others) }
 function passingOf({ off, place }, { things, paths: all, places }) {
   const ticked = things.filter((t) => !off.has(t.id));
   const paths = new Map(ticked.filter((t) => all.has(t)).map((t) => [t, all.get(t)]));

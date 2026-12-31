@@ -16,7 +16,7 @@
 ## represented), a request for help, or a problem (a sentence that does not name the option).  An option's `apply`
 ## returns `fine` or `refuse("...")`.  What every option is spared, as the parser does it: an option is given at most
 ## once (a list given twice is one list, handed to its option once, and has a value unless its arity is `aListOrNone`);
-## an empty value (`--x ""`, `--x=`) is refused; and a value its check refuses (`valid`, a `Check`: `--frames` and
+## an empty value (`--x ""`, `--x=`) is refused; and a value its check refuses (`valid`, a `Check`: `--data` and
 ## `isWord`) is refused in the check's words, on the command line and in a page's address (the hidden mode's options,
 ## the worker's).  The words are read once, by `core/modes.readWords`, which the server's matching of an address and tab
 ## completion also use.

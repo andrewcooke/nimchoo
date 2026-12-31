@@ -1,6 +1,6 @@
 ## The option list of a command's usage text, made from the descriptions of its options (`OptDoc`), so that it cannot
 ## differ from what the parser accepts; and the tables a usage shows of what the registry holds (`tableLines`: the
-## subjects and frames of `map`).  A command's usage is styled lines (`core/line.nim`): its synopsis (made from its
+## subjects and frames of `calendar`).  A command's usage is styled lines (`core/line.nim`): its synopsis (made from its
 ## modes and pieces, `modeSynopsis`; written by hand only for `nch` itself) and introduction, written by hand, then this
 ## list, then any closing prose and sections, put together by `usageOf` in one order.  Pure: the room to lay out in is
 ## given (`line.Room`).

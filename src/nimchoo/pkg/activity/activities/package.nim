@@ -4,7 +4,7 @@
 ## steps the usage numbers (`nch activities -h`: written once, there).  **The selection's style (`select`) marks the
 ## activities listed that are in the selection after the command.**  `--all` means everything, not just the selection.
 ## Nothing is deleted without an answer yes (`core/ask`: the question says what would be deleted; `-y` answers it).
-## Criteria belong to this command alone; the other views (`climbs`, `map`, `calendar`) take the selection.  A retired
+## The views (`map`, `calendar`) take no criteria: they are of the selection.  A retired
 ## activity (`--retire`) is kept, so that its file is not imported again, but is out of sight everywhere
 ## (`importer/retired.nim`: the view `activity` leaves it out); the searches here read `activity_all` with `--retired`
 ## saying which, and a selection never holds one.

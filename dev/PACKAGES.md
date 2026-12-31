@@ -80,8 +80,8 @@ src/nimchoo/
 ### package.nim
 
 Its `##` comment is the package's documentation: what it is for, what it owns and its rules.  The first line is a
-summary of at most 100 characters (the generator refuses a longer one, or none).  It is the package's page on the
-documentation site (`nimble docs`) and what `nch packages NAME` prints.  What a package depends on and what tables it
+summary of at most 100 characters (the generator refuses a longer one, or none).  It is the package's page in the
+generated documentation (`nimble docs`) and what `nch packages NAME` prints.  What a package depends on and what tables it
 owns are not repeated there: `package` and the SQL say so, and `nch packages` shows them.
 
 Then one constant, an ordinary Nim value; the name is not in it (the directory gives it):

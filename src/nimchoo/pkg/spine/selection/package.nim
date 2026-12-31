@@ -1,6 +1,7 @@
 ## The selection: the activities that commands work on unless told otherwise.
 ##
-## It is what `climbs`, `map`, `calendar` and the like use.
+## It is what `map`, `calendar`, `tags` and the like use (the climbs and the segments have selections of their own,
+## `sectors`).
 ##
 ## * **The selection** is a scratchpad in the database (table `activity_selection`).  It belongs to one user; it is
 ##   replaced whenever `activities --select` is given (by what is listed: with `--also` the selection is added to it,

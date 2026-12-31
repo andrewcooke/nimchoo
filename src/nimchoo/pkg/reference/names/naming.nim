@@ -1,6 +1,6 @@
 ## Naming the activities: each that has no name yet (null) gets its start place and its name from the places near its
 ## route (see activity.nim), kept on the activity as text (the importer's `named.nim` writes it).  Done after every `nch
-## import` (a contribution to `importer/after`, `imported.nim`), so the names are decided in the run that imports; the
+## import` (a contribution to `upkeep/tasks`, `kept.nim`), so the names are decided in the run that imports; the
 ## first time (or after a migration) it names every activity.  An activity whose places cannot be had is left null, for
 ## a later run, and counted, and the others are named all the same: with `--no-network`, those whose places are not in
 ## the cache (`left`); else those whose places could not be downloaded (`unreached`).

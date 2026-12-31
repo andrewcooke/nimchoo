@@ -1,5 +1,5 @@
 ## Storing the terrain heights of the activities that lack them: every activity with positions and no row in `terrain`
-## (all users together), each in a transaction of its own.  Done after an import (`imported.nim`) and before anything
+## (all users together), each in a transaction of its own.  Done after an import (`ensure.nim`) and before anything
 ## that needs a ride's altitude works it out, so a database made before this, or an import that could not fetch a tile,
 ## is caught up.  A ride whose tiles cannot all be had is left without (never a failure stored); it is looked at again
 ## the next time.

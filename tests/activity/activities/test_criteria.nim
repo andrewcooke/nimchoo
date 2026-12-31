@@ -139,10 +139,9 @@ suite "list: the command line":
       passing.find(ftNear).place.name == "Farellones" and not passing.hasKind(ftFrom)
     check passing.find(ftNear).radius.isNone # (each its own default: see "the radius")
     check fs("--near", "latest").find(ftNear).place.refers == rfLatest
-  test "first; last; but not both; --latest is gone (latest is a special value)":
+  test "first; last; but not both":
     check cmdline("--first", "1").params.scope.limit ==
       some(Limit(kind: lkFirst, count: 1, order: defaultActivityOrder))
-    check cmdline("--latest").problem.len > 0
     check cmdline("--last", "2").params.scope.limit ==
       some(Limit(kind: lkLast, count: 2, order: defaultActivityOrder))
     check cmdline("--first", "2", "--last", "2").problem.contains("together")
@@ -176,14 +175,11 @@ suite "list: the command line":
     check c.find(ftTags).patterns.mapIt($it) == @["bike:*", "sport:cycling*", "arrayan"]
     check cmdline("--tags").problem.contains("needs")
     check cmdline("--tags", "a b").problem.contains("pattern")
-    check cmdline("--sports", "cycling").problem.len > 0 # (gone: sport:cycling is a tag)
-    check cmdline("--sub-sports", "road").problem.len > 0
-  test "-v is a display option, not a criterion; --file is gone":
+  test "-v is a display option, not a criterion":
     check cmdline("-v").params.action.verbose and
       cmdline("--verbose").params.action.verbose
     check cmdline("-v").problem == ""
     check cmdline("--verbose").params.action.verbose
-    check cmdline("--file").problem.contains("unexpected")
   test "-n is --first":
     check cmdline("-n", "3").params.scope.limit ==
       some(Limit(kind: lkFirst, count: 3, order: defaultActivityOrder))
@@ -338,8 +334,6 @@ suite "list: the command line":
       "time of day at the other"
     )
     check cmdline("--starts").problem.len > 0
-    for gone in ["--after", "--before", "--dates"]:
-      check cmdline(gone, "2018-08-27").problem.contains("unexpected")
     check cmdline("--bogus").problem.contains("unexpected")
     check cmdline("-h").help
 
@@ -753,6 +747,5 @@ suite "list: the criteria of the packages":
       activitiesCommand.usageText(100, extensions.get(activityCriterionPoint), values).plainText
 
 suite "list: --select":
-  test "--select keeps what is listed; --save, its other name, is gone":
-    check parseArgs(@["--all", "--save"], utcZone, values = values).problem.len > 0
+  test "--select keeps what is listed":
     check parseArgs(@["--all", "--select"], utcZone, values = values).params.action.select

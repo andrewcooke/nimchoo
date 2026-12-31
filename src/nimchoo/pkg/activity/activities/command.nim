@@ -1,5 +1,5 @@
 ## `nch activities`: the activities, and the selection.  With no criteria it shows the selection, the activities that
-## the commands which work on activities (climbs, map ...) use by default; with criteria or `--all` it
+## the commands which work on activities (map, calendar, tags ...) use by default; with criteria or `--all` it
 ## searches all the activities, and `--select` keeps what is listed as the selection.  The selection is kept in the
 ## database (table `activity_selection`), for the current user, and replaced whenever `--select` is given.
 ##
@@ -40,7 +40,7 @@ func intro(): seq[Line] =
     ),
   ]
   @[
-    ~"show the activities of the selection: the ones that other commands (`climbs`, `map` ...) use unless they are told otherwise.  with criteria (or `--all`), the activities listed are found in these steps:"
+    ~"show the activities of the selection: the ones that other commands (`map`, `calendar`, `tags` ...) use unless they are told otherwise.  with criteria (or `--all`), the activities listed are found in these steps:"
   ] &
     stepLines(
       @[

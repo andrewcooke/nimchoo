@@ -12,19 +12,10 @@ suite "map: the command line":
     check p.params.data.isNone and p.params.things.isNone
   test "it takes no word: there is one map":
     check parseArgs(@["climbs"]).problem.len > 0
-    check parseArgs(@["--file"]).problem.contains("unexpected")
   test "--data, for the page, with --worker only":
     check parseArgs(@["--worker", "--data", "path"]).params.data == some("path")
     check parseArgs(@["--data", "path"]).problem ==
       "`--data` is for internal use only (with `--worker`)"
-  test "the pinning options and --layers are gone: the map is of the selection":
-    for old in [
-      @["--selection", "AWAnLmgGhgZI6JjZom"],
-      @["--state", "c3eef5"],
-      @["--web"],
-      @["--layers", "heat"],
-    ]:
-      check parseArgs(old).problem.contains("unexpected")
   test "--worker":
     check parseArgs(@["--worker"]).params.web.kind == wkWorker
   test "serving and its options":
@@ -41,8 +32,6 @@ suite "map: the command line":
     for bad in ["x", "-1", "65536", "1.5"]:
       check parseArgs(@["--port", bad]).problem.contains("port number")
   test "problems":
-    check parseArgs(@["--style", "lines"]).problem.contains("unexpected")
-    check parseArgs(@["--tolerance", "5"]).problem.contains("unexpected")
     check parseArgs(@["--bogus"]).problem.contains("unexpected")
     check parseArgs(@["-h"]).help
 

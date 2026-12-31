@@ -1,7 +1,7 @@
 ## `nch calendar [SUBJECT]`: a subject on a calendar, a row for each month and the days in columns by weekday (weeks
 ## start on Monday).  The calendar is a view (it knows no subject): the package that manages a subject contributes its
 ## frame (`calendar/frames`: for the activities, the days a selected activity started on), and the calendar marks those
-## days.  It takes no criteria, like `climbs` and `map`: to see a calendar of some activities, select them first (see
+## days.  It takes no criteria, like `map`: to see a calendar of some activities, select them first (see
 ## `nch activities --select`).  `--shade NAME` colours the background by a value over time (`calendar/shades`: fitness,
 ## fatigue and form of the first selected model, the impulse of the selected activities), scaled from the lowest shown
 ## to the highest; `--detail N` says which months.

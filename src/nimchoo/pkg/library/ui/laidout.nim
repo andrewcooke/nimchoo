@@ -105,7 +105,7 @@ type
     things*: Option[Things] ## what its rows show, if it says
     ids: seq[int64] ## each row's thing's id, if it shows things
     keys: seq[int]
-      ## each row's place in the table's own order: what the row is, wherever it is sorted to (`rowAt`)
+      ## each row's place in the table's own order: what the row is, wherever it is sorted to
     about: seq[Option[About]]
       ## what each row is about on the text's picture, by its place in the table's own order (`keys`); empty: nothing
     sorts*: Option[TableSorts] ## what its headings sort by, if any do
@@ -239,7 +239,7 @@ const foldMarks: array[Fold, string] = ["+", "-", "="]
   ## `=` and `-` are the keys that show the cursor's section a step more or less (`+` and `_` every section)
 
 func cursorRoom(drawing: Drawing): int =
-  ## The columns the cursor adds to a line (`window.withCursor`): without colour, its `]` after the last column (its `[`
+  ## The columns the cursor adds to a line (`pages.withCursor`): without colour, its `]` after the last column (its `[`
   ## is in the columns kept before a row).
   case drawing
   of dwColour: 0
@@ -380,7 +380,7 @@ func foldOf*(f: Choices, s: Section): Fold =
 
 func withMark(line: Line, named: Slice[int], fold: Fold, drawing: Drawing): Line =
   ## A section's header, marked as it shows (`foldMarks`, in `fold`) and a space, before the spans `named` (at the start
-  ## if there are none).  Without colour a space follows the name, for the cursor's `]` (`window.withCursor`).
+  ## if there are none).  Without colour a space follows the name, for the cursor's `]` (`pages.withCursor`).
   let (name, ends) = (if named.len > 0: (named.a, named.b + 1) else: (0, 0))
   let room = (if drawing == dwPlain and ends > name: @[span(" ")]
   else: @[])

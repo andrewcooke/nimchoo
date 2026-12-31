@@ -48,7 +48,7 @@ proc zoneReports(z: Zoned, zones: Zones): seq[StepReport] =
 proc nameRides(
     st: Session, ctx: StepContext
 ): seq[StepReport] {.raises: [StoreError, DownloadError].} =
-  ## Name the activities that have none, the line of `namingLines` following it; say what was done.  The GPS errors go
+  ## Name the activities that have none; say what was done.  The GPS errors go
   ## to the log.
   let todo = pending(st.store).len
   if todo == 0:

@@ -312,7 +312,7 @@ proc theRow[T](got: Option[T], sqlText: string): T {.raises: [StoreError].} =
     raiseStore(fmt"the query gave no row: {sqlText}")
   got.get
 
-# --- a query built from pieces (`sql.nim`) ------------------------------------------------------------------
+# --- a query built from pieces (`sqltext.nim`) ------------------------------------------------------------------
 
 proc bindArg(s: Stmt, i: int, a: Arg) {.raises: [StoreError].} =
   case a.kind
