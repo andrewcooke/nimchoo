@@ -12,7 +12,6 @@
 import std/[algorithm, math, options, sequtils, strutils, tables, times]
 import ../../../core/[globals, ids, markup, tabular]
 import ../../library/geo/position
-import ../../library/time/time
 import ../../library/ui/[style, units, vocabulary]
 import ../../spine/importer/describe
 import ../../registry/subject/values
@@ -22,14 +21,12 @@ export describe, units
 
 type ListRow* = object
   id*: ActivityId
-  startT*, endT*: UnixTime
-  sport*, subSport*: string ## "" if not recorded
+  which*: ActivityInfo
+    ## which activity it is (but not its path, nor that it has no positions: `info`)
   figures*: seq[seq[float]]
     ## the figures of the values listed (the columns: `values.columnsOf`), in their order: one, or none (not recorded),
     ## or for a value of one item, those of its rows (a climb ridden twice), oldest first
   path*: string ## where the file was imported from (its name if not known)
-  place*: Option[string] ## where it started, as text (none if not known)
-  name*: Option[string] ## what it is called (none if nothing)
   position*: string ## its start as `startText` (no GPS if it has none)
   selected*: bool ## it is in the selection (of the current user)
   tags*: seq[string]
@@ -52,19 +49,12 @@ const transition = "transition" ## the sport of the gaps between the legs of a t
 func info*(r: ListRow, verbose = false): ActivityInfo =
   ## The row as the standard description takes it.  ("no GPS" is said only if verbose: otherwise the positions are not
   ## read.)
-  ActivityInfo(
-    startT: r.startT,
-    endT: r.endT,
-    sport: r.sport,
-    subSport: r.subSport,
-    place: r.place,
-    name: r.name,
-    path: r.path,
-    noPositions: verbose and r.position == noGps,
-  )
+  result = r.which
+  result.path = r.path
+  result.noPositions = verbose and r.position == noGps
 
 func isTransition(r: ListRow): bool =
-  r.sport == transition
+  r.which.sport == transition
 
 func stray(r: ListRow, v: Value, xs: seq[float]): bool =
   ## A figure under the value's `strayBelow` (a distance that shows as "0.0", an active time under 30 s): often a stray
@@ -203,7 +193,7 @@ func footerDetail(rows: seq[ListRow], columns: seq[Value]): Line =
   result = totalsTail(totals)
   var sports: seq[string]
   for r in rows:
-    sports.add(if r.sport.len > 0: r.sport else: "none")
+    sports.add(if r.which.sport.len > 0: r.which.sport else: "none")
   let parts = bySport(sports)
   if parts.len > 1:
     let text = parts.mapIt(count(it[1]) & " " & it[0]).join(", ")

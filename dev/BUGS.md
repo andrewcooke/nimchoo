@@ -53,8 +53,8 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 * **P3. An activity's `start_place` and `name` say two things with
   one column**: null is "not named yet" (the next import names it)
   and '' is "looked at, nothing to say" (`importer/001-schema.sql`,
-  `importer/named.writeName`), so every reader writes `nullif(...,
-  '')` (`activities/rows.nim:31`, `activities/subject.nim:25`) and
+  `importer/named.writeName`), so what reads them writes `nullif(...,
+  '')` (`tags/which.nim`, `importer/describe.whereSql`) and
   the rule against "" for none is broken.  Direction: naming records
   what it has done in a table of its own (as `climbs_done`), and the
   two columns are `Option`s, null for nothing to say.

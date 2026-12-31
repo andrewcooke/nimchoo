@@ -14,7 +14,7 @@ import ../../spine/importer/describe
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../ranks/ranks
-import ../tags/sport
+import ../tags/which
 
 {.push raises: [].}
 
@@ -54,9 +54,8 @@ proc attemptsOn*(
   for r in st.db.query(
     AttemptRow,
     sqlOf(
-      "select e.sector_id, a.id, a.start_epoch, a.end_epoch, " & sportSql() & """,
-              nullif(a.start_place, ''), nullif(a.name, ''), e.elapsed_s, e.start_epoch,
-              a.id in """
+      "select e.sector_id, a.id, " & whichSql() &
+        ", e.elapsed_s, e.start_epoch, a.id in "
     ) & selectedSql(st.userId) &
       sqlOf(
         """
@@ -67,18 +66,9 @@ proc attemptsOn*(
       .with("userId", st.userId)
       .with("ids", jsonList(ids)),
   ):
-    let (sport, subSport) = sportParts(r.sport)
-    let info = ActivityInfo(
-      startT: UnixTime(r.startT),
-      endT: UnixTime(r.endT),
-      sport: sport,
-      subSport: subSport,
-      place: r.place,
-      name: r.name,
-    )
     result.mgetOrPut(r.sectorId, @[]).add Attempt(
       activityId: ActivityId(r.activityId),
-      activity: info,
+      activity: infoOf(r),
       elapsed: r.elapsed,
       at: r.at,
       selected: r.selected,

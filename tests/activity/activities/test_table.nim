@@ -25,15 +25,17 @@ func row(
     name = "",
 ): ListRow =
   ListRow(
-    startT: UnixTime(t),
-    endT: UnixTime(t + int64(active)), # (no breaks)
-    sport: sport,
-    subSport: sub,
+    which: ActivityInfo(
+      startT: UnixTime(t),
+      endT: UnixTime(t + int64(active)), # (no breaks)
+      sport: sport,
+      subSport: sub,
+      place: (if place.len > 0: some(place) else: none(string)),
+        # (the test writes "" for none, as a short way to say it)
+      name: (if name.len > 0: some(name) else: none(string)),
+    ),
     figures: @[(if distance >= 0: @[distance] else: @[]), @[active]],
     path: path,
-    place: (if place.len > 0: some(place) else: none(string)),
-      # (the test writes "" for none, as a short way to say it)
-    name: (if name.len > 0: some(name) else: none(string)),
     position: position,
     selected: selected,
   )

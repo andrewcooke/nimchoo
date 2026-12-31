@@ -176,9 +176,7 @@ proc previousSelected(
     )
   let rows = readRows(
     st,
-    "select " & rowColumns(false, st.userId) &
-      " from activity a join file f on f.id = a.file_id where a.id in " &
-      selectedSql(st.userId),
+    orderedRows(false, st.userId, "a.id in " & selectedSql(st.userId), sqlOf("a.id")),
     @[],
   )
   (

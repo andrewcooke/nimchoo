@@ -17,7 +17,7 @@ proc makeCalendar(st: Session): CalendarData {.raises: [StoreError].} =
   let columns = columnsOf(activityValues(st), newSeq[Asked]())
   let rows = selectionRows(st, false, none(Sorting), columns)
   CalendarData(
-    marks: rows.mapIt(it.startT),
+    marks: rows.mapIt(it.which.startT),
     summary: footerLine(
       rows, columns.mapIt(it.value), some(activityCount(st)), isSelection = true
     ),

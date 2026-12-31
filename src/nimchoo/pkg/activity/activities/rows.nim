@@ -8,7 +8,7 @@ import ../../resource/db/[sqltext, statement, store]
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../registry/subject/[sort, values]
-import ../tags/[sport, tag]
+import ../tags/[tag, which]
 import ./[sorting, table]
 
 {.push raises: [].}
@@ -16,22 +16,19 @@ import ./[sorting, table]
 func rowColumns*(
     verbose: bool, userId: UserId, shown = Searched(), matching: seq[TagPattern] = @[]
 ): Sql =
-  ## What a row of the listing is made of (see table.nim); what is not recorded (or a place or name of '') is null.
-  ## The path of the file (for `verbose`, or a column of `shown`) is where it was last seen, else its name; the tags are
-  ## all of them for `verbose`, else those that match a pattern of `matching` for a column of `shown`.
+  ## What a row of the listing is made of (see table.nim), each named, for `rowFields` to put in order; what is not
+  ## recorded (or a place or name of '') is null. The path of the file (for `verbose`, or a column of `shown`) is
+  ## where it was last seen, else its name; the tags are all of them for `verbose`, else those that match a pattern of
+  ## `matching` for a column of `shown`.
   sqlOf(
-    "a.id as id, a.start_epoch as start_epoch, a.end_epoch as end_epoch, " & sportSql() &
-      " as sport, " &
-      # whether the user has it in their selection
-      "a.id in "
+    # which it is, and whether the user has it in their selection
+    "a.id as id, " & whichSql() & ", a.id in "
   ) & selectedSql(userId) & (
     " as chosen, " & (
       if verbose or shown.paths:
       "coalesce((select min(path) from seen_file where file_id = f.id), f.name) as path, "
       else: "f.name as path, "
-    ) &
-    # where it started and what it is called (text made when it was imported: see names/activity.nim): in every listing
-    "nullif(a.start_place, '') as pname, nullif(a.name, '') as aname, " & (
+    ) & (
       # whether it has a start (said "no GPS" if not): -v only
       if verbose: "ST_Y(a.start_point) as slat, ST_X(a.start_point) as slon, "
       else: "null as slat, null as slon, "
@@ -106,21 +103,15 @@ proc readRows*(
     ],
     query,
   ):
-    let (sport, subSport) = sportParts(r.sport)
     var figures: seq[seq[float]]
     for f in byValue:
       figures.add f.getOrDefault(r.id)
     result.add ListRow(
       id: ActivityId(r.id),
-      startT: UnixTime(r.startT),
-      endT: UnixTime(r.endT),
-      sport: sport,
-      subSport: subSport,
+      which: infoOf(r),
       figures: figures,
       selected: r.chosen,
       path: r.path,
-      place: r.place,
-      name: r.name,
       position: startText(r.lat, r.lon),
       tags: r.tags.splitWhitespace,
     )

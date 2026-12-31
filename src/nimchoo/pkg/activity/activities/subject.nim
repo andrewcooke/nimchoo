@@ -10,7 +10,7 @@ import ../../spine/importer/describe
 import ../../spine/selection/selection
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects, values]
-import ../tags/sport
+import ../tags/which
 import ./[rows, sorting, table]
 
 {.push raises: [].}
@@ -19,24 +19,16 @@ proc picksWhere*(st: Session, which: Sql): seq[Pick] {.raises: [StoreError].} =
   ## The activities `which` (what follows `where a.id in`, and the order), each said the standard way
   ## (`importer/describe`: when it started and ended, the sport, where).
   let zone = local()
-  for (id, startEpoch, endEpoch, sport, place, name) in st.db.query(
-    (int64, int64, int64, string, Option[string], Option[string]),
+  for r in st.db.query(
+    tuple[id, startT, endT: int64, sport: string, place, name: Option[string]],
     sqlOf(
-      "select a.id, a.start_epoch, a.end_epoch, " & sportSql() &
-        ", nullif(a.start_place, ''), nullif(a.name, '') from activity a join file f on f.id = a.file_id where a.id in "
+      "select a.id, " & whichSql() &
+        " from activity a join file f on f.id = a.file_id where a.id in "
     ) & which,
   ):
-    let (s, subSport) = sportParts(sport)
-    let info = ActivityInfo(
-      startT: UnixTime(startEpoch),
-      endT: UnixTime(endEpoch),
-      sport: s,
-      subSport: subSport,
-      place: place,
-      name: name,
-    )
+    let info = infoOf(r)
     result.add Pick(
-      id: id, name: activityLine(info, zone), short: some(activityShort(info, zone))
+      id: r.id, name: activityLine(info, zone), short: some(activityShort(info, zone))
     )
 
 proc pickActivities*(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
