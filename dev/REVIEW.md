@@ -30,10 +30,7 @@ the tests of what is gone (10).
 
 Left:
 
-* `1-nim.md`: done but for the shades of `ff` (3), which still have a wrapper each; the second step of 8 (the matching) is
-  not to be done, as its speed matters.
-* `6-words.md`: the places on the map do not declare all the tables they read (8); the
-  server taking the place of an older one has no test (9); lines of `README.md` and `CLAUDE.md` (11); `BUGS.md` (12).
+* `BUGS.md` and `IDEAS.md`: the entries that are done or whose code is gone (`6-words.md` 12), for the author to say.
 
 ## The map is slow with every ride selected
 

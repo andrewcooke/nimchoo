@@ -4,7 +4,9 @@
 
 import std/[httpclient, net, options, os, osproc, streams, strtabs, strutils, unittest]
 import nimchoo/core/line
+import nimchoo/pkg/library/child/detached
 import nimchoo/pkg/resource/db/[importing, statement]
+import nimchoo/pkg/resource/web/[handler, server]
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/env
@@ -297,6 +299,48 @@ suite "nch map: a real server":
     check client(w.token).request(w.base & "/map?data=path").code == Http200
       # (the first server makes the data the page asks for)
     check w.stop() == 0
+
+  test "a server of another build is stopped and this one takes its place; one that looks at other data is refused":
+    requireBuilt()
+    let f = fixture("older")
+    let (w, _, _) = start(f.db, f.cache)
+    check w.url.len > 0 and w.stop() == 0 # (there is a token now)
+    proc older(db: string): string =
+      ## Start a server that says it is of another build, for the database: its port.
+      let said = detached(
+        proc(say: Say) =
+          discard serveForever(
+            ServerConfig(
+              token: w.token,
+              cacheDir: f.cache / "user",
+              database: db,
+              identity: "nch 0.0 (old)\n--db " & db & " --no-network",
+            ),
+            exe,
+            0,
+            proc(port: int) =
+              say($port),
+          )
+      )
+      said.get("")
+
+    let port = older(f.db)
+    require port.len > 0
+    let (now, said, code) = start(f.db, f.cache, port = port)
+    check code == 0 and now.port == port
+    check said.contains("stopped the server on port " & port) and
+      said.contains("nch 0.0 (old)")
+    check client(now.token).request(now.base & "/map").code == Http200
+      # (the old one has no pages)
+    check now.stop() == 0
+
+    let elsewhere = older(dir / "older" / "another.db")
+    require elsewhere.len > 0
+    let refused = start(f.db, f.cache, port = elsewhere)
+    check refused.code == 1
+    check refused.output.splitWhitespace.join(" ").contains("another database")
+      # (as wrapped)
+    check ran(f.cache, @["--db", f.db, "map", "--stop", "--port", elsewhere]).code == 0
 
   test "--stop stops the server, from another command; with none running it says so":
     requireBuilt()

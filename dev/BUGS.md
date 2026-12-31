@@ -251,9 +251,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   with the same tools and fixture.  Not yet looked into (the path's
   length, or characters such as `-`, are guesses).
 
-* **P2. `web/launch.nim` is tested only in part**: no test calls
-  `serveWeb`, which every `map` and `plot` uses.
-  
 * **P3. Stale**: comments in schema fragments, frozen until the next
   squash: `importer/001-schema.sql` (names `importer/extract.nim` and
   `importer/stretch.nim`), `series/001-schema.sql:5`,
