@@ -36,6 +36,11 @@ html, body { height: 100%; margin: 0; }
                  font: 13px system-ui, sans-serif; border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
 .controls-said[hidden] { display: none; }
 .controls .colour { flex: none; align-self: center; width: 12px; height: 12px; border-radius: 2px; }
+.controls .search { flex: none; padding: 0 10px 6px; }
+.controls .search input { box-sizing: border-box; width: 100%; font: inherit; }
+.controls .search:has([hidden]), .controls.folded .search { display: none; }
+/* (what is not found takes no room, but the list stays as wide) */
+.controls .item.unfound { height: 0; visibility: hidden; }
 /* (folded, a list is as wide as it is open, so that they are all alike and nothing moves) */
 .controls.folded { flex: none; }
 .controls.folded .body { display: block; height: 0; padding-top: 0; padding-bottom: 0; visibility: hidden; }

@@ -61,6 +61,20 @@ const scenes = {
     await b.move([700, 200]);
     await b.until('!state.overSector && ' + dark + ' === 1');
   },
+  async 'what is typed in the search of a list leaves what has it, and the list as wide; Esc clears it'(b) {
+    const wide = () => b.js("document.querySelector('.controls').getBoundingClientRect().width"), before = await wide();
+    const seen = () => b.js("[...document.querySelectorAll('.controls')][0].querySelectorAll('.item').length - document.querySelectorAll('.controls .item.unfound').length");
+    await b.click(await b.head('activities'));
+    for (const key of '/de 3') await b.key(key);
+    assert.equal(await seen(), 1);
+    await b.key('x');                                             // (typed, and no key of the page)
+    assert.equal(await seen(), 0);
+    assert.equal(await b.js('state.inTime'), false);
+    assert.equal(await wide(), before);
+    await b.key('\uE00C');
+    assert.equal(await seen(), 3);
+    await b.click(await b.head('segment filters'));
+  },
   async 'a click on a ride unticks it, and it is drawn while the mouse is on it'(b) {
     await b.click(await b.head('activities'));
     await b.click(await b.row('Ride 3'));

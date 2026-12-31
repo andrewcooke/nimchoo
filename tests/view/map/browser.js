@@ -7,7 +7,7 @@ const width = 900, height = 200;                                  // of every el
 
 class Element {
   constructor(tag) {
-    Object.assign(this, { tagName: tag.toUpperCase(), children: [], style: {}, listeners: {}, attributes: {}, className: '', text: '' });
+    Object.assign(this, { tagName: tag.toUpperCase(), children: [], style: {}, listeners: {}, attributes: {}, className: '', text: '', value: '' });
     this.classList = {
       toggle: (name, on) => {
         const names = new Set(this.className.split(' ').filter((n) => n));
@@ -39,6 +39,9 @@ class Element {
   get offsetHeight() { return 20; }
   getContext() { return new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } }); }
   setPointerCapture() {}
+  focus() { this.focused = true; }
+  blur() { this.focused = false; }
+  select() {}
   // those within it that pass a test
   all(test) { return this.children.flatMap((c) => [...(test(c) ? [c] : []), ...c.all(test)]); }
 }
@@ -123,6 +126,9 @@ exports.open = async function (dir, { kept = {}, answers = {} } = {}) {
     ids, asked, store, js: (e) => vm.runInContext(e, world), reload: () => { window.fire('pagehide'); return store; },
     settled: (ms = 10) => new Promise((r) => setTimeout(r, ms)),
     key: (key) => document.fire('keydown', { key, target: body }),
+    // what is typed in the search of a panel; and the names it then lists
+    search: (panel, text) => { const s = panel.all((e) => e.type === 'search')[0]; s.value = text; s.fire('input'); return s; },
+    listed: (panel) => panel.all((e) => e.className === 'item').map((e) => e.textContent),
     click: (lat, lng, shiftKey = false) => page.js('map').listeners.click({ latlng: { lat, lng }, originalEvent: { shiftKey } }),
     // the panel whose title, or anything in it, has a text; and in one the box of a row, or of its title, with a text
     panel: (text) => panels().find((p) => p.textContent.includes(text)),

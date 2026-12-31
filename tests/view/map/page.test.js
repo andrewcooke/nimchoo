@@ -49,6 +49,30 @@ test('a list of filters says how many are ticked and of what kind, even if there
   assert.equal(p.title(climbs), '0 of 1 climb filters');
   assert.equal(p.title(p.panel('activities')), '3 of 3 activities');
 });
+test('a search leaves what has it, whatever the capitals and accents, and the box for all is for those', async () => {
+  const p = await open(dir), rides = p.panel('activities');
+  assert.equal(p.listed(rides).length, 3);
+  const field = p.search(rides, ' R\u00cdDE 3');
+  assert.match(p.listed(rides).join('; '), /^[^;]*Ride 3$/);
+  p.box(rides, 'all').click();
+  await p.settled(230);
+  assert.equal(p.title(rides), '2 of 3 activities');
+  assert.equal(p.js('routes.size'), 2);
+  field.fire('keydown', { key: 'Escape' });
+  assert.equal(p.listed(rides).length, 3);
+  assert.equal(p.box(rides, 'all').indeterminate, true);
+});
+test('/ goes to the search of the list that is open, or opens the first', async () => {
+  const p = await open(dir), rides = p.panel('activities'), field = () => rides.all((e) => e.type === 'search')[0];
+  p.key('/');
+  assert.ok(field().focused);
+  field().blur();
+  rides.all((e) => e.className === 'head')[0].click();
+  assert.match(rides.className, /folded/);
+  p.key('/');
+  assert.ok(field().focused);
+  assert.doesNotMatch(rides.className, /folded/);
+});
 test('a ride not ticked goes, and asks for nothing; it comes back while the mouse is on it', async () => {
   const p = await open(dir), rides = p.panel('activities'), asked = p.asked.length;
   p.box(rides, 'Ride 3').click();

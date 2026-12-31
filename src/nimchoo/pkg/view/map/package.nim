@@ -21,6 +21,9 @@
 ## all of it in sight: first the one that most of the activities were on, and again, the next.  A click near where one
 ## starts or finishes is exactly there.
 ##
+## A list of three or more can be **searched** (`/`): what is typed leaves only those that have it in their name or in
+## what is said of them (a date), whatever the capitals and accents, and the box `all` is then for those.
+##
 ## **The climbs and the segments are filters.**  Under the list of the activities is one of the climbs and one of the
 ## segments that are selected and that the activities were on, the most ridden first; one list is open at a time.  While
 ## a list is applied (its box `apply`, not ticked at first) the routes are faint (`map+route+ctxt`) but where they are

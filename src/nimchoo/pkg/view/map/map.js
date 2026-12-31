@@ -197,9 +197,11 @@ function over(t) {
   change({ over: t, visited: null });
   visitLater(t && (() => change({ visited: t })));
 }
+let thingList = null;                                           // (its panel)
 function listThings() {
+  thingList = controls({ parent: lists, kept: 'nch-map-things', among: oneOpen });
   // (a moment after the last box, as several are often ticked one after another)
-  controls({ parent: lists, kept: 'nch-map-things', among: oneOpen }).things('activities', things, state.off,
+  thingList.things('activities', things, state.off,
     (off) => tickLater(() => { change({ off }); say(); see(); }), { over, wholeEnd: 0 });
 }
 // the climbs, and the segments, those most ridden first: the mouse over one shows it alone (leaving one, a moment is
@@ -345,6 +347,11 @@ const keys = [
   { part: 'plots', key: 'double click', does: 'all of it' },
   { part: 'list', key: 'mouse over', does: 'its whole name, and pick it out (or show it, if not ticked)' },
   { part: 'list', key: 'click a name', does: 'tick it, or not' },
+  { part: 'list', key: '/', does: 'search the one that is open, by name or date; Enter leaves it, Esc clears it', run() {
+    const all = [thingList, ...sectorLists.values()].filter((l) => l);
+    if (all.length) (all.find((l) => l.isOpen()) || all[0]).search();
+  } },
+  { part: 'list', key: 'all', does: 'tick all that are listed, or none (of those found, in a search)' },
   { part: 'list', key: 'apply', does: 'only the parts of the routes on the climbs or segments ticked are dark' },
   { part: 'page', key: 'click a title', does: 'open it, or close it' },
   { part: 'page', key: 'Ctrl-R', does: 'the data as they are now (another selection is shown by itself)' },
@@ -358,9 +365,10 @@ for (const part of new Set(keys.map((k) => k.part))) {
 }
 document.addEventListener('pointerdown', () => { help.hidden = true; }, true);
 document.addEventListener('keydown', (e) => {
-  if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+  if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.target.type === 'search') return; // (that is typed in it)
   if (!help.hidden) { help.hidden = true; if (e.key === '?' || e.key === 'Escape') return; }
   const k = keys.find((one) => one.run && one.key === e.key);
   if (!k || e.ctrlKey || e.metaKey || e.altKey || (e.target.tagName === 'SELECT' && e.key !== '?')) return; // (a letter chooses in a list)
+  e.preventDefault();                                           // (`/` is the browser's own search)
   k.run();
 });
