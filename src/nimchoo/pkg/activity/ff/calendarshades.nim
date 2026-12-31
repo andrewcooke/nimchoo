@@ -25,37 +25,29 @@ proc makeShade(
   result.label = fmt"{which} of {m.name}"
   result.values = scaledCurve(m, lumps, which, ends)
 
-proc makeFitness(
-    st: Session, intervals: seq[Interval]
-): ShadeData {.nimcall, raises: [StoreError].} =
-  makeShade(st, intervals, wFitness)
-
-proc makeFatigue(
-    st: Session, intervals: seq[Interval]
-): ShadeData {.nimcall, raises: [StoreError].} =
-  makeShade(st, intervals, wFatigue)
-
-proc makeForm(
-    st: Session, intervals: seq[Interval]
-): ShadeData {.nimcall, raises: [StoreError].} =
-  makeShade(st, intervals, wForm)
-
-proc shade(name: string, summary: Line, make: auto): Contribution =
+func shade(name: string, summary: Line, which: Which): Contribution =
   contribute(
     calendarShadePoint,
     CalendarShade(
-      name: name, summary: summary, kind: skCurve, tables: impulseTables, make: make
+      name: name,
+      summary: summary,
+      kind: skCurve,
+      tables: impulseTables,
+      make: proc(
+          st: Session, intervals: seq[Interval]
+      ): ShadeData {.raises: [StoreError].} =
+        makeShade(st, intervals, which),
     ),
   )
 
 proc contributions*(): seq[Contribution] =
   ## The shades of the models, offered to the calendar.
   @[
-    shade("fitness", ~"the fitness of the first selected model, scaled", makeFitness),
-    shade("fatigue", ~"the fatigue of the first selected model, scaled", makeFatigue),
+    shade("fitness", ~"the fitness of the first selected model, scaled", wFitness),
+    shade("fatigue", ~"the fatigue of the first selected model, scaled", wFatigue),
     shade(
       "form",
       ~"the form of the first selected model: scaled fitness minus scaled fatigue",
-      makeForm,
+      wForm,
     ),
   ]

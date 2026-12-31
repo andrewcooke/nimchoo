@@ -66,7 +66,7 @@ type
     tables*: seq[string]
       ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date first: then it only reads
     make*: proc(st: Session, intervals: seq[Interval]): ShadeData {.
-      nimcall, raises: [StoreError]
+      closure, raises: [StoreError]
     .}
       ## the values for the intervals (in time order): for a curve its value at the end of each, for a total the sum
       ## over each (in a transaction that only reads)

@@ -41,7 +41,7 @@ proc selectedImpulses*(
 
 proc makeImpulseShade(
     st: Session, intervals: seq[Interval]
-): ShadeData {.nimcall, raises: [StoreError].} =
+): ShadeData {.raises: [StoreError].} =
   ## The impulse in each interval (the intervals are in time order, the impulses too).
   let got = selectedImpulses(st)
   if got.model.isNone:
