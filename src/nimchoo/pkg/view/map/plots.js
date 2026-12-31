@@ -9,15 +9,15 @@ function plots(parent, values, timeName, store, change) {
   const left = 52, right = 52, top = 6, bottom = 18;             // the margins of the drawing, in pixels
   const near = 12;                                                // how close to a line the mouse is on it, in pixels
   const named = (name) => values.find((l) => l.name === name);
-  let state = null, compared = null, drawn = [];                  // as last given; and the things that are drawn, the guest too
+  let state = null, shown = null, drawn = [];                  // as last given; and the things that are drawn, the guest too
 
   const clockFor = (thing) => (state.inTime ? store.clock(thing) : null);
   // (along the time the time itself says nothing: the distance is drawn in its place, so that who is ahead is above)
   const isDistance = (value) => state.inTime && value.name === timeName;
   const unitOf = (value) => (isDistance(value) ? 'km' : value.unit);
-  const full = onChange((version, names, inTime, compared) => fullOf(names.flatMap((name) => store.lines(name, compared.ticked)), compared.starts, clockFor));
-  const all = () => full(store.version, state.values, state.inTime, compared);
-  const span = () => spanOf(state.zoom, all(), !!compared.passes);
+  const full = onChange((version, names, inTime, shown) => fullOf(names.flatMap((name) => store.lines(name, shown.ticked)), shown.starts, clockFor));
+  const all = () => full(store.version, state.values, state.inTime, shown);
+  const span = () => spanOf(state.zoom, all(), !!shown.passes);
 
   // which plots are folded, remembered by the browser
   const kept = 'nch-map-plots';
@@ -40,7 +40,7 @@ function plots(parent, values, timeName, store, change) {
       cursor: make('div', box, { className: 'cursor', hidden: true }),
       levels: [0, 1].map(() => make('div', box, { className: 'level', hidden: true })),
       apart: make('div', box, { className: 'apart', hidden: true }),
-      shown: null,                                                // the value drawn: the one chosen, once its lines are there
+      value: null,                                                // the value drawn: the one chosen, once its lines are there
       picture: { paths: [], y: null, paint() {} },                // what is drawn (`pictureOf`)
       chosen: () => named(state.values[k]),
       // its title, with a mark as on the other panels: it points to where the plot opens, or back (they are turned with
@@ -70,14 +70,14 @@ function plots(parent, values, timeName, store, change) {
   // a plot is drawn in two steps: what is slow, its lines, into a picture (when they, or what is in sight, are others),
   // and that on the canvas, faded under the one picked out (`paint`: as the mouse goes down the list).  It is { paths
   // (of each thing from each place: { thing, from, path }), y (where a value is; null: nothing is drawn), paint }
-  function pictureOf(p, version, value, things, compared, inTime, a, b, w, h, dense) {
+  function pictureOf(p, version, value, things, shown, inTime, a, b, w, h, dense) {
     const none = { paths: [], y: null, paint() {} };
     if (!w || !h) return none;
     p.canvas.width = Math.round(w * dense);
     p.canvas.height = Math.round(h * dense);
     const rows = value ? store.lines(value.name, things) : [];
     if (!rows.length) return none;
-    const { passes, parts, starts } = compared, unit = unitOf(value);
+    const { passes, parts, starts } = shown, unit = unitOf(value);
     let low = Infinity, high = -Infinity;
     const how = { fromPlace: !!passes && value.fromPlace, asDistance: isDistance(value) };
     const paths = rows.flatMap((r) => starts(r.thing).map((from) => (
@@ -165,9 +165,9 @@ function plots(parent, values, timeName, store, change) {
       for (const p of both) {
         const value = p.chosen(), needed = [value.name].concat(state.inTime ? timeName : []);
         const why = needed.map(store.failure).find((w) => w), late = !why && needed.some((name) => store.waiting(name, drawn));
-        if (!late || !p.shown || store.lines(value.name, drawn).length) p.shown = value; // (else what is drawn stays until there is another)
+        if (!late || !p.value || store.lines(value.name, drawn).length) p.value = value; // (else what is drawn stays until there is another)
         p.say({ status: why ? 'could not load it: ' + why : late ? 'loading ...' : store.lines(value.name, drawn).length ? '' : 'none has it' });
-        p.picture = p.picturedOf(store.version, p.shown, drawn, compared, state.inTime, a, b, p.canvas.clientWidth, p.canvas.clientHeight, window.devicePixelRatio || 1);
+        p.picture = p.picturedOf(store.version, p.value, drawn, shown, state.inTime, a, b, p.canvas.clientWidth, p.canvas.clientHeight, window.devicePixelRatio || 1);
         p.paint(p.picture, state.over);
       }
       showCursor();
@@ -194,7 +194,7 @@ function plots(parent, values, timeName, store, change) {
       });
       p.apart.hidden = cut.length < 2;
       if (cut.length < 2) continue;
-      p.apart.textContent = written(ends[0] - ends[1], unitOf(p.shown));
+      p.apart.textContent = written(ends[0] - ends[1], unitOf(p.value));
       Object.assign(p.apart.style, { left: w - right + 4 + 'px', top: (p.picture.y(ends[0]) + p.picture.y(ends[1])) / 2 + 'px' });
     }
   }
@@ -231,7 +231,7 @@ function plots(parent, values, timeName, store, change) {
         const v = heightAt(q.path, m.x), d = Math.abs(p.picture.y(v) - m.y);
         if (d < far) { far = d; best = { thing: q.thing, v }; }
       }
-      p.say({ readout: best ? (state.inTime ? seconds(m.x) : m.x.toFixed(1) + 'km') + '  ' + written(best.v, unitOf(p.shown)) + '  ' + best.thing.label : '' });
+      p.say({ readout: best ? (state.inTime ? seconds(m.x) : m.x.toFixed(1) + 'km') + '  ' + written(best.v, unitOf(p.value)) + '  ' + best.thing.label : '' });
     });
     p.canvas.addEventListener('pointerleave', () => { change({ cursor: null }); p.say({ readout: '' }); });
     new ResizeObserver(redraw).observe(p.canvas);
@@ -239,8 +239,8 @@ function plots(parent, values, timeName, store, change) {
   return {
     draw(...given) {
       let guest = null;
-      [state, compared, guest] = given;
-      drawn = listed(compared.ticked, guest);
+      [state, shown, guest] = given;
+      drawn = listed(shown.ticked, guest);
       for (const p of both) p.names(state.inTime, p.chosen().name);
       asked(state.values, state.inTime, drawn);
       redraw();

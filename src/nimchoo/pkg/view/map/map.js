@@ -51,8 +51,9 @@ function change(patch) {
   state = { ...state, ...patch };
   draw();
 }
-const compare = onChange((off, offSectors, applied, place, sector, data) => comparedOf({ off, offSectors, applied, place, sector }, data));
-const comparedIn = (s) => compare(s.off, s.offSectors, s.applied, s.place, s.sector, data);
+const pass = onChange((off, place, data) => passingOf({ off, place }, data));
+const compare = onChange((offSectors, applied, sector, passing) => comparedOf({ offSectors, applied, sector }, passing));
+const comparedIn = (s) => compare(s.offSectors, s.applied, s.sector, pass(s.off, s.place, data));
 function draw() {
   const compared = comparedIn(state), { over, visited, overSector } = state;
   const unticked = (t) => (t && !compared.ticked.includes(t) ? t : null), guest = unticked(over);
@@ -62,8 +63,8 @@ function draw() {
   lookOfRoutes(compared.paths, parts, over);
   showPlace(compared);
   listSectors(compared.sectors);
-  showDiscs(compared, state.cursor, state.inTime, over, guest, store.version);
-  if (graphs) graphs.draw(state, compared, unticked(visited));
+  showDiscs(compared.paths, compared.shown, state.cursor, state.inTime, over, guest, store.version);
+  if (graphs) graphs.draw(state, compared.shown, unticked(visited));
 }
 
 // --- the routes: a line each, all in one colour, but faint while parts of them are picked out; the one that the mouse
@@ -125,7 +126,7 @@ const lookOfRoutes = onChange((paths, parts, over) => {
 // --- the place they are compared at: a triangle, the way they go, and a line of the caption
 const mark = L.layerGroup().addTo(map);
 let placeNote = '';
-const showPlace = onChange(({ passes, paths, sector, parts, others }) => {
+const showPlace = onChange(({ shown: { passes, parts }, paths, sector, others }) => {
   const { place } = state;
   mark.clearLayers();
   if (passes) mark.addLayer(L.marker([place.lat, place.lon], { interactive: false, keyboard: false, icon: L.divIcon({
@@ -141,15 +142,15 @@ const showPlace = onChange(({ passes, paths, sector, parts, others }) => {
 const placedKm = 10;                                            // how much is in sight round a place, at first
 const clockFor = (thing) => (state.inTime ? store.clock(thing) : null);
 // (the thing that says how much time a distance is, and where it is compared from)
-function first({ ticked, starts }) {
+function first({ shown: { ticked, starts } }) {
   const thing = ticked.find((t) => store.clock(t) && starts(t).length);
   return thing ? { clock: store.clock(thing), from: starts(thing)[0] } : { clock: null, from: 0 };
 }
 function compareAt(there) {
   const compared = comparedIn({ ...state, ...there }), was = graphs.sight();
-  const ends = compared.sector ? compared.parts.flatMap((s) => endsOf(s, clockFor).flat()) : [];
+  const ends = compared.sector ? compared.shown.parts.flatMap((s) => endsOf(s, clockFor).flat()) : [];
   const from = Math.min(...ends), long = Math.max(...ends) - from, { clock, from: at } = first(compared);
-  const zoom = !compared.passes ? null : long > 0 ? [from - 0.05 * long, from + 1.05 * long]
+  const zoom = !compared.shown.passes ? null : long > 0 ? [from - 0.05 * long, from + 1.05 * long]
     : was ? [(was[0] - was[1]) / 2, (was[1] - was[0]) / 2] : converted([-placedKm / 2, placedKm / 2], null, state.inTime ? clock : null, at);
   change({ ...there, zoom });
 }
@@ -168,7 +169,7 @@ map.createPane('discs').style.pointerEvents = 'none';
 map.getPane('discs').style.zIndex = 620;                       // (over what is drawn, and the triangle)
 const discsOn = L.canvas({ pane: 'discs' });
 const discs = L.layerGroup().addTo(map);
-const showDiscs = onChange(({ paths, starts }, cursor, inTime, over, guest) => {
+const showDiscs = onChange((paths, { starts }, cursor, inTime, over, guest) => {
   discs.clearLayers();
   if (cursor === null) return;
   const all = [];
@@ -324,7 +325,7 @@ const keys = [
   { part: 'map', key: 'shift-click', does: 'only the attempts on the climb or segment there; again: the next' },
   { part: 'map', key: 'click elsewhere', does: 'from their starts again' },
   { part: 'map', key: 'r', does: 'compare them the other way', run() {
-    const { passes, others } = comparedIn(state);
+    const { shown: { passes }, others } = comparedIn(state);
     if (passes && others) change({ place: reversed(state.place), sector: null });
   } },
   { part: 'map', key: 'wheel, drag', does: 'zoom, move' },

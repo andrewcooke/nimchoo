@@ -16,6 +16,17 @@ test('it opens with every ride drawn and nothing applied', async () => {
   assert.equal(caption(p), '');
   assert.deepEqual(asks(p).sort(), ['elapsed', 'heartrate', 'path', 'places']);
 });
+test('the plots are not drawn again when climbs are applied and there is no place, but they are when there is one', async () => {
+  const p = await open(dir), apply = p.box(p.panel('Cerro'), 'apply'), shown = 'comparedIn(state).shown';
+  p.js('(window.was = ' + shown + ', 0)');
+  apply.click();
+  assert.equal(dark(p), 1);
+  assert.ok(p.js('window.was === ' + shown));
+  p.click(...at(2500));
+  p.js('(window.was = ' + shown + ', 0)');
+  apply.click();
+  assert.ok(p.js('window.was !== ' + shown));                     // (the ends of the climb were marked on them)
+});
 test('climbs applied: the routes are faint but on it, and only there a click is a place; none ticked is no filter', async () => {
   const p = await open(dir), climbs = p.panel('Cerro');
   p.box(climbs, 'apply').click();
@@ -130,7 +141,7 @@ test('the ride the mouse is on, not ticked, is compared the other way too', asyn
   await p.settled(230);
   p.click(...at(2500));
   p.row(rides, 'Ride 2').fire('mouseenter');
-  const from = () => p.js('comparedIn(state).starts(state.over).length');
+  const from = () => p.js('comparedIn(state).shown.starts(state.over).length');
   assert.equal(from(), 1);
   p.key('r');
   assert.equal(from(), 0);
