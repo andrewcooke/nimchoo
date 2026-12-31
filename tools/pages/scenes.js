@@ -19,7 +19,7 @@ const scenes = {
     assert.equal(await b.js(dark), 0);
   },
   async 'the panels are where they should be: the lists over the map, the plots under it, none over another'(b) {
-    const boxes = await b.js("[...document.querySelectorAll('#menus .controls, #plots .plot')].map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.top, r.right, r.bottom])");
+    const boxes = await b.js("[...document.querySelectorAll('#lists .controls, #plots .plot')].map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.top, r.right, r.bottom])");
     assert.equal(boxes.length, 3 + 2);
     for (const [i, a] of boxes.entries()) {
       assert.ok(a[0] >= 0 && a[1] >= 0 && a[2] <= 1400 && a[3] <= 850 && a[2] > a[0] && a[3] > a[1], 'out of sight: ' + a);

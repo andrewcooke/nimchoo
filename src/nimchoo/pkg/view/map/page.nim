@@ -20,7 +20,7 @@ const templateBundle* = Bundle(name: "templates/map.html", data: pageTemplate)
 const cssBundle* = Bundle(name: "templates/map.css", data: staticRead("page.css"))
 const mapScript* = [
   fetchFrameJs,
-  controlsJs,
+  staticRead("controls.js"),
   staticRead("places.js"),
   staticRead("lines.js"),
   staticRead("state.js"),
@@ -112,7 +112,6 @@ proc renderPage*(
         @[
           ("title", "Map of " & mappedSubject),
           ("css", css),
-          ("controls-css", controlsCss),
           ("page", scriptJson($page)),
           ("script", mapScript),
         ]

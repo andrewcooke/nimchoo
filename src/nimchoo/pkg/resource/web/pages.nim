@@ -31,11 +31,6 @@ function fetchFrame(url, name) {
 """
     ## the script a page fetches its data with (put before its own)
 
-const
-  controlsJs* = staticRead("controls.js")
-    ## the panel over a page that its things are ticked in, likewise
-  controlsCss* = staticRead("controls.css") ## its look (`{{{controls-css}}}`)
-
 func scriptJson*(json: string): string =
   ## JSON text to put in a page's script: every `<` written `\u003c`, so nothing in it can end the script or open a
   ## comment (`</script`, `<!--`).  In JSON a `<` is only ever inside a string, where the escape means the same.

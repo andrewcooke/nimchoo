@@ -255,7 +255,7 @@ function covered() {
   const open = (of) => [...document.querySelectorAll(of + ':not(.folded)')].map((e) => e.getBoundingClientRect());
   const size = map.getSize();
   return { left: 54, top: 54,
-           right: Math.max(10, ...open('#menus .controls').map((r) => size.x - r.left + 10)),
+           right: Math.max(10, ...open('#lists .controls').map((r) => size.x - r.left + 10)),
            bottom: Math.max(10, ...open('#plots .plot').map((r) => size.y - r.top + 10)) };
 }
 function inSight(bounds) {

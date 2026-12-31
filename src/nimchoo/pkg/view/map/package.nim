@@ -39,7 +39,7 @@
 ## script is the program's, and is no template (`page.mapScript`): all that is set on the page is one object
 ## (`state.js`), which only `map.js` changes; what is compared because of it, the lines of the plots (`lines.js`) and
 ## the places along the paths (`places.js`) are worked out by functions of what they are given; `map.js`, `plots.js`
-## and the lists of `web` draw that and tell of the mouse. Offers its page to the server (`web/pages`).
+## and the lists (`controls.js`) draw that and tell of the mouse.  Offers its page to the server (`web/pages`).
 
 import ../../../core/[extension, manifest]
 import ../../resource/web/request

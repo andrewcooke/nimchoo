@@ -1,10 +1,10 @@
-// the controls of a page (web/controls.js): a panel over the picture, folded to its first line and opened by a click on
+// a list of boxes to tick: a panel over the picture, folded to its first line and opened by a click on
 // it (the browser remembers which, as `kept`; at first it is `folded` or not; boxes for all of it are beside that
 // line), of boxes to tick.  It goes in `parent`.  Of the panels given the same list `among`, opening one folds the
 // others What is said of an item is beside the panel while the mouse is on it.  A name is cut in its middle to the
 // width that its place has (names that start alike differ at the end), the start with an ellipsis as the CSS does it
 // and the end whole
-function controls({ parent = document.body, kept = 'nch-controls', folded = false, among = [] } = {}) {
+function controls({ parent, kept, folded = false, among }) {
   const make = (tag, parent, props) => parent.appendChild(Object.assign(document.createElement(tag), props));
   const panel = make('div', parent, { className: 'controls' });
   const top = make('div', panel, { className: 'top' });
@@ -67,7 +67,7 @@ function controls({ parent = document.body, kept = 'nch-controls', folded = fals
       say(null, '');
       listed = make('section', body, {});
       whole = make('div', top, { className: 'whole' });
-      const list = make('div', listed, { className: 'long' });
+      const list = make('div', listed, {});
       const inputs = new Map(), off = new Set(things.filter((t) => unticked.has(t.id)).map((t) => t.id));
       const every = things.length > 2 ? document.createElement('input') : null;
       const count = () => {
