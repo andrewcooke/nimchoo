@@ -139,12 +139,12 @@ suite "map: the command, with data of its own":
     check files(w.cache).len == 0
   test "--things makes it of those only, of the selection, in a file of its own; with none of them selected it says so":
     let w = world("ticked")
-    check run(w.db, "--worker", "--data", "speed", "--things", "2.99") == exitOk
+    check run(w.db, "--worker", "--data", "speed", "--things", "2,99") == exitOk
     check files(w.cache).len == 1
     let name = files(w.cache)[0]
     check name.startsWith("map-speed-") and isCacheFileName(name)
     check readFile(w.cache / name) == "thing,0.00,0.01\n2,2,7\n"
-    check run(w.db, "--worker", "--data", "speed", "--things", "1.2") == exitOk
+    check run(w.db, "--worker", "--data", "speed", "--things", "1,2") == exitOk
     check files(w.cache).len == 2
     check run(w.db, "--worker", "--data", "speed", "--things", "99") == exitFailure
   test "the options go together as they should":

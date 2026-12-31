@@ -53,7 +53,7 @@ template webOptions*(P: typedesc, field: untyped, page: string): seq[Opt[P]] =
     customFlag(
       P,
       ["--worker"],
-      ~"for programs: make the web page, or with `--data` data of it, and print its path, then what is said of the data (a warning to a line), and nothing else",
+      ~"internal use only: make the web page, or data for it, and print its path, then what is said of the data (a warning to a line), and nothing else",
       body = (p.field.worker = true; fine),
     ),
     custom(

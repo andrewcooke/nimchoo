@@ -95,7 +95,9 @@ func render(t: Target, skip: string, skipping: bool): string =
       continue
     result.add (if first: "?" else: "&")
     first = false
-    result.add encodeUrl(k, usePlus = false) & "=" & encodeUrl(v, usePlus = false)
+    # (a comma means nothing in an address, so a list is left as it is: encoded, each would be three characters)
+    result.add encodeUrl(k, usePlus = false) & "=" &
+      encodeUrl(v, usePlus = false).replace("%2C", ",")
 
 func withoutParam*(t: Target, name: string): string =
   ## The target as a path and query again, without the parameter `name`; it reads back as the same path and query.

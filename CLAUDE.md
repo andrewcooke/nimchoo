@@ -162,7 +162,9 @@ every command follows:
   selected are filters on it), from what the packages contribute;
   views are live (made again from the data on every request).
 
-* **no ids anywhere**: an id is internal, never typed nor shown.
+* **no ids anywhere**: an id is internal, never typed nor shown.  only a
+  web page and the program pass them to each other (`--things 12,15`); an
+  option for that says "internal use only" in the help.
 
 * **options**: a list option has a plural name, space-separated values
   and a placeholder like `--tags TAG...`; a position is `LAT,LON`;

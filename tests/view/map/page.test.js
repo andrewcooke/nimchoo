@@ -55,7 +55,7 @@ test('a ride that was not ticked when the page was loaded asks for its own value
   first.box(rides(first), 'Ride 3').click();
   await first.settled(230);
   const p = await open(dir, { kept: first.reload() }), asked = p.asked.length;
-  assert.ok(p.asked.includes('/map?data=heartrate&things=1.2'));
+  assert.ok(p.asked.includes('/map?data=heartrate&things=1,2'));
   p.row(rides(p), 'Ride 3').fire('mouseenter');
   p.row(rides(p), 'Ride 3').fire('mouseleave');
   await p.settled(130);

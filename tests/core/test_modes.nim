@@ -184,11 +184,11 @@ suite "modes":
       (0, "--frames heat", "`--frames` goes with `--file`"),
       (0, "--file --start", "`--start` does not go with `--file`"),
       (0, "--frames x --stop", "`--frames` does not go with `--stop`"),
-      (0, "--frame x", "`--frame` is for programs (with `--worker`)"),
+      (0, "--frame x", "`--frame` is for internal use only (with `--worker`)"),
       (0, "a b", "one subject at most"),
       (0, "--stop --port 8 ff", "`--stop` takes no subject"),
       (0, "--worker --stop", "`--worker` and `--stop` cannot be used together"),
-      (0, "--activity 3", "`--activity` is for programs (with `--worker`)"),
+      (0, "--activity 3", "`--activity` is for internal use only (with `--worker`)"),
       (0, "--worker --activity 3", "`--activity` goes with `--frame FRAME`"),
       (1, "--rename X", "`--rename` goes with `--edit NAME`"),
       (

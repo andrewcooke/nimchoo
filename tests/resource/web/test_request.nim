@@ -113,9 +113,12 @@ suite "serve request: what is asked for":
     ]:
       check route(target(bad)).isNone
   test "what the options go with is the command's modes: an address that the worker would refuse is refused":
-    check route(target("/map?data=heartrate&things=1.2")).get.args ==
-      @["--data", "heartrate", "--things", "1.2"]
-    check route(target("/map?things=1.2")).isNone # (`--things` goes with `--data`)
+    check route(target("/map?data=heartrate&things=1,2")).get.args ==
+      @["--data", "heartrate", "--things", "1,2"]
+    check route(target("/map?things=1,2")).isNone # (`--things` goes with `--data`)
+  test "a comma is written back as it is, so a list of numbers is as long in an address as it is typed":
+    for raw in ["/map?data=path&things=1,2", "/map?data=path&things=1%2C2"]:
+      check target(raw).withoutParam("token") == "/map?data=path&things=1,2"
   test "no other command, option or value":
     for bad in [
       "/",

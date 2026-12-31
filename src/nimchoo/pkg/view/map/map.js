@@ -214,8 +214,9 @@ const listSectors = onChange((sectors) => {
 const notes = new Map();                                        // what is wrong, by what it is with: what the program said, or why
 function request(name, some = things) {                         // there are no data
   const q = new URLSearchParams({ data: name });
-  if (some.length < things.length) q.set('things', some.map((t) => t.id).join('.'));
-  return fetchFrame(location.pathname + '?' + q.toString(), name).then((got) => {
+  if (some.length < things.length) q.set('things', some.map((t) => t.id).join(','));
+  const asked = q.toString().replaceAll('%2C', ',');              // (a comma may be as it is, and is then not three characters)
+  return fetchFrame(location.pathname + '?' + asked, name).then((got) => {
     if (got.warnings.length) { notes.set(name, got.warnings); say(); }
     return got.response;
   });

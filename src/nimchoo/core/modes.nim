@@ -529,7 +529,7 @@ func forPrograms(g: Grammar, o: OptId): Line =
   ## For an option that only hidden modes take.
   for m in g.modes:
     if m.hidden and m.forms.anyIt(o in it.allowed):
-      return ~"is for programs (with `{g.spelled(m.key)}`)"
+      return ~"is for internal use only (with `{g.spelled(m.key)}`)"
   ~"is not taken here"
 
 func positionalProblem(g: Grammar, m: CompiledMode, who: string, n: int): Option[Line] =

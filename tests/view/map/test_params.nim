@@ -16,7 +16,7 @@ suite "map: the command line":
   test "--data, for the page, with --worker only":
     check parseArgs(@["--worker", "--data", "path"]).params.data == some("path")
     check parseArgs(@["--data", "path"]).problem ==
-      "`--data` is for programs (with `--worker`)"
+      "`--data` is for internal use only (with `--worker`)"
   test "the pinning options and --layers are gone: the map is of the selection":
     for old in [
       @["--selection", "AWAnLmgGhgZI6JjZom"],
@@ -47,10 +47,10 @@ suite "map: the command line":
     check parseArgs(@["-h"]).help
 
   test "--things, with --data: those ticked":
-    check parseArgs(@["--worker", "--data", "path", "--things", "12.15"]).params.things ==
+    check parseArgs(@["--worker", "--data", "path", "--things", "12,15"]).params.things ==
       some(@[12'i64, 15])
     check parseArgs(@["--worker", "--data", "path"]).params.things.isNone
-    for bad in ["", "x", "1,2", "1..2", ".1", "1.", "-1", "1234567890123456789"]:
+    for bad in ["", "x", "1.2", "1..2", ".1", "1.", "-1", "1234567890123456789"]:
       check parseArgs(@["--worker", "--data", "path", "--things", bad]).problem.len > 0
     check parseArgs(@["--worker", "--things", "12"]).problem.len > 0
     check parseArgs(@["--things", "12"]).problem.len > 0
