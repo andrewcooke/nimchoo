@@ -17,7 +17,7 @@
 ## * **What is done to the heights** (the GMTED2010 terms ask that modifications be described): they are interpolated
 ##   bilinearly to each position, put on even steps of distance, smoothed by a Gaussian of σ = 400 m and added to the
 ##   device's altitude (a ride without one takes the heights smoothed by σ = 100 m).  NOTICE has the tiles' attribution.
-## * **On the plots of the map** (`maplines.nim`): the altitude and the gradient of each activity (`map/lines`).
+## * **On the plots of the map** (`maplines.nim`): the altitude and the gradient of each activity (`map/values`).
 ## * **The ascent** (`ascent.nim`): the height a ride climbed, from its altitude smoothed by 10 m more, stored in the
 ##   table `ride_ascent` by the task `ascent` (for every ride with terrain heights and no ascent: so a change of method,
 ##   a fragment that empties the table, is caught up by the next run), and offered as the SQL function

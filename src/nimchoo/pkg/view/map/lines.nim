@@ -1,7 +1,8 @@
-## What the page of the map is made of: the values of the activities along their distance, which its plots draw, a line
-## an activity; their positions, which are the routes on it; and the climbs and segments selected.  Contributed by the
-## packages that know them (`map/lines`, `LineKind`), the values as readings at instants (the heart rate, the altitude
-## ...), which the distance puts at places.  The map is a view: it says here what it needs, and nothing of who gives it.
+## What the page of the map is made of: the values of the activities along their distance, which its plots draw, a
+## line an activity; their positions, which are the routes on it; and the climbs and segments selected.  Contributed
+## by the packages that know them (`map/values`, `map/rides`, `map/places`), the values as readings at instants (the
+## heart rate, the altitude ...), which the distance puts at places.  The map is a view: it says here what it needs,
+## and nothing of who gives it.
 ##
 ## The values are given to the page at even steps of distance (`sampled`), each the mean of the readings nearest it, so
 ## that a line is as long as its ride and not as its time, and the lines of many rides are not more than a page can
@@ -20,14 +21,6 @@ import ../../spine/user/session
 {.push raises: [].}
 
 type
-  MakeLine* =
-    proc(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].}
-    ## The values of one thing, in time order, from the data as they are now; none if it has none.
-
-  MakePath* =
-    proc(st: Session, thing: int64): seq[seq[Coord]] {.nimcall, raises: [StoreError].}
-    ## The positions of one thing in time order, in pieces: from one to the next it was not recorded, or carried.
-
   GateLine* = array[2, Position]
     ## a line across the road, at the start or the finish of a place
 
@@ -41,38 +34,44 @@ type
     gates*: seq[GateLine] ## its start and its finish; none if it has none
     stretches*: seq[Stretch]
 
-  MakePlaces* =
-    proc(st: Session, things: seq[int64]): seq[Place] {.nimcall, raises: [StoreError].}
-    ## The places selected that any of the things was on.
-
-  LineKind* = enum
-    lnValue ## a value, to plot
-    lnDistance ## the distance in metres, which the values are plotted along
-    lnPath ## the positions
-    lnPlaces ## the places selected, and where they were on them
-
-  MapLine* = object
+  MapValue* = object
+    ## A value of the activities, to plot along their distance (their heart rate).
     tables*: seq[string]
       ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date first
-    name*: string ## what the page fetches it by, and a value is chosen by ("heartrate")
-    case kind*: LineKind
-    of lnValue:
-      title*: string ## what the page lists it as ("heart rate")
-      summary*: Line ## one line, markup (`~"..."`)
-      unit*: string ## of its values; "s" is written as a time
-      shown*: bool ## one of those plotted until others are chosen
-      fromPlace*: bool
-        ## it only grows (the time): where the things are compared at a place, drawn from its value there
-      make*: MakeLine
-    of lnDistance:
-      along*: MakeLine
-    of lnPath:
-      path*: MakePath
-    of lnPlaces:
-      places*: MakePlaces
+    name*: string ## what the page fetches it by, and it is chosen by ("heartrate")
+    title*: string ## what the page lists it as ("heart rate")
+    summary*: Line ## one line, markup (`~"..."`)
+    unit*: string ## of its values; "s" is written as a time
+    shown*: bool ## one of those plotted until others are chosen
+    fromPlace*: bool
+      ## it only grows (the time): where the things are compared at a place, drawn from its value there
+    make*:
+      proc(st: Session, thing: int64): seq[Sample] {.closure, raises: [StoreError].}
+      ## those of one thing, from the data as they are now; none if it has none
 
-const mapLinePoint* = extensionPoint(MapLine, "map/lines")
-  ## What the packages that know the activities offer the map.
+  MapRides* = object
+    ## Where the activities went: the routes on the map, and what the values are plotted along.
+    tables*: seq[string] ## as a value's
+    distance*:
+      proc(st: Session, thing: int64): seq[Sample] {.closure, raises: [StoreError].}
+      ## how far one had gone, in metres
+    path*:
+      proc(st: Session, thing: int64): seq[seq[Coord]] {.closure, raises: [StoreError].}
+      ## its positions in time order, in pieces: from one to the next it was not recorded, or carried
+
+  MapPlaces* = object ## Places on the map (the climbs and the segments selected).
+    tables*: seq[string] ## as a value's
+    places*: proc(st: Session, things: seq[int64]): seq[Place] {.
+      closure, raises: [StoreError]
+    .} ## those selected that any of the things was on
+
+const
+  mapValuePoint* = extensionPoint(MapValue, "map/values")
+    ## The values that can be plotted.
+  mapRidesPoint* = extensionPoint(MapRides, "map/rides")
+    ## Where the activities went, from the one package that has them.
+  mapPlacesPoint* = extensionPoint(MapPlaces, "map/places")
+    ## The places, those of one package after another's.
 
 const
   mappedSubject* = "activities"

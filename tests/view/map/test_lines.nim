@@ -107,17 +107,12 @@ suite "map lines: the places selected":
     check $made[1]["on"] == "[[7,0.025,0.1],[8,0.0,1.0]]"
 
 suite "map lines: those of the program":
-  test "one of each but the values, of which two are shown at first and one is the time; each name is its own":
-    let all = extensions.get(mapLinePoint)
-    for kind in LineKind:
-      if kind != lnValue:
-        check all.countIt(it.kind == kind) == 1
-    check all.allIt(isWord(it.name)) # (else the page cannot ask for it)
-    check all.mapIt(it.name).deduplicate.len == all.len
-    check all.filterIt(it.kind == lnPath)[0].name == pathName
-    check all.filterIt(it.kind == lnPlaces)[0].name == placesName
-    check all.allIt(it.kind != lnValue or it.title.len > 0)
-    check all.countIt(it.kind == lnValue and it.shown) == 2
-    check all.countIt(
-      it.kind == lnValue and it.name == timeName and it.unit == "s" and it.fromPlace
-    ) == 1
+  test "one says where the activities went; of the values two are shown at first and one is the time; each name is its own":
+    check extensions.get(mapRidesPoint).len == 1
+    let values = extensions.get(mapValuePoint)
+    let names = @[pathName, placesName, selectionName] & values.mapIt(it.name)
+    check names.allIt(isWord(it)) # (else the page cannot ask for it)
+    check names.deduplicate.len == names.len
+    check values.allIt(it.title.len > 0)
+    check values.countIt(it.shown) == 2
+    check values.countIt(it.name == timeName and it.unit == "s" and it.fromPlace) == 1

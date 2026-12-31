@@ -59,7 +59,7 @@ func rankColours*(theme: Theme, n: int): seq[string] =
 func pageData*(
     picks: seq[Pick],
     colours: seq[string] = @[],
-    values: seq[MapLine] = @[],
+    values: seq[MapValue] = @[],
     look: seq[(string, string)] = @[],
     selection = "",
     tiles = "",
@@ -119,7 +119,7 @@ proc renderPage*(
   )
 
 proc pageHtml*(
-    lines: seq[MapLine], picks: seq[Pick], theme = Theme(), selection = ""
+    lines: seq[MapValue], picks: seq[Pick], theme = Theme(), selection = ""
 ): string {.raises: [TemplateError].} =
   ## The page of the activities selected (`picks`), coloured in their order (`rankColours`), with the values that can be
   ## plotted, from the templates and the libraries in use (the author's if they have put their own in the cache's

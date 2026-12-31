@@ -1,8 +1,8 @@
 ## What every view with a page (`map`) does with its web options, written once: `--stop` stops the server; serving
 ## checks that there is something to show and serves the page's address; the worker makes the page, or data of it (which
-## the page fetches).  A view says how to make each, the data with `makeFile`.
+## the page fetches).  A view says what files it has (`ViewFile`), and how the text of each is made.
 
-import std/[options, os]
+import std/options
 import ../../../core/[errors, globals, line, markup]
 import ../../library/atomic/atomic
 import ../cache/cache
@@ -13,50 +13,60 @@ import ./[launch, pages, webopts]
 {.push raises: [].}
 
 type
-  Made* = object
-    ## What a view made: a file; or the status of a failure (already reported).
-    path*: string
-    warnings*: seq[Line]
-      ## what is to be said of it ("the climbs are not up to date"): after the path, which the server passes to the page
-      ## (`pages.warningsHeader`)
-    status*: int
+  ViewFile* = object
+    ## A file that a view makes: its page, or data that the page fetches.
+    name*: string ## "page"; what the page asks for the data by ("path")
+    kind*: UserFile
+    tables*: seq[string]
+      ## the tables it reads, whose work is brought up to date first (`View.prepare`)
+    text*: proc(st: Session): string {.closure, raises: [StoreError, TemplateError].}
+      ## made from the data as they are now, in a transaction that only reads
 
-  View* = object ## How a view makes what is asked of it.
+  View* = object ## What a view has, for what is asked of it.
     command*: string ## "map", which is also the address of its page
     nothing*: proc(): Option[int] {.closure, raises: [].}
       ## before serving: some status to stop with (an empty selection, said), or none to go on
-    page*: proc(dir: string): Made {.closure, raises: [].}
-      ## the worker: make the page in `dir` (the user part of the cache)
-    data*: proc(name, dir: string): Made {.closure, raises: [].}
-      ## the worker: make the data of a name in `dir`, which the page fetches (the routes)
-    asked*: Option[string] ## the name of the data asked of the worker
+    prepare*: proc(st: Session, tables: seq[string]): seq[Line] {.
+      closure, raises: [StoreError]
+    .}
+      ## do the work of the tables that is lacking (`upkeep/tasks`), and give what is to be said of it ("the climbs are
+      ## not up to date")
+    page*: ViewFile
+    data*: seq[ViewFile]
+    asked*: Option[string] ## the name of the data asked of the worker; none: the page
+    part*: Option[string]
+      ## what tells the files of what was asked from those of the whole, in their names (a hash of which things are
+      ## ticked), so that two asked for at once are two files
 
-proc makeFile*(
-    g: Globals,
-    command, path: string,
-    prepare: proc(st: Session): seq[Line] {.closure, raises: [StoreError].},
-    make: proc(st: Session): string {.closure, raises: [StoreError].},
-): Made =
-  ## Make a file, whatever was there, from the data as they are now: first what it needs written (`prepare`: the work of
-  ## the tables it reads, `upkeep/tasks`, and what to say of it), then its text, in a transaction that only reads.
-  ## Reports problems.
-  let name = "nch " & command
+proc make(g: Globals, v: View, f: ViewFile, dir: string): int =
+  ## Make the file in `dir`, whatever was there, and say its path, then each warning on a line of its own: what the
+  ## server reads of a worker, and passes to the page (`pages.warningsHeader`).  Reports problems; the exit status.
+  let name = "nch " & v.command
+  var stem = v.command & "-" & f.name
+  if v.part.isSome:
+    stem.add "-" & v.part.get
+  let path = cacheFile(dir, stem, f.kind)
   var st: Session
   try:
     st = openSession(g)
   except StoreError as e:
-    return Made(status: failure(g, name, e.msg))
+    return failure(g, name, e.msg)
   try:
-    result.warnings = prepare(st)
+    let warnings = v.prepare(st, f.tables)
     var text: string
     st.reading:
-      text = make(st)
+      text = f.text(st)
     writeAtomic(path, text)
-    result.path = path
+    g.show(osOut, ~"<file {path}>")
+    for w in warnings:
+      g.show(osOut, oneLine(w))
+    exitOk
   except StoreError as e:
-    result = Made(status: failure(g, name, e.msg))
+    failure(g, name, e.msg)
+  except TemplateError as e:
+    templateFailure(g, name, e.msg)
   except IOError, OSError:
-    result = Made(status: cannotWrite(g, name, parentDir(path)))
+    cannotWrite(g, name, dir)
   finally:
     st.close()
 
@@ -84,15 +94,9 @@ proc runView*(g: Globals, mode: WebMode, v: View): int =
       dir.get,
     )
   of wkWorker:
-    let made =
-      if v.asked.isSome:
-        v.data(v.asked.get, userDir(dir.get))
-      else:
-        v.page(userDir(dir.get))
-    if made.status != exitOk:
-      return made.status
-    # (the worker's output is what the server reads: the path, then each warning on a line of its own)
-    g.show(osOut, ~"<file {made.path}>")
-    for w in made.warnings:
-      g.show(osOut, oneLine(w))
-    exitOk
+    if v.asked.isNone:
+      return make(g, v, v.page, userDir(dir.get))
+    for f in v.data:
+      if f.name == v.asked.get:
+        return make(g, v, f, userDir(dir.get))
+    failure(g, name, ~"the {v.command} has no data called '{v.asked.get}'")

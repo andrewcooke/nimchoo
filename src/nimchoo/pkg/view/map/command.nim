@@ -1,4 +1,4 @@
-## `nch map`: the selected activities on a map.  The map is a view: it says what it needs (`map/lines`, `lines.nim`),
+## `nch map`: the selected activities on a map.  The map is a view: it says what it needs (`lines.nim`),
 ## and the packages that know the activities give it.
 ##
 ## It is live: the page (`/map`, `map.html`) lists the activities selected when it is loaded, and fetches what it draws
@@ -8,13 +8,12 @@
 import std/[json, math, options, sequtils, sets, strutils, tables]
 import ../../../core/[errors, extension, globals, line, markup]
 import ../../library/args/[args, usage]
-import ../../library/atomic/atomic
 import ../../library/hashing/hashing
 import ../../library/readings/readings
 import ../../library/ui/style
 import ../../resource/cache/cache
 import ../../resource/db/store
-import ../../resource/web/[pages, view]
+import ../../resource/web/view
 import ../../spine/user/session
 import ../../registry/subject/[subjects, views]
 import ../../registry/upkeep/upkeep
@@ -60,44 +59,6 @@ proc thingsOf(
     if result.len == 0:
       raiseStore("the selection has changed: load the page again")
 
-func fileStem(name: string, ticked = none(seq[int64])): string =
-  ## What a file is named: `map-page`, `map-path` (data of it), `map-path-5f2a...` (of those ticked, by the hash
-  ## of which they are: two asked for at once are two files).
-  var parts = @[commandName, name]
-  if ticked.isSome:
-    parts.add sha256Hex(ticked.get.join("."))[0 ..< 16]
-  parts.join("-")
-
-proc linesOf(g: Globals, kind: LineKind): seq[MapLine] =
-  ## What the packages give the map, of a kind.
-  g.extensions.get(mapLinePoint).filterIt(it.kind == kind)
-
-proc theLine(g: Globals, kind: LineKind): MapLine =
-  ## The one there is of a kind that is not a value.
-  let all = linesOf(g, kind)
-  doAssert all.len == 1, "one package gives the map its " & $kind
-  all[0]
-
-proc makeOf(
-    g: Globals,
-    dir, name: string,
-    kind: UserFile,
-    tables: seq[string],
-    ticked: Option[seq[int64]],
-    make:
-      proc(st: Session, things: seq[int64]): string {.closure, raises: [StoreError].},
-): Made =
-  ## Make a file of the activities (`makeFile`): `make` gives its text.
-  makeFile(
-    g,
-    commandName,
-    cacheFile(dir, fileStem(name, ticked), kind),
-    proc(st: Session): seq[Line] {.raises: [StoreError].} =
-      upkept(g, st, commandName, tables),
-    proc(st: Session): string {.raises: [StoreError].} =
-      make(st, thingsOf(st, mapped(g), ticked)),
-  )
-
 proc selectionMark(g: Globals, st: Session): string {.raises: [StoreError].} =
   ## Text that is another when anything else is selected, of any subject whose things are selected themselves, or in
   ## another order: which database it is, a hyphen (the page forgets what it keeps by number if that is another), and
@@ -108,109 +69,85 @@ proc selectionMark(g: Globals, st: Session): string {.raises: [StoreError].} =
       all.add s.name & " " & s.selected(st).join(" ") & "\n"
   $madeAt(st.db) & "-" & sha256Hex(all)[0 ..< 16]
 
-proc makeData(g: Globals, name: string, ticked: Option[seq[int64]], dir: string): Made =
-  ## Make what the page asks for by `name`: a value along the distance (`linesCsv`), the paths (a row an activity: its
-  ## number, then its `corners`), or the climbs and segments selected and where the activities were on them
-  ## (`placesJson`); an activity that has none has no row.  Or the mark of what is selected (`selectionMark`).
-  let distance = theLine(g, lnDistance)
-  if name == pathName:
-    let path = theLine(g, lnPath)
-    return makeOf(
-      g,
-      dir,
-      name,
-      ufCsv,
-      path.tables & distance.tables,
-      ticked,
-      proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
-        for id in things:
-          let row = corners(distance.along(st, id), path.path(st, id))
+proc theRides(g: Globals): MapRides =
+  let all = g.extensions.get(mapRidesPoint)
+  doAssert all.len == 1, "one package gives the map where the activities went"
+  all[0]
+
+proc dataOf(g: Globals, ticked: Option[seq[int64]]): seq[ViewFile] =
+  ## All that the page can ask for, of the activities ticked (none: all that are selected): the routes (a row an
+  ## activity: its number, then its `corners`), the places and where the activities were on them (`placesJson`), each
+  ## value along the distance (`linesCsv`), an activity that has none having no row; and the mark of what is selected
+  ## (`selectionMark`).
+  let rides = theRides(g)
+  let known = g.extensions.get(mapPlacesPoint)
+  proc things(st: Session): seq[int64] {.raises: [StoreError].} =
+    thingsOf(st, mapped(g), ticked)
+
+  proc valueFile(value: MapValue): ViewFile =
+    ViewFile(
+      name: value.name,
+      kind: ufCsv,
+      tables: value.tables & rides.tables,
+      text: proc(st: Session): string {.raises: [StoreError].} =
+        var lines: seq[(int64, seq[float])]
+        for id in things(st):
+          let line = sampled(rides.distance(st, id), value.make(st, id))
+          if line.anyIt(not it.isNaN):
+            lines.add (id, line)
+        linesCsv(lines),
+    )
+
+  result = @[
+    ViewFile(
+      name: pathName,
+      kind: ufCsv,
+      tables: rides.tables,
+      text: proc(st: Session): string {.raises: [StoreError].} =
+        for id in things(st):
+          let row = corners(rides.distance(st, id), rides.path(st, id))
           if row.len > 0:
             result.add($id & "," & row & "\n")
       ,
-    )
-  if name == placesName:
-    let known = theLine(g, lnPlaces)
-    return makeOf(
-      g,
-      dir,
-      name,
-      ufJson,
-      known.tables & distance.tables,
-      ticked,
-      proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
-        let places = known.places(st, things)
+    ),
+    ViewFile(
+      name: placesName,
+      kind: ufJson,
+      tables: known.mapIt(it.tables).concat & rides.tables,
+      text: proc(st: Session): string {.raises: [StoreError].} =
+        let shown = things(st)
+        var places: seq[Place]
+        for k in known:
+          places.add k.places(st, shown)
         var along: Table[int64, seq[Sample]]
         for p in places:
           for s in p.stretches:
             if s.thing notin along:
-              along[s.thing] = distance.along(st, s.thing)
-        result = placesJson(places, along),
-    )
-  if name == selectionName:
-    return makeOf(
-      g,
-      dir,
-      name,
-      ufJson,
-      @[],
-      ticked,
-      proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
+              along[s.thing] = rides.distance(st, s.thing)
+        placesJson(places, along),
+    ),
+    ViewFile(
+      name: selectionName,
+      kind: ufJson,
+      text: proc(st: Session): string {.raises: [StoreError].} =
         escapeJson(selectionMark(g, st)),
-    )
-  for l in linesOf(g, lnValue):
-    if l.name == name:
-      let line = l
-      return makeOf(
-        g,
-        dir,
-        name,
-        ufCsv,
-        line.tables & distance.tables,
-        ticked,
-        proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
-          var made: seq[(int64, seq[float])]
-          for id in things:
-            let sample = sampled(distance.along(st, id), line.make(st, id))
-            if sample.anyIt(not it.isNaN):
-              made.add (id, sample)
-          result = linesCsv(made),
-      )
-  Made(status: failure(g, "nch map", ~"the map has no data called '{name}'"))
+    ),
+  ]
+  for v in g.extensions.get(mapValuePoint):
+    result.add valueFile(v)
 
-proc valuesHad(g: Globals): seq[MapLine] {.raises: [StoreError].} =
-  ## The values that any activity of the selection has, from the data as they are (work not yet done, a ride's terrain
-  ## not stored, is not started here: the page is not to wait for it).
-  let st = openSession(g)
-  defer:
-    st.close()
-  st.reading:
-    let things = thingsOf(st, mapped(g), none(seq[int64]))
-    for l in linesOf(g, lnValue):
-      for id in things:
-        if l.make(st, id).anyIt(not it.v.isNaN):
-          result.add l
-          break
-
-proc makePage(g: Globals, dir: string): Made =
-  ## Make the page, which fetches its data.
-  try:
-    # (the mark first: a selection made meanwhile is then seen as another)
-    let st = openSession(g)
-    let (mark, picks) =
-      try:
-        (selectionMark(g, st), mapped(g).pick.get.selection(st))
-      finally:
-        st.close()
-    let path = cacheFile(dir, fileStem("page"), ufHtml)
-    writeAtomic(path, pageHtml(valuesHad(g), picks, g.theme, mark))
-    result = Made(path: path)
-  except IOError, OSError:
-    result = Made(status: cannotWrite(g, "nch map", dir))
-  except TemplateError as e:
-    result = Made(status: templateFailure(g, "nch map", e.msg))
-  except StoreError as e:
-    result = Made(status: failure(g, "nch map", e.msg))
+proc pageText(g: Globals, st: Session): string {.raises: [StoreError, TemplateError].} =
+  ## The page, with the values that any activity of the selection has, from the data as they are (work not yet done, a
+  ## ride's terrain not stored, is not started here: the page is not to wait for it).
+  let subject = mapped(g)
+  let things = subject.selected(st)
+  var had: seq[MapValue]
+  for v in g.extensions.get(mapValuePoint):
+    for id in things:
+      if v.make(st, id).anyIt(not it.v.isNaN):
+        had.add v
+        break
+  pageHtml(had, subject.pick.get.selection(st), g.theme, selectionMark(g, st))
 
 proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
   ## Entry point for `nch map ARGS`; returns the exit status.
@@ -234,10 +171,21 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       # (the data are those of the selection when the page is asked for)
       nothing: proc(): Option[int] =
         stopIfEmpty(g, mapped(g), "nch map"),
-      page: proc(dir: string): Made =
-        makePage(g, dir),
-      data: proc(name, dir: string): Made =
-        makeData(g, name, p.things, dir),
+      prepare: proc(
+          st: Session, tables: seq[string]
+      ): seq[Line] {.raises: [StoreError].} =
+        upkept(g, st, commandName, tables),
+      page: ViewFile(
+        name: "page",
+        kind: ufHtml,
+        text: proc(st: Session): string {.raises: [StoreError, TemplateError].} =
+          pageText(g, st),
+      ),
+      data: dataOf(g, p.things),
       asked: p.data,
+      part: p.things.map(
+        proc(ids: seq[int64]): string =
+          sha256Hex(ids.join("."))[0 ..< 16]
+      ),
     ),
   )

@@ -81,7 +81,7 @@ suite "map page: the text":
     let h = pageHtml(@[], two, theme)
     check h.contains("\"colour\":\"#000000\"") and h.contains("\"colour\":\"#FFFFFF\"")
   test "the values that can be plotted are listed":
-    let values = extensions.get(mapLinePoint).filterIt(it.kind == lnValue)
+    let values = extensions.get(mapValuePoint)
     let h = pageHtml(values, @[])
     check h.contains("\"values\":[{\"name\":\"") and h.contains("\"unit\":\"bpm\"")
     check h.contains("<div id=\"plots\"></div>")

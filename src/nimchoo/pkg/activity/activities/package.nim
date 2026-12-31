@@ -23,7 +23,8 @@
 ##   carry the package that wrote them, so this package may run a condition that reads tables it does not.
 ## * **A subject** (`subject.nim`): contributes the activities to `subject/subjects`, as the default, with how many the
 ##   user's selection holds.
-## * **What the map draws** (offered to `map/lines`): the readings of each selected activity, and the time since its
+## * **What the map draws** (offered to `map/rides` and `map/values`): the readings of each selected activity, and the
+## time since its
 ##   start, along its distance, and its positions (`maplines.nim`).
 ## * **A calendar frame** (`calendarframe.nim`): the days of the selected activities and the line that sums them up,
 ##   offered to `calendar/frames`.

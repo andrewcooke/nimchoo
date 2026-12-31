@@ -1,4 +1,4 @@
-## The climbs and segments that are selected and that the rides on the map were on (`map/lines`, `lnPlaces`): their
+## The climbs and segments that are selected and that the rides on the map were on (`map/places`): their
 ## gates, and each effort, between the times it crossed them, so that the page can draw them, compare the attempts on
 ## one, and mark it on the plots.
 
@@ -17,9 +17,7 @@ proc gatesOf(st: Session, sector: int64): seq[GateLine] {.raises: [StoreError].}
   if g.isSome:
     result = @[g.get.start, g.get.finish]
 
-proc places(
-    st: Session, things: seq[int64]
-): seq[Place] {.nimcall, raises: [StoreError].} =
+proc places(st: Session, things: seq[int64]): seq[Place] {.raises: [StoreError].} =
   ## What is selected that the rides have efforts on, in the order of each kind's selection, one kind after another.
   for kind in st.extensions.get(sectorKindPoint):
     let chosen = chosenOf(st, kind)
@@ -50,12 +48,9 @@ proc contributions*(): seq[Contribution] =
   ## The places, offered to the map.
   @[
     contribute(
-      mapLinePoint,
-      MapLine(
-        tables: @["activity", "effort", "sector", "sector_selection"],
-        name: placesName,
-        kind: lnPlaces,
-        places: places,
+      mapPlacesPoint,
+      MapPlaces(
+        tables: @["activity", "effort", "sector", "sector_selection"], places: places
       ),
     )
   ]

@@ -1,25 +1,24 @@
 ## The map: a view of the selected activities, with plots of their values along the way.
 ##
-## `nch map` serves the page (`web`).  The map
-## knows nothing of where its data come from: the point `map/lines` (`lines.nim`) says what it needs (the values along
-## the distance, the positions, the climbs and segments that are selected) and the packages that
-## know them give it, so a new value to plot is a contribution, and nothing here changes.  The page (`/map`) lists the
-## activities, all ticked at first, and fetches the data once (`?data=path`), but for the values it plots, which are
-## asked for when they are chosen, for those ticked (`&things=12.15`).  Everything is made again from the data as they
-## are whenever it is asked for.
+## `nch map` serves the page (`web`).  The map knows nothing of where its data come from: `lines.nim` says what it
+## needs (`map/values`, the values along the distance; `map/rides`, the distance and the positions; `map/places`, the
+## climbs and segments that are selected) and the packages that know them give it, so a new value to plot is a
+## contribution, and nothing here changes.  The page (`/map`) lists the activities, all ticked at first, and fetches
+## the data once (`?data=path`), but for the values it plots, which are asked for when they are chosen, for those
+## ticked (`&things=12.15`).  Everything is made again from the data as they are whenever it is asked for.
 ##
 ## The map is all of the page: the lists and the plots are panels over it, each folded or opened by its title, and the
 ## view is fitted to what they leave.  At the bottom are two **plots**, each of a value chosen on the page along the
 ## distance of the activities ticked, a line each in its colour in the list (drawn by `plots.js`); those that nothing
-## selected has are not offered.  `x` is along the time instead, stops included.  `?` lists the keys, and what the mouse
-## does. `p` folds them, or opens them. With the mouse on a plot a disc on the map is where each is at that distance, or
-## time, and at the right of each plot is how far apart the highest line and the lowest are.  The mouse on one in the
-## list picks it out; one that is not ticked is drawn while it is there.  A click on a route compares them at a
-## **place** (`places.js`): the lines are then drawn from where each passes it, one for each time, the way most go (a
-## triangle), or the other (`r`); a click away from the routes is no place again.  Of the climbs and segments that are
-## selected (`lnPlaces`), those that are there are marked on the plots, and with shift only the attempts on one of them
-## are compared, the way it is ridden, all of it in sight: first the one that most of the activities were on, and again,
-## the next.  A click near where one starts or finishes is exactly there.
+## selected has are not offered.  `x` is along the time instead, stops included.  `?` lists the keys, and what the
+## mouse does. `p` folds them, or opens them. With the mouse on a plot a disc on the map is where each is at that
+## distance, or time, and at the right of each plot is how far apart the highest line and the lowest are.  The mouse
+## on one in the list picks it out; one that is not ticked is drawn while it is there.  A click on a route compares
+## them at a **place** (`places.js`): the lines are then drawn from where each passes it, one for each time, the way
+## most go (a triangle), or the other (`r`); a click away from the routes is no place again.  Of the climbs and
+## segments that are selected (`map/places`), those that are there are marked on the plots, and with shift only the
+## attempts on one of them are compared, the way it is ridden, all of it in sight: first the one that most of the
+## activities were on, and again, the next.  A click near where one starts or finishes is exactly there.
 ##
 ## **The climbs and the segments are filters.**  Under the list of the activities is one of the climbs and one of the
 ## segments that are selected and that the activities were on, the most ridden first; one list is open at a time.  While
@@ -50,8 +49,8 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 
 const package* = Package(
   depends: @[
-    "args", "atomic", "cache", "db", "geo", "hashing", "readings", "ride", "subject",
-    "time", "templating", "ui", "upkeep", "user", "web",
+    "args", "cache", "db", "geo", "hashing", "readings", "ride", "subject", "time",
+    "templating", "ui", "upkeep", "user", "web",
   ],
   commands: @[
     CommandDecl(
@@ -64,11 +63,23 @@ const package* = Package(
   ],
   defines: @[
     pointDecl(
-      mapLinePoint,
+      mapValuePoint,
       ptkPresentation,
       summary =
-        "what the map draws: the activities' values along their distance (their heart rate), their routes, and the climbs and segments on them",
-    )
+        "the values the map can plot along the distance of the activities (their heart rate)",
+    ),
+    pointDecl(
+      mapRidesPoint,
+      ptkPresentation,
+      summary =
+        "where the activities on the map went: their distance and their positions, from the one package that has them",
+    ),
+    pointDecl(
+      mapPlacesPoint,
+      ptkPresentation,
+      summary =
+        "the places selected that the activities on the map were on (the climbs and segments), one package's after another's",
+    ),
   ],
   contributes: contributions,
 )

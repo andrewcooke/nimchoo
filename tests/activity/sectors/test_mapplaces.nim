@@ -16,7 +16,7 @@ proc places(db: string, things: seq[int64]): seq[Place] =
   let s = openSession(db, allFragments, access = allAccess, extensions = extensions)
   defer:
     s.close()
-  extensions.get(mapLinePoint).filterIt(it.kind == lnPlaces)[0].places(s, things)
+  extensions.get(mapPlacesPoint)[0].places(s, things)
 
 suite "sectors places":
   test "the climbs and segments that are selected and were ridden, each with two gates and where the rides were on it":

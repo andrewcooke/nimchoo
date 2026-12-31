@@ -13,11 +13,13 @@ import nimchoo/pkg/view/map/[command, lines]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[arrays, climbdata, declared, env, rideworld, testglobals]
 
-proc lineOf(name: string): MapLine =
-  for l in extensions.get(mapLinePoint):
+proc lineOf(name: string): MapValue =
+  for l in extensions.get(mapValuePoint):
     if l.name == name:
       return l
   raiseAssert "no such line: " & name
+
+let rides = extensions.get(mapRidesPoint)[0]
 
 suite "activities: the lines of the map's plots":
   test "each is of its ride, in the unit it says; the time is from the start; the altitude is the ride's":
@@ -29,7 +31,7 @@ suite "activities: the lines of the map's plots":
     let t0 = UnixTime(1000)
     s.db.putSeries(1, rdDistance, @[(t0, 0.0), (UnixTime(1010), 50.0)])
     s.db.putSeries(1, rdSpeed, @[(t0, 5.0), (UnixTime(1010), 10.0)])
-    check lineOf("distance").along(s, 1) == @[(t0, 0.0), (UnixTime(1010), 50.0)]
+    check rides.distance(s, 1) == @[(t0, 0.0), (UnixTime(1010), 50.0)]
     check lineOf("speed").make(s, 1).mapIt(it.v) == @[18.0, 36.0]
     check lineOf("elapsed").make(s, 1) == @[(t0, 0.0), (UnixTime(1010), 10.0)]
     check lineOf("altitude").make(s, 1).len in
@@ -37,7 +39,7 @@ suite "activities: the lines of the map's plots":
     for name in ["gradient100m", "gradient500m"]:
       check lineOf(name).make(s, 1).len > 0 and lineOf(name).make(s, 2).len == 0
     check lineOf("altitude").make(s, 2).len == 0 # (its terrain is not stored)
-    check lineOf(pathName).path(s, 1).mapIt(it.len) == @[eastbound(5.0).len]
+    check rides.path(s, 1).mapIt(it.len) == @[eastbound(5.0).len]
     check lineOf("heartrate").make(s, 1).len == 0 # (it has none)
     check lineOf("elapsed").make(s, 2).len == 0
 
@@ -81,26 +83,36 @@ suite "activities: the lines of the map's plots":
     let s = openSession(
       w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
     )
-    for l in extensions.get(mapLinePoint):
-      checkpoint l.name
+    proc declares(name: string, tables: seq[string], read: proc()) =
+      checkpoint name
       startRecording()
-      case l.kind
-      of lnValue:
-        discard l.make(s, 1)
-      of lnDistance:
-        discard l.along(s, 1)
-      of lnPath:
-        discard l.path(s, 1)
-      of lnPlaces:
-        discard l.places(s, @[1'i64])
-      let read = stopRecording()
-      check read.len > 0
-      # (what is said of a sector is read by its kind, which declares it)
-      let kinds = (
-        if l.kind == lnPlaces: s.extensions.get(sectorKindPoint).mapIt(it.tables)
-        else: @[]
+      read()
+      let used = stopRecording()
+      check used.len > 0 and undeclared(used, tables).len == 0
+
+    for v in extensions.get(mapValuePoint):
+      declares(
+        v.name,
+        v.tables,
+        proc() =
+          discard v.make(s, 1),
       )
-      check undeclared(read, l.tables & kinds.concat).len == 0
+    declares(
+      "rides",
+      rides.tables,
+      proc() =
+        discard rides.distance(s, 1)
+        discard rides.path(s, 1),
+    )
+    # (what is said of a sector is read by its kind, which declares it)
+    let kinds = s.extensions.get(sectorKindPoint).mapIt(it.tables).concat
+    for p in extensions.get(mapPlacesPoint):
+      declares(
+        "places",
+        p.tables & kinds,
+        proc() =
+          discard p.places(s, @[1'i64]),
+      )
     s.close()
     defer:
       useTestCache()

@@ -337,14 +337,14 @@ suite "extension points":
         ]
       )
 
-  test "the real registry defines nineteen points, and every contribution is to one of them":
+  test "the real registry defines twenty-one points, and every contribution is to one of them":
     check generated.points.mapIt(it.point.name).sorted ==
       @[
         "activities/criteria", "calendar/days", "calendar/frames", "calendar/shades",
-        "db/functions", "importer/after", "importer/steps", "map/lines",
-        "names/landmarks", "names/rides", "sectors/kinds", "subject/subjects",
-        "subject/values", "summary/insets", "summary/sections", "upkeep/tasks",
-        "user/has", "user/made", "web/pages",
+        "db/functions", "importer/after", "importer/steps", "map/places", "map/rides",
+        "map/values", "names/landmarks", "names/rides", "sectors/kinds",
+        "subject/subjects", "subject/values", "summary/insets", "summary/sections",
+        "upkeep/tasks", "user/has", "user/made", "web/pages",
       ]
     for name in generated.extensions.points:
       check name in generated.points.mapIt(it.point.name)

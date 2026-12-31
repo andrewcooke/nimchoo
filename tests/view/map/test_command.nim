@@ -52,29 +52,23 @@ proc pickedThings(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   for id in selectedThings(st):
     result.add Pick(id: id, name: $id)
 
-proc distance(
-    st: Session, thing: int64
-): seq[Sample] {.nimcall, raises: [StoreError].} =
+proc distance(st: Session, thing: int64): seq[Sample] {.raises: [StoreError].} =
   @[(UnixTime(0), 0.0), (UnixTime(10), 10.0)]
 
-proc speed(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].} =
+proc speed(st: Session, thing: int64): seq[Sample] {.raises: [StoreError].} =
   @[(UnixTime(0), float(thing)), (UnixTime(10), 7.0)]
 
-proc nothing(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].} =
+proc nothing(st: Session, thing: int64): seq[Sample] {.raises: [StoreError].} =
   discard
 
-proc broken(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].} =
+proc broken(st: Session, thing: int64): seq[Sample] {.raises: [StoreError].} =
   raiseStore("the broken value cannot be made")
 
-proc path(
-    st: Session, thing: int64
-): seq[seq[Coord]] {.nimcall, raises: [StoreError].} =
+proc path(st: Session, thing: int64): seq[seq[Coord]] {.raises: [StoreError].} =
   if thing != 2:
     result = @[@[Coord(lat: 1.0, lon: float(thing))]]
 
-proc noPlaces(
-    st: Session, things: seq[int64]
-): seq[Place] {.nimcall, raises: [StoreError].} =
+proc noPlaces(st: Session, things: seq[int64]): seq[Place] {.raises: [StoreError].} =
   discard
 
 proc testExtensions(withBroken = false): Extensions =
@@ -88,18 +82,16 @@ proc testExtensions(withBroken = false): Extensions =
       pick: some(Picking(selection: pickedThings)),
     ),
   )
-  for l in [
-    MapLine(name: "distance", kind: lnDistance, along: distance),
-    MapLine(name: pathName, kind: lnPath, path: path),
-    MapLine(name: placesName, kind: lnPlaces, places: noPlaces),
-    MapLine(name: "speed", title: "speed", kind: lnValue, make: speed),
-    MapLine(name: "power", title: "power", kind: lnValue, make: nothing),
-  ]:
-    result.add contribute(mapLinePoint, l)
+  result.add contribute(mapRidesPoint, MapRides(distance: distance, path: path))
+  result.add contribute(mapPlacesPoint, MapPlaces(places: noPlaces))
+  var values = @[
+    MapValue(name: "speed", title: "speed", make: speed),
+    MapValue(name: "power", title: "power", make: nothing),
+  ]
   if withBroken:
-    result.add contribute(
-      mapLinePoint, MapLine(name: "broken", kind: lnValue, make: broken)
-    )
+    values.add MapValue(name: "broken", make: broken)
+  for v in values:
+    result.add contribute(mapValuePoint, v)
 
 proc run(db: string, args: varargs[string]): int =
   ## `nch map ARGS` as given (the command serves the page unless told `--worker`).
