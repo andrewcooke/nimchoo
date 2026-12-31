@@ -88,6 +88,12 @@
   when the plots are along the time, `x`; along the distance they
   would move side by side.)
 
+* **Reset the zoom of `nch map`**: show all of the ticked rides again,
+  in the part of the map that the lists and plots leave.  A key (`z`,
+  in the `?` box) and a small button under the map's `+` and `-`.
+  What is compared or applied stays.  (`see`, in `map.js`, does it
+  already when no route is in sight.)
+
 * **Search in the lists of `nch map`**: find something by its name in
   the list that is open (the activities, the climbs or the segments),
   as in the window of `nch`.
