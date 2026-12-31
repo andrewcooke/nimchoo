@@ -63,10 +63,12 @@
 
   // what is kept when the page is loaded again (in this tab: `sessionStorage`), as the selection may be another then: which
   // things are not ticked, new ones being ticked (and all, if none would be), where the map is, what is plotted, the
-  // place compared at, and what is ticked in the lists of the climbs and segments
-  const kept = 'nch-map';
+  // place compared at, and what is ticked in the lists of the climbs and segments.  In another database (made again by an
+  // import) the numbers are of other things
+  const kept = 'nch-map', selection = {{{selection}}}, database = selection.split('-')[0]; // (what is selected: `command.selectionMark`)
   let before = {};
   try { before = JSON.parse(sessionStorage.getItem(kept) || '{}') || {}; } catch (e) { /* (no storage: the defaults) */ }
+  if (before.database !== database) for (const numbers of ['off', 'offPlaces', 'sector']) delete before[numbers];
   const off = new Set(Array.isArray(before.off) ? before.off : []);
   const colours = {{{colours}}};
   things.forEach((t, k) => { t.shown = !off.has(t.id); t.colour = colours[k]; });
@@ -75,7 +77,7 @@
     const c = map.getCenter(), at = seen ? [c.lat, c.lng, map.getZoom()] : before.view; // (what is there before anything is drawn is no view)
     try {
       sessionStorage.setItem(kept, JSON.stringify(
-        { off: things.filter((t) => !t.shown).map((t) => t.id), view: at, plots: under ? under.state() : before.plots, place, sector: wanted, offPlaces: [...offPlaces], applied: [...applied] }));
+        { database, off: things.filter((t) => !t.shown).map((t) => t.id), view: at, plots: under ? under.state() : before.plots, place, sector: wanted, offPlaces: [...offPlaces], applied: [...applied] }));
     } catch (e) { /* (no storage: it just does not keep them) */ }
   }
   window.addEventListener('pagehide', keep);
@@ -348,7 +350,7 @@
         }
         if (!answer.ok) throw new Error('HTTP ' + answer.status);
         const stamp = await answer.text();
-        if (stamp !== since && await request('selection').then((got) => got.response.json()) !== {{{selection}}}) return location.reload();
+        if (stamp !== since && await request('selection').then((got) => got.response.json()) !== selection) return location.reload();
         since = stamp;
         failures = 0;
       } catch (e) { await new Promise((later) => setTimeout(later, laterMs(failures++))); }

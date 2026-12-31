@@ -139,3 +139,14 @@ test('a page that the server does not know says so and stops asking; a server th
   assert.equal(p.waits, waits);
   assert.deepEqual([0, 1, 2, 9].map((n) => p.js('laterMs(' + n + ')')), [3000, 6000, 12000, 60000]);
 });
+test('in a database made again what is kept by number is dropped, as the numbers are of other things', async () => {
+  const p = await open(dir);
+  p.box(p.panel('activities'), 'Ride 3').click();
+  p.box(p.panel('Cerro'), 'apply').click();
+  p.box(p.panel('Cerro'), 'Cerro').click();
+  const store = p.reload(), same = await open(dir, { kept: store });
+  assert.equal(same.js('routes.size + offPlaces.size'), 2 + 1);
+  const other = await open(dir, { kept: { ...store, 'nch-map': JSON.stringify({ ...JSON.parse(store['nch-map']), database: '1' }) } });
+  assert.equal(other.js('routes.size + offPlaces.size'), 3 + 0);
+  assert.equal(dark(other), 1);
+});

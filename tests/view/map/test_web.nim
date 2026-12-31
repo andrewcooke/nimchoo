@@ -195,7 +195,14 @@ suite "nch map: a real server":
     check waiting.recvLine(timeout = 10_000).contains("200")
     waiting.close()
     check c.request(w.base & "/changed?since=" & before).body != before
-    check c.request(w.base & "/map?data=selection").body != mark
+    let less = c.request(w.base & "/map?data=selection").body
+    check less != mark
+    # (the same numbers selected in a database made at another time)
+    let made =
+      openSession(f.db, allFragments, access = allAccess, extensions = extensions)
+    made.db.execute("update fragment set applied_epoch = applied_epoch - 5")
+    made.close()
+    check c.request(w.base & "/map?data=selection").body != less
     check w.stop() == 0
 
   test "data asked for during an import come when it has ended":

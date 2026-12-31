@@ -99,12 +99,13 @@ proc makeOf(
 
 proc selectionMark(g: Globals, st: Session): string {.raises: [StoreError].} =
   ## Text that is another when anything else is selected, of any subject whose things are selected themselves, or in
-  ## another order.
+  ## another order: which database it is, a hyphen (the page forgets what it keeps by number if that is another), and
+  ## a hash of the numbers.
   var all: string
   for s in g.extensions.get(subjectPoint):
     if s.via.isNone:
       all.add s.name & " " & s.selected(st).join(" ") & "\n"
-  sha256Hex(all)[0 ..< 16]
+  $madeAt(st.db) & "-" & sha256Hex(all)[0 ..< 16]
 
 proc makeData(g: Globals, name: string, ticked: Option[seq[int64]], dir: string): Made =
   ## Make what the page asks for by `name`: a value along the distance (`linesCsv`), the paths (a row an activity: its

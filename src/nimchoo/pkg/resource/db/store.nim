@@ -146,6 +146,10 @@ proc apply(db: DbConn, f: Fragment) {.raises: [StoreError].} =
       except StoreError:
         discard # (nothing useful can be done)
 
+proc madeAt*(db: DbConn): int64 {.raises: [StoreError].} =
+  ## When the database was made, which tells it from one made in its place, where the ids are of other things.
+  db.scalar(int64, "select min(applied_epoch) from fragment")
+
 proc missingFragments(
     have: seq[(string, string)], all: seq[Fragment]
 ): seq[Fragment] {.raises: [StoreError].} =
