@@ -81,15 +81,6 @@
   two laps of a loop of 25km, one drawn over the other, so it looks
   wrong.  (The mouse along a plot moves a disc on the map, by hand.)
 
-* **Play the rides on the map**: small buttons in the box at the top
-  left, beside the position (play or pause, back to the start, and a
-  slider for the speed), that move the cursor through the plots from
-  left to right.  What matters is the map: the discs move as if all
-  the rides were taking place at the same time.  (The cursor and the
-  discs already move together, by hand.  They keep time with each other
-  when the plots are along the time, `x`; along the distance they
-  would move side by side.)
-
 * **Detect laps**: a route laps where it comes back to a place heading
   the same way (heading the other way, it is out and back).  Tried
   with a script on the segments, a point every 50m, matched within 30m

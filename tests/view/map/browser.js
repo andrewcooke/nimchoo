@@ -116,7 +116,7 @@ exports.open = async function (dir, { kept = {}, answers = {} } = {}) {
     setTimeout: (f, ms) => setTimeout(f, ms).unref(), // (what the page still waits for does not keep the tests from ending)
    
     innerHeight: 800, location: { pathname: '/map', reload() { page.reloads++; } }, ResizeObserver: class { observe() {} },
-    requestAnimationFrame: (f) => setTimeout(f, 0),
+    requestAnimationFrame: (f) => setTimeout(() => f(performance.now()), 1),
     DOMParser: class { parseFromString(text) { return { body: { textContent: text } }; } }
   });
   vm.runInContext(script, world, { filename: 'map-page.js' });

@@ -54,6 +54,21 @@ const scenes = {
     await b.key('x');
     await b.until('!state.inTime');
   },
+  async 'the button plays them: a disc for each moves on the map, and a pause leaves it there'(b) {
+    const disc = () => b.js('(([d]) => d && d.getLatLng().lng)(discs.getLayers())');
+    await b.click(await b.middle('#player button'));
+    await b.until('state.playing && state.played !== null && discs.getLayers().length === 1');
+    const from = await disc();
+    await wait(200);
+    assert.ok(await disc() > from);
+    await b.click(await b.middle('#player button'));
+    await b.until('!state.playing');
+    const there = await disc();
+    await wait(100);
+    assert.equal(await disc(), there);
+    await b.key('x');
+    await b.until('!state.inTime && discs.getLayers().length === 0');
+  },
   async 'the mouse on a segment in its list shows it alone'(b) {
     await b.click(await b.head('segment filters'));
     await b.move(await b.row('Avenida'));

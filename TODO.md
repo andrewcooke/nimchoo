@@ -12,9 +12,8 @@ the map").
 The page's javascript is organised again (HISTORY, "All that is set on
 the page of the map is in one object").
 
-Next: nothing begun.  `dev/IDEAS.md` has small ones for the map (reset
-the zoom, search in the lists, play the rides) and a large one
-(fitness over time).
+Next: nothing begun.  `dev/IDEAS.md` has a small one for the map (pace)
+and a large one (fitness over time).
 
 Offered, not decided: more values to plot (the impulse so far first;
 heart rate zone, metres climbed so far, time ahead of one chosen ride);

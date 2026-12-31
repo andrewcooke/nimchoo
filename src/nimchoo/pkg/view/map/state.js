@@ -9,6 +9,12 @@
 // - values: the names of those plotted; inTime: whether they are along the time; zoom: the x in sight, or null for all
 // - over, overSector: what the mouse is on in the lists, or null; visited: the same as over, after a moment, if it is
 //   not ticked; cursor: the x that the mouse is at on a plot, or null
+// - played: how far they have been played, an x along the time, or null; playing: whether they are; speed: one of
+//   `speeds`, how much faster than it was
+const speeds = [10, 20, 50, 100, 200, 500, 1000, 2000], usualSpeed = 200;
+
+// (what is played is from the start, or the place, along the time: it stops when one of these is another)
+const stopped = { played: null, playing: false };
 
 // the state that a page starts with: what was `kept` of the page before (`keptOf`) that still means something.  Of the
 // numbers, those in the same `database` only, as in another they are of other things; new things are ticked, and all if
@@ -28,12 +34,22 @@ function stateOf(kept, { database, things, values }) {
     values: [0, 1].map((k) => (named(asked[k]) ? asked[k] : usual[k] || usual[0])),
     inTime: kept.inTime === true,
     zoom: zoom.length === 2 && zoom.every(Number.isFinite) && zoom[1] > zoom[0] ? zoom : null,
-    over: null, overSector: null, visited: null, cursor: null
+    speed: speeds.includes(kept.speed) ? kept.speed : usualSpeed,
+    over: null, overSector: null, visited: null, cursor: null, ...stopped
   };
 }
-// what is kept of a state when the page is left: all but where the mouse is
-function keptOf({ over, overSector, visited, cursor, ...set }, database) {
+// what is kept of a state when the page is left: all but where the mouse is, and what is played
+function keptOf({ over, overSector, visited, cursor, played, playing, ...set }, database) {
   return { ...set, database, off: [...set.off], offSectors: [...set.offSectors], applied: [...set.applied] };
+}
+
+// the x that is marked on the plots, and where the things are then on the map: the mouse's, or else what is played,
+// which while it plays is alone
+const markedAt = ({ cursor, played, playing }) => (playing || cursor === null ? played : cursor);
+// what is played, some milliseconds later, from one end of the x in sight to the other, where it stops
+function playedOn({ played, speed }, ms, [from, to]) {
+  const at = Math.max(from, played === null ? from : played) + speed * ms / 1000;
+  return at < to ? { played: at, playing: true } : { played: to, playing: false };
 }
 
 // the things ticked and where they pass the place, whatever climbs and segments are picked out: { ticked (the things),

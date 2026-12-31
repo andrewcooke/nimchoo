@@ -67,15 +67,15 @@ html, body { height: 100%; margin: 0; }
 /* the streets are the background: little colour, little contrast (what is drawn on them is not changed) */
 #map .leaflet-tile-pane { filter: grayscale(0.85) contrast(0.5) brightness(1.25); }
 
-#caption:empty { display: none; }
-#caption {
-  font-variant-numeric: tabular-nums;
-  padding: 4px 8px;
-  background: rgba(255, 255, 255, 0.85);
-  color: #222222;
-  font: 13px sans-serif;
-  border-radius: 3px;
-}
+/* what plays the things, and beside it the caption */
+#top { display: flex; align-items: flex-start; gap: 12px; padding: 4px 8px; background: rgba(255, 255, 255, 0.85); color: #222222;
+       font: 13px sans-serif; border-radius: 3px; font-variant-numeric: tabular-nums; }
+#top:has(#player:empty):has(#caption:empty), #top > :empty { display: none; }
+#player { flex: none; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+#player button { display: flex; padding: 2px; border: 0; background: none; color: inherit; cursor: pointer; }
+#player button:hover { color: #000000; background: #dddddd; border-radius: 2px; }
+#player input { width: 80px; height: 14px; margin: 0; }
+#player span { min-width: 5ch; }
 /* the keys (?), over the page */
 #keys {
   position: fixed; z-index: 2000; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 20px 16px;

@@ -63,8 +63,8 @@ function draw() {
   lookOfRoutes(compared.paths, parts, over);
   showPlace(compared);
   listSectors(compared.sectors);
-  showDiscs(compared.paths, compared.shown, state.cursor, state.inTime, over, guest, store.version);
-  if (graphs) graphs.draw(state, compared.shown, unticked(visited));
+  showDiscs(compared.paths, compared.shown, markedAt(state), state.inTime, over, guest, store.version);
+  if (graphs) { graphs.draw(state, compared.shown, unticked(visited)); buttons.draw(state); }
 }
 
 // --- the routes: a line each, all in one colour, but faint while parts of them are picked out; the one that the mouse
@@ -152,7 +152,7 @@ function compareAt(there) {
   const from = Math.min(...ends), long = Math.max(...ends) - from, { clock, from: at } = first(compared);
   const zoom = !compared.shown.passes ? null : long > 0 ? [from - 0.05 * long, from + 1.05 * long]
     : was ? [(was[0] - was[1]) / 2, (was[1] - was[0]) / 2] : converted([-placedKm / 2, placedKm / 2], null, state.inTime ? clock : null, at);
-  change({ ...there, zoom });
+  change({ ...there, zoom, ...stopped });
 }
 // along the time in place of the distance, or the distance again; what is in sight of the first thing stays so
 async function turn() {
@@ -161,10 +161,34 @@ async function turn() {
   const why = store.failure(page.data.time), { clock, from } = first(comparedIn(state)), was = graphs.sight();
   if (why) { notes.set('time', ['could not load the time: ' + why]); return say(); }
   const [then, now] = state.inTime ? [clock, null] : [null, clock], zoom = was && converted(was, then, now, from);
-  change({ inTime: !state.inTime, zoom, cursor: null });
+  change({ inTime: !state.inTime, zoom, cursor: null, ...stopped });
 }
 
-// --- with the mouse on a plot, a disc is where each thing is at that distance, or time
+// --- the things played: the mark on the plots goes along the time that is in sight, and the discs with it, as if they
+// had all set out (or passed the place) at once
+let running = false;                                            // (a frame is waited for)
+function play() {
+  if (state.playing) return change({ playing: false });
+  if (state.inTime) return start();
+  return turn().then(() => { if (state.inTime) start(); });
+}
+function start() {
+  const span = graphs.span(), over = span && state.played !== null && state.played >= span[1];
+  change({ playing: true, played: over ? null : state.played });
+  if (running) return;
+  running = true;
+  const longestMs = 100;                                        // (a page that was not seen goes on from where it was)
+  let last = null;
+  requestAnimationFrame(function step(now) {
+    running = state.playing;
+    if (!running) return;
+    const span = graphs.span();
+    if (span) { change(playedOn(state, last === null ? 0 : Math.min(longestMs, now - last), span)); last = now; }
+    requestAnimationFrame(step);
+  });
+}
+
+// --- with the mouse on a plot, or as they are played, a disc is where each thing is at that distance, or time
 map.createPane('discs').style.pointerEvents = 'none';
 map.getPane('discs').style.zIndex = 620;                       // (over what is drawn, and the triangle)
 const discsOn = L.canvas({ pane: 'discs' });
@@ -290,13 +314,14 @@ window.addEventListener('pagehide', () => {
   try { sessionStorage.setItem(kept, JSON.stringify({ ...keptOf(state, database), view: at })); } catch (e) { /* (no storage: it is not kept) */ }
 });
 
-let graphs = null;                                              // the plots, if there are values to plot
+let graphs = null, buttons = null;                              // the plots, if there are values to plot, and what plays them
 if (!page.values.length) {                                      // (no activity has a distance, so none has a route)
   if (things.length) notes.set('routes', ['none of the activities selected has a route']);
   say();
 } else {
   listThings();
   graphs = plots(document.getElementById('plots'), page.values, page.data.time, store, change);
+  buttons = player(document.getElementById('player'), { play, back: () => change({ played: null }), faster: (speed) => change({ speed }) });
   draw();
   load();
   const onPlace = 12;                                           // how near a route a click is on it, in pixels
@@ -336,12 +361,13 @@ const keys = [
   { part: 'map', key: 'click elsewhere', does: 'from their starts again' },
   { part: 'map', key: 'r', does: 'compare them the other way', run() {
     const { shown: { passes }, others } = comparedIn(state);
-    if (passes && others) change({ place: reversed(state.place), sector: null });
+    if (passes && others) change({ place: reversed(state.place), sector: null, ...stopped });
   } },
   { part: 'map', key: 'wheel, drag', does: 'zoom, move' },
   { part: 'map', key: 'z', does: 'all of the routes that are ticked', run() { see(true); } },
   { part: 'plots', key: 'x', does: 'along the time, or the distance', run() { if (graphs) turn(); } },
   { part: 'plots', key: 'p', does: 'close them, or open them', run() { if (graphs) graphs.fold(); } },
+  { part: 'plots', key: 'space', does: 'play what is in sight, along the time, or pause: all at once on the map', run() { if (graphs) play(); } },
   { part: 'plots', key: 'mouse over', does: 'where each is, on the map; how far apart, at the right' },
   { part: 'plots', key: 'wheel, drag', does: 'zoom, move along' },
   { part: 'plots', key: 'double click', does: 'all of it' },
@@ -367,7 +393,8 @@ document.addEventListener('pointerdown', () => { help.hidden = true; }, true);
 document.addEventListener('keydown', (e) => {
   if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.target.type === 'search') return; // (that is typed in it)
   if (!help.hidden) { help.hidden = true; if (e.key === '?' || e.key === 'Escape') return; }
-  const k = keys.find((one) => one.run && one.key === e.key);
+  const key = e.key === ' ' ? 'space' : e.key, k = keys.find((one) => one.run && one.key === key);
+  if (key === 'space' && ['BUTTON', 'INPUT', 'A'].includes(e.target.tagName)) return; // (it presses that)
   if (!k || e.ctrlKey || e.metaKey || e.altKey || (e.target.tagName === 'SELECT' && e.key !== '?')) return; // (a letter chooses in a list)
   e.preventDefault();                                           // (`/` is the browser's own search)
   k.run();

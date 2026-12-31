@@ -143,6 +143,31 @@ test('z, or the button under those of the zoom, fits the map to the routes again
   map.zoomControl.getContainer().children[0].click();
   assert.equal(map.fitted, 3);
 });
+test('played, the rides go along the time together, to the end; paused they stay, and a place stops them', async () => {
+  const p = await open(dir), played = () => p.js('state.played'), discs = () => p.js('discs.getLayers().length');
+  p.key(' ');
+  await p.settled(60);
+  assert.ok(p.js('state.inTime && state.playing'));
+  assert.ok(played() > 0);
+  assert.equal(discs(), 3);
+  p.key(' ');
+  const there = played();
+  await p.settled(30);
+  assert.equal(played(), there);
+  assert.equal(discs(), 3);
+  p.js('change({ speed: 2000, zoom: [0, 100] })');
+  p.key(' ');
+  await p.settled(150);
+  assert.ok(!p.js('state.playing'));
+  assert.equal(played(), 100);
+  p.key(' ');
+  await p.settled(10);
+  assert.ok(played() < 100);                                    // (from the start again)
+  p.click(...at(2500));
+  await p.settled();
+  assert.equal(played(), null);
+  assert.equal(discs(), 0);
+});
 test('the zoom of the plots is kept, whatever comes first of the paths and the values', async () => {
   const p = await open(dir);
   const store = p.reload();

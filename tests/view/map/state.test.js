@@ -1,9 +1,9 @@
 // The state of the page and what is worked out from it (`state.js`), and the lines had so far (`lineStore`,
 // `lines.js`).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
-const names = 'stateOf, keptOf, spanOf, converted, clockOf, onChange, lineStore';
+const names = 'stateOf, keptOf, spanOf, converted, clockOf, onChange, lineStore, playedOn, markedAt';
 const source = ['places.js', 'lines.js', 'state.js'].map((f) => fs.readFileSync(path.join(__dirname, '../../../src/nimchoo/pkg/view/map', f), 'utf8'));
-const { stateOf, keptOf, spanOf, converted, clockOf, onChange, lineStore } = vm.compileFunction(source.join('\n') + '\nreturn { ' + names + ' };')();
+const { stateOf, keptOf, spanOf, converted, clockOf, onChange, lineStore, playedOn, markedAt } = vm.compileFunction(source.join('\n') + '\nreturn { ' + names + ' };')();
 const things = [1, 2, 3].map((id) => ({ id })), byId = new Map(things.map((t) => [t.id, t]));
 const page = { database: 'd', things, values: [{ name: 'a' }, { name: 'b', shown: true }, { name: 'c' }] };
 
@@ -14,8 +14,8 @@ test('a page begins with all ticked, and the values that are shown at first', ()
 });
 test('what is kept is what was set, but not where the mouse was', () => {
   const at = { lat: 1, lon: 2 }, place = { ...at, before: at, after: at };
-  const set = { ...stateOf({}, page), off: new Set([2]), offSectors: new Set(['7']), applied: new Set(['climbs']), place, sector: '7', values: ['c', 'b'], inTime: true, zoom: [1, 2] };
-  const again = stateOf(JSON.parse(JSON.stringify(keptOf({ ...set, over: things[0], cursor: 3 }, 'd'))), page);
+  const set = { ...stateOf({}, page), off: new Set([2]), offSectors: new Set(['7']), applied: new Set(['climbs']), speed: 50, place, sector: '7', values: ['c', 'b'], inTime: true, zoom: [1, 2] };
+  const again = stateOf(JSON.parse(JSON.stringify(keptOf({ ...set, over: things[0], cursor: 3, played: 7, playing: true }, 'd'))), page);
   assert.deepEqual(again, set);
   const other = stateOf(keptOf(set, 'd'), { ...page, database: 'e' });
   assert.deepEqual([other.off.size, other.offSectors.size, other.sector, other.applied.size, other.zoom], [0, 0, null, 1, [1, 2]]);
@@ -23,6 +23,18 @@ test('what is kept is what was set, but not where the mouse was', () => {
 test('what is kept and means nothing now is dropped', () => {
   const s = stateOf({ database: 'd', off: [1, 2, 3], values: ['gone', 'c'], zoom: [2, 1], place: { lat: 1 }, applied: 'x' }, page);
   assert.deepEqual([s.off.size, s.values, s.zoom, s.place, s.applied.size], [0, ['b', 'c'], null, null, 0]);
+});
+test('what is played goes from one end of what is in sight to the other, so much faster than it was, and stops', () => {
+  assert.deepEqual(playedOn({ played: null, speed: 100 }, 0, [-60, 600]), { played: -60, playing: true });
+  assert.deepEqual(playedOn({ played: 0, speed: 100 }, 50, [-60, 600]), { played: 5, playing: true });
+  assert.deepEqual(playedOn({ played: 0, speed: 100 }, 50, [100, 600]), { played: 105, playing: true });
+  assert.deepEqual(playedOn({ played: 599, speed: 100 }, 50, [-60, 600]), { played: 600, playing: false });
+});
+test('the mouse is marked on the plots, or what is played, which is alone while it plays', () => {
+  assert.equal(markedAt({ cursor: null, played: null, playing: false }), null);
+  assert.equal(markedAt({ cursor: 3, played: 0, playing: false }), 3);
+  assert.equal(markedAt({ cursor: null, played: 0, playing: false }), 0);
+  assert.equal(markedAt({ cursor: 3, played: 0, playing: true }), 0);
 });
 test('the x in sight is within what there is', () => {
   const full = [-2, 10];

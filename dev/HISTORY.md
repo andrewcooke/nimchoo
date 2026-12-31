@@ -5,6 +5,16 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## The rides can be played, the lists searched, the zoom put back (2026-12-31)
+
+* **Played along the time only**: along the distance the discs would go side by side, and what is wanted is who was where at
+  once.  So it turns the plots to the time.
+* **What is in sight is what is played**: a zoom of the plots chooses the part, and there is no other way to say from where.
+* **While it plays the mouse on a plot is not marked**; paused it is, and leaving the plot shows what was played again.
+* **Every frame goes through the state**, as the mouse does: with every ride (993 discs) it is 58 frames a second in Firefox
+  on the laptop, so nothing is done apart for it.
+* **In a search the box `all` is for those found**: it is what is seen under it.
+
 ## The review after the map (2026-12-31)
 
 Six independent readers, after the map had changed for a week: what was written twice, what earned its place no longer,

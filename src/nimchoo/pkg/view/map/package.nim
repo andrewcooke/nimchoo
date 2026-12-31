@@ -24,6 +24,11 @@
 ## A list of three or more can be **searched** (`/`): what is typed leaves only those that have it in their name or in
 ## what is said of them (a date), whatever the capitals and accents, and the box `all` is then for those.
 ##
+## **They can be played** (`player.js`, at the top left; space): the mark on the plots goes along the time in sight,
+## from left to right, and the discs on the map with it, as if all had set out, or passed the place, at once.  It is
+## always along the time, so that who stops is seen to; what is in sight is what is played, so a zoom chooses a part;
+## and the speed is how many times faster than it was.
+##
 ## **The climbs and the segments are filters.**  Under the list of the activities is one of the climbs and one of the
 ## segments that are selected and that the activities were on, the most ridden first; one list is open at a time.  While
 ## a list is applied (its box `apply`, not ticked at first) the routes are faint (`map+route+ctxt`) but where they are
@@ -37,12 +42,13 @@
 ## not ticked, the place compared at, the zoom, the values plotted) is kept where it still means something.
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
-## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page) and `map.css` (its
-## look).  The css has the colours of the page itself; those of what is drawn are the theme's (`page.mapColour`).  The
-## script is the program's, and is no template (`page.mapScript`): all that is set on the page is one object
+## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page) and `map.css`
+## (its look).  The css has the colours of the page itself; those of what is drawn are the theme's (`page.mapColour`).
+## The script is the program's, and is no template (`page.mapScript`): all that is set on the page is one object
 ## (`state.js`), which only `map.js` changes; what is compared because of it, the lines of the plots (`lines.js`) and
-## the places along the paths (`places.js`) are worked out by functions of what they are given; `map.js`, `plots.js`
-## and the lists (`controls.js`) draw that and tell of the mouse.  Offers its page to the server (`web/pages`).
+## the places along the paths (`places.js`) are worked out by functions of what they are given; `map.js`, `plots.js`,
+## `player.js` and the lists (`controls.js`) draw that and tell of the mouse.  Offers its page to the server
+## (`web/pages`).
 
 import ../../../core/[extension, manifest]
 import ../../resource/web/request

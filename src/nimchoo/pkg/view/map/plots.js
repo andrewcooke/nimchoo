@@ -178,10 +178,10 @@ function plots(parent, values, timeName, store, change) {
     const box = p.canvas.getBoundingClientRect(), [a, b] = span();
     return { x: a + (e.clientX - box.left - left) / (box.width - left - right) * (b - a), y: e.clientY - box.top, width: box.width - left - right };
   };
-  // where the mouse is: a line there on every plot, and from it to the right axis one at the highest line and one at
-  // the lowest, with how far apart they are
+  // where the mouse is, or what is played: a line there on every plot, and from it to the right axis one at the highest
+  // line and one at the lowest, with how far apart they are
   function showCursor() {
-    const x = state.cursor, [a, b] = span(), seen = x !== null && x >= a && x <= b;
+    const x = markedAt(state), [a, b] = span(), seen = x !== null && x >= a && x <= b;
     for (const p of both) {
       const w = p.canvas.clientWidth, px = left + (x - a) / (b - a) * (w - left - right);
       p.cursor.hidden = !seen;
@@ -245,7 +245,9 @@ function plots(parent, values, timeName, store, change) {
       asked(state.values, state.inTime, drawn);
       redraw();
     },
-    // the x in sight, or null if that is all there is
+    // the x in sight (null: the lines are not there yet, to say what there is)
+    span: () => (state.values.concat(timeName).some((name) => store.waiting(name, drawn)) ? null : span()),
+    // the same, or null if that is all there is
     sight() { const x = span(); return x === all() ? null : x; },
     // the plots are all folded, or if they are, all open
     fold() { const any = both.some((p) => !p.folded); for (const p of both) p.folded = any; showFolds(); }

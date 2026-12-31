@@ -25,6 +25,7 @@ const mapScript* = [
   staticRead("lines.js"),
   staticRead("state.js"),
   staticRead("plots.js"),
+  staticRead("player.js"),
   staticRead("map.js"),
 ].join("\n")
   ## what the page runs (`{{{script}}}`), which is the program's: not a file to edit
