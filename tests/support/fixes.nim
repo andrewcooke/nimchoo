@@ -1,5 +1,5 @@
 ## A position and the device's altitude there, as the tests of the blend and the climbs build a ride; split into the two
-## lists `profileOf` and `blendStretch` take.
+## lists `profileOf` takes.
 
 import std/options
 import nimchoo/pkg/library/ride/coord
@@ -21,8 +21,3 @@ func device*(fs: openArray[Fix]): seq[Option[float]] =
 
 func profileOf*(fs: openArray[Fix], ground: openArray[Option[float]]): Profile =
   profileOf(fs.coords, fs.device, ground)
-
-func blendStretch*(
-    fs: openArray[Fix], ground: openArray[Option[float]]
-): seq[Option[float]] =
-  blendStretch(fs.coords, fs.device, ground)

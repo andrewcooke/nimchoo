@@ -24,8 +24,13 @@ iterator pairs(r: Ride): (int, Coord) =
   for i, c in r.coords:
     yield (i, c)
 
-func blendStretch(r: Ride, ground: openArray[Option[float]]): seq[Option[float]] =
-  blendStretch(r.coords, r.device, ground)
+func blend(r: Ride, ground: openArray[Option[float]]): Profile =
+  profileOf(r.coords, r.device, ground)
+
+iterator steps(p: Profile): tuple[x, elev: float] =
+  ## How far along each step is, in metres, and the altitude there.
+  for i, v in p.elev:
+    yield (p.lon[i] / metre, v)
 
 func xOf(c: Coord): float =
   c.lon / metre
@@ -41,9 +46,9 @@ proc flat(metres: float): proc(x: float): Option[float] =
 suite "the blend":
   test "a device whose level is off follows the terrain's level":
     let cs = stretch(3000, 5, flat(900))
-    let a = blendStretch(cs, cs.groundAt(flat(620)))
-    for v in a:
-      check abs(v.get - 620.0) < 1e-6
+    let a = blend(cs, cs.groundAt(flat(620)))
+    for v in a.elev:
+      check abs(v - 620.0) < 1e-6
 
   test "a swing of the device in mid-ride is gone, and short detail is kept":
     # the ground climbs steadily; the device has a 3 m hump over 20 m (a bridge) and a swing of -87 m, much longer than
@@ -59,14 +64,14 @@ suite "the blend":
         v -= 87.0
       some(v)
     let cs = stretch(last + 3000.0, 5, device)
-    let a = blendStretch(cs, cs.groundAt(ground))
+    let a = blend(cs, cs.groundAt(ground))
     var hump = 0.0
     var worst = 0.0
-    for i, c in cs:
-      let error = a[i].get - ground(c.xOf).get
-      if c.xOf in 1000.0 .. 1020.0:
+    for (x, elev) in a.steps:
+      let error = elev - ground(x).get
+      if x in 1000.0 .. 1020.0:
         hump = max(hump, error)
-      if c.xOf in first + 3.0 * sigmaM .. last - 3.0 * sigmaM:
+      if x in first + 3.0 * sigmaM .. last - 3.0 * sigmaM:
         worst = max(worst, abs(error))
     check hump > 2.5 # (most of the 3 m kept)
     check worst < 1.0 # (gone, but at its ends, each a step: the next test)
@@ -75,11 +80,11 @@ suite "the blend":
     let device = proc(x: float): Option[float] =
       some(if x < 2000.0: 500.0 else: 540.0)
     let cs = stretch(4000, 5, device)
-    let a = blendStretch(cs, cs.groundAt(flat(500)))
-    for i, c in cs:
-      if abs(c.xOf - 2000.0) > 3.5 * sigmaM:
-        check abs(a[i].get - 500.0) < 0.5
-    check a.allIt(abs(it.get - 500.0) <= detailCapM + 1e-9) # (the clip)
+    let a = blend(cs, cs.groundAt(flat(500)))
+    for (x, elev) in a.steps:
+      if abs(x - 2000.0) > 3.5 * sigmaM:
+        check abs(elev - 500.0) < 0.5
+    check a.elev.allIt(abs(it - 500.0) <= detailCapM + 1e-9) # (the clip)
 
   test "a device settling at switch-on, or swinging in mid-ride, is clipped to the cap; the road's shape is kept exactly":
     # the road: flat, then 8 % from 3 km to 4 km (a climb's start and end), then flat; the terrain is the road
@@ -95,13 +100,12 @@ suite "the blend":
     let ground = proc(x: float): Option[float] =
       some(road(x))
     let cs = stretch(8000, 5, device)
-    let a = blendStretch(cs, cs.groundAt(ground))
-    for i, c in cs:
-      let x = c.xOf
-      check abs(a[i].get - road(x)) <= detailCapM + 1e-6
+    let a = blend(cs, cs.groundAt(ground))
+    for (x, elev) in a.steps:
+      check abs(elev - road(x)) <= detailCapM + 1e-6
       if x in 800.0 + 3.2 * sigmaM .. 6000.0 - 3.2 * sigmaM:
         # (away from the glitches: the corners at 3 and 4 km are the device's, exactly)
-        check abs(a[i].get - road(x)) < 0.5
+        check abs(elev - road(x)) < 0.5
 
   test "a ride without the device's altitude takes the terrain, smoothed":
     let nothing = proc(x: float): Option[float] =
@@ -110,10 +114,9 @@ suite "the blend":
       some(700.0 + 0.04 * x + (if (int(x) div 5) mod 2 == 0: 2.0 else: -2.0))
         # a slope, and a zig-zag of ±2 m every 5 m (the model's noise)
     let cs = stretch(5000, 5, nothing)
-    let a = blendStretch(cs, cs.groundAt(ground))
-    for i, c in cs:
-      check abs(a[i].get - (700.0 + 0.04 * c.xOf)) <
-        (if c.xOf in 300.0 .. 4700.0: 0.5 else: 2.5)
+    let a = blend(cs, cs.groundAt(ground))
+    for (x, elev) in a.steps:
+      check abs(elev - (700.0 + 0.04 * x)) < (if x in 300.0 .. 4700.0: 0.5 else: 2.5)
         # (near the ends the window is narrower, so less of the zig-zag is smoothed away: at the end, none of it)
 
   test "a ride without the device's altitude keeps the tops of its hills":
@@ -122,9 +125,9 @@ suite "the blend":
     let hill = proc(x: float): Option[float] =
       some(700.0 + 0.08 * (1500.0 - abs(x - 1500.0))) # (8 % up, then 8 % down)
     let cs = stretch(3000, 5, nothing)
-    let a = blendStretch(cs, cs.groundAt(hill))
-    for i, c in cs:
-      check abs(a[i].get - hill(c.xOf).get) < 7.0 # (25 m, smoothed by `sigmaM`)
+    let a = blend(cs, cs.groundAt(hill))
+    for (x, elev) in a.steps:
+      check abs(elev - hill(x).get) < 7.0 # (25 m, smoothed by `sigmaM`)
 
   test "a road the terrain has too high for some hundred metres, as where it is cut into a hillside, keeps the device's slope":
     # 4.5 % to the top at 5 km; the terrain is 8 m out half way up its last 600 m, as at the top of Cuesta Barriga
@@ -135,13 +138,13 @@ suite "the blend":
     let ground = proc(x: float): Option[float] =
       some(road(x) + 8.0 * exp(-(((x - 4400.0) / 150.0) ^ 2)))
     let cs = stretch(8000, 5, device)
-    let a = blendStretch(cs, cs.groundAt(ground))
-    proc at(x: float): float =
-      for i, c in cs:
-        if c.xOf >= x:
-          return a[i].get
+    let a = blend(cs, cs.groundAt(ground))
+    proc height(at: float): float =
+      for (x, elev) in a.steps:
+        if x >= at:
+          return elev
 
-    check (at(5000.0) - at(4400.0)) / 600.0 > 0.040
+    check (height(5000.0) - height(4400.0)) / 600.0 > 0.040
 
   test "a stretch that starts and ends on a slope keeps its height at the ends (the window shrinks there)":
     let nothing = proc(x: float): Option[float] =
@@ -149,11 +152,10 @@ suite "the blend":
     let slope = proc(x: float): Option[float] =
       some(700.0 + 0.10 * x)
     let cs = stretch(2000, 5, nothing)
-    let a = blendStretch(cs, cs.groundAt(slope))
-    for i, c in cs:
-      check abs(a[i].get - slope(c.xOf).get) < 0.51
-        # (not the 8 m of a window cut off on one side; the last position may lie up to a step past the last step, and
-        # is read there: 5 m at 10 %)
+    let a = blend(cs, cs.groundAt(slope))
+    for (x, elev) in a.steps:
+      check abs(elev - slope(x).get) < 0.01
+        # (not the 8 m of a window cut off on one side)
 
   test "a position with no height of the ground takes its neighbours' difference":
     let ground = proc(x: float): Option[float] =
@@ -162,9 +164,9 @@ suite "the blend":
       else:
         some(300.0)
     let cs = stretch(2000, 5, flat(250))
-    let a = blendStretch(cs, cs.groundAt(ground))
-    for v in a:
-      check abs(v.get - 300.0) < 1e-6
+    let a = blend(cs, cs.groundAt(ground))
+    for v in a.elev:
+      check abs(v - 300.0) < 1e-6
 
   test "a device whose readings are isolated (every other position) adds nothing: the terrain alone, never NaN":
     let cs = stretch(1000, 5, flat(250))
@@ -172,27 +174,29 @@ suite "the blend":
     for i in 0 ..< sparse.device.len:
       if i mod 2 == 1:
         sparse.device[i] = none(float)
-    let a = blendStretch(sparse, sparse.groundAt(flat(300)))
-    for v in a:
-      check v.isSome and abs(v.get - 300.0) < 1e-6
+    let a = blend(sparse, sparse.groundAt(flat(300)))
+    check a.len > 0
+    for v in a.elev:
+      check abs(v - 300.0) < 1e-6
 
   test "where neither has a height there is none; positions that do not move are fine":
     let nothing = proc(x: float): Option[float] =
       none(float)
     let cs = stretch(500, 5, nothing)
-    check blendStretch(cs, cs.groundAt(nothing)).allIt(it.isNone)
+    let none = blend(cs, cs.groundAt(nothing))
+    check none.len > 0 and none.elev.allIt(it.isNaN)
+    var stopped = stretch(500, 5, flat(250))
+    for i in 1 .. 20: # (twenty seconds more where it was at the 50th)
+      stopped.coords.insert(stopped.coords[50], 50)
+      stopped.device.insert(some(250.0), 50)
+    check blend(stopped, stopped.groundAt(flat(300))).elev.allIt(abs(it - 300.0) < 1e-6)
     let still = Ride(
       coords: @[Coord(t: UnixTime(1)), Coord(t: UnixTime(2)), Coord(t: UnixTime(3))],
       device: @[some(10.0), some(12.0), none(float)],
     )
-    let a = blendStretch(still, [some(20.0), some(20.0), some(20.0)])
-    check abs(a[1].get - a[0].get - 2.0) < 1e-9
-      # (one difference for the place: the device's detail kept)
-    check a[0].get in 18.0 .. 20.0
-    check a[2] == some(20.0)
-    check blendStretch(
-      newSeq[Coord](), newSeq[Option[float]](), newSeq[Option[float]]()
-    ).len == 0
+    check blend(still, [some(20.0), some(20.0), some(20.0)]).len == 0
+    check profileOf(newSeq[Coord](), newSeq[Option[float]](), newSeq[Option[float]]()).len ==
+      0
 
   test "a ride's altitude: by stretch, the device's level moved to the terrain's; none until its heights are stored":
     let s = fresh("terrain-blend")
@@ -206,7 +210,6 @@ suite "the blend":
       withTerrain = false,
     )
     let id = ActivityId(1)
-    check rideAltitude(s.db, id).isNone
     check rideProfiles(s.db, id, readTrack(s.db, id)).isNone
     let track = block:
       var t: seq[Height]
@@ -217,20 +220,13 @@ suite "the blend":
       t
     writeHeights(s.db, id, UnixTime(1000), track)
     let positions = readTrack(s.db, id)
-    let ride = rideAltitude(s.db, id).get
-    check ride.len == 2
-    for k, part in ride:
-      check part.len == positions[k].len
-      for i, (t, metres) in part:
-        check t == positions[k][i].t
-        check abs(metres - (altitude(positions[k][i].lon / metre) - 50.0)) < 0.25
-          # (the blend of the device's altitude and the terrain's, on even steps)
     let profiles = rideProfiles(s.db, id, positions).get
     check profiles.len == 2
     for p in profiles:
       check p.len > 400
       for k in 0 ..< p.len:
         check abs(p.elev[k] - (altitude(p.lon[k] / metre) - 50.0)) < 0.25
+          # (the blend of the device's altitude and the terrain's)
 
   test "a part of a stretch is as it is in the whole: smoothed with what is outside it, and near an end too":
     let cs = stretch(

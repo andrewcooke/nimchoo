@@ -27,9 +27,6 @@ import ./[blend, profile]
 const ascentSigmaM = 10.0
   ## the scale (metres along the ground) of the smoothing before the rises are added up
 
-func isNaN(x: float): bool =
-  x != x
-
 func rises*(elev: openArray[float]): float =
   ## The rises added up, from one step to the next that has an altitude (NaN: none, skipped).
   var last = NaN

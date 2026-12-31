@@ -4,8 +4,7 @@
 ## and those made false climbs; a terrain model keeps its level but is noisy over tens of metres, and where a road is
 ## cut into a hillside some metres out over hundreds.  So a ride's altitude is the device's plus the terrain's
 ## difference from it smoothed over `sigmaM` of distance (`blend.nim`).  This is the only place altitude is worked out:
-## a package that needs a ride's altitude asks `blend` (the climbs `rideProfiles`, on its own steps; the plots of
-## the map `rideAltitude`), and never reads the device's.
+## a package that needs a ride's altitude asks `blend` (`rideProfiles`, on its steps), and never reads the device's.
 ##
 ## * **The terrain** is AWS's Terrain Tiles (SRTM, voids filled; `terraintiles.nim`, the only file that knows the
 ##   source), fetched a tile (one degree square, about 13 MB) at a time when a ride needs it and kept in the cache

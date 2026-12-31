@@ -1,6 +1,7 @@
 import std/[options, os, tables, unittest]
 import nimchoo/core/[errors, ids]
 import nimchoo/pkg/resource/download/handle
+import nimchoo/pkg/spine/series/stored as series
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/activity/altitude/[blend, fill, stored, terraintiles]
 import ../../support/[climbdata, shims, tiles]
@@ -38,8 +39,9 @@ suite "terrain heights filled":
     check lacking(s.store).len == 0
     check fillTerrain(s.store, terrain).rides == 0
     # the ride without the device's altitude takes the terrain's
-    for part in rideAltitude(s.db, ActivityId(2)).get:
-      for (_, metres) in part:
+    let bare = ActivityId(2)
+    for p in rideProfiles(s.db, bare, readTrack(s.db, bare)).get:
+      for metres in p.elev:
         check abs(metres - 130.0) < 1e-9
 
   test "another nch filling the same rides meanwhile does not stop this one":
@@ -77,7 +79,6 @@ suite "terrain heights filled":
     check filled.rides == 0 and filled.waiting == 1
     check filled.missing == @["N00/N00W001"]
     check readHeights(s.db, ActivityId(1)).isNone
-    check rideAltitude(s.db, ActivityId(1)).isNone
     net.tiles["N00/N00W001"] = flatTile(130)
     var second = terrainOf(net, "waits-again")
     check fillTerrain(s.store, second).rides == 1

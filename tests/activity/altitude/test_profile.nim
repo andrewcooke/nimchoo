@@ -85,21 +85,6 @@ suite "altitude: the profile of a stretch of ride, for the climbs":
     let q = profileOf(coords, coords.mapIt(some(100.0)))
     check q.elev[100] < 100.0 + detailCapM + 1e-9
 
-  test "the profile is the blend itself on its steps: where a position is on a step, the two agree":
-    let coords = ride(
-      5.0,
-      400,
-      proc(e: float): Option[float] =
-        some(300.0 + 0.06 * e + (if e in 900.0 .. 950.0: 4.0 else: 0.0)),
-    )
-    let ground = coords.mapIt(some(250.0 + 0.06 * it.lon / metre))
-    let p = profileOf(coords, ground)
-    let b = blendStretch(coords, ground)
-    check p.len in coords.len - 1 .. coords.len
-      # (a position every 5 m: each on a step, to the rounding of the distances)
-    for k in 0 ..< p.len:
-      check abs(p.elev[k] - b[k].get) < 1e-6
-
   test "too little to make a profile":
     check profile(newSeq[Fix]()).len == 0
     check profile(@[at(0, 0.0, some(1.0))]).len == 0

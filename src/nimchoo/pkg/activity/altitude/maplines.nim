@@ -10,30 +10,38 @@ import ./[blend, profile]
 
 {.push raises: [].}
 
-proc altitudeLine(
-    st: Session, thing: int64
-): seq[LinePoint] {.nimcall, raises: [StoreError].} =
-  ## The ride's altitude, a break between its stretches.
-  let stretches = rideAltitude(st.db, ActivityId(thing))
-  if stretches.isSome:
-    for stretch in stretches.get:
-      for (t, v) in stretch:
-        result.add (int64(t), v)
-
-proc gradientPoints(
-    st: Session, id: ActivityId, lengthM: float
+proc profileLine(
+    st: Session,
+    thing: int64,
+    values: proc(p: Profile): seq[float] {.noSideEffect, raises: [].},
 ): seq[LinePoint] {.raises: [StoreError].} =
-  ## The gradient of the ride's altitude, over a length.
+  ## Values of the ride's profile, at its steps; none in the gaps between its stretches.
+  let id = ActivityId(thing)
   let profiles = rideProfiles(st.db, id, readTrack(st.db, id))
   if profiles.isSome:
     for p in profiles.get:
-      for i, g in p.gradients(lengthM):
-        result.add (int64(p.t[i]), g)
+      for i, v in values(p):
+        result.add (int64(p.t[i]), v)
+
+proc altitudeLine(
+    st: Session, thing: int64
+): seq[LinePoint] {.nimcall, raises: [StoreError].} =
+  profileLine(
+    st,
+    thing,
+    func (p: Profile): seq[float] =
+      p.elev,
+  )
 
 template gradientMaker(overM: static float): MakeLine =
   # (a template, as a {.nimcall.} proc cannot hold the length)
   proc(st: Session, thing: int64): seq[LinePoint] {.nimcall, raises: [StoreError].} =
-    gradientPoints(st, ActivityId(thing), overM)
+    profileLine(
+      st,
+      thing,
+      func (p: Profile): seq[float] =
+        p.gradients(overM),
+    )
 
 func gradientLine(name, title: string, about: Line, make: MakeLine): MapLine =
   MapLine(

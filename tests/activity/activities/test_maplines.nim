@@ -32,7 +32,8 @@ suite "activities: the lines of the map's plots":
     check lineOf("distance").along(s, 1) == @[(1000'i64, 0.0), (1010'i64, 0.05)]
     check lineOf("speed").make(s, 1).mapIt(it.value) == @[18.0, 36.0]
     check lineOf("elapsed").make(s, 1) == @[(1000'i64, 0.0), (1010'i64, 10.0)]
-    check lineOf("altitude").make(s, 1).len == eastbound(5.0).len
+    check lineOf("altitude").make(s, 1).len in
+      eastbound(5.0).len - 1 .. eastbound(5.0).len # (a position every 5 m, as its steps)
     for name in ["gradient100m", "gradient500m"]:
       check lineOf(name).make(s, 1).len > 0 and lineOf(name).make(s, 2).len == 0
     check lineOf("altitude").make(s, 2).len == 0 # (its terrain is not stored)

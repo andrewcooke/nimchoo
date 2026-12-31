@@ -1,6 +1,8 @@
-## A stretch of riding as the climb detector wants it: the ride's altitude (`blend`), with the position and the time, at
-## even steps of `stepM` along the ground.  Made by `blend.profileOf` from the blend's own steps (the steps it smooths
-## on are these), and the climbs take nothing else: they never see the device's altitude.  Pure.
+## The altitude of a stretch of riding: the device's and the terrain's blended (`blend`), with the position and the
+## time, at even steps of `stepM` along the ground.  Made by `blend.profileOf` from the blend's own steps (the steps
+## it smooths on are these), and the climbs take nothing else: they never see the device's altitude.  Pure.
+
+import std/math
 
 {.push raises: [].}
 
@@ -12,9 +14,6 @@ type Profile* = object
   elev*: seq[float] ## altitude in metres; NaN where there is none
   lon*, lat*: seq[float] ## position
   t*: seq[float] ## Unix seconds
-
-func isNaN(x: float): bool =
-  x != x
 
 func len*(p: Profile): int =
   ## The number of points.
