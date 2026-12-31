@@ -34,10 +34,11 @@
 ## not ticked, the place compared at, the zoom, the values plotted) is kept where it still means something.
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
-## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page and its script),
+## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page),
 ## `map.css` (its look) and `map-style.json` (the widths and opacities of what is drawn).  The css has the colours of
-## the page itself; those of what is drawn are the theme's (`page.mapColour`).  Offers its page to the server
-## (`web/pages`).
+## the page itself; those of what is drawn are the theme's (`page.mapColour`).  The script is the program's, and is no
+## template: `map.js`, with `places.js`, `plots.js` and the lists of `web` (`page.mapScript`).
+## Offers its page to the server (`web/pages`).
 
 import ../../../core/[extension, manifest]
 import ../../resource/web/request

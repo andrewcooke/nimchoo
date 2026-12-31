@@ -41,15 +41,6 @@ proc selectedPicks*(g: Globals, s: Subject): seq[Pick] {.raises: [StoreError].} 
     st.close()
   s.pick.get.selection(st)
 
-func picksJson*(picks: seq[Pick]): string =
-  ## The things a page is to tick, as its script reads them.
-  var things = newJArray()
-  for p in picks:
-    things.add %*{
-      "id": p.id, "start": p.start, "name": p.short.get(p.name), "label": p.label
-    }
-  $things
-
 proc chooseSubject*(
     all: seq[Subject], asked: Option[string], view, default: string
 ): Parsed[Subject] =

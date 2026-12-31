@@ -149,7 +149,7 @@ suite "nch map: a real server":
     check page.code == Http200
     let html = page.body
     check html.contains("leaflet@1.9.4")
-    check html.contains("orNone('path'")
+    check html.contains("const page = {")
     let data = withCookie.request(w.base & "/map?data=path")
     check data.code == Http200
     check ($data.headers["Content-Type"]).startsWith("text/csv")

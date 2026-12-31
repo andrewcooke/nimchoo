@@ -1,4 +1,4 @@
-import std/[os, sequtils, strutils, tables, unittest]
+import std/[json, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/[extension, theme]
 import nimchoo/pkg/library/templating/templating
 import nimchoo/pkg/library/ui/style
@@ -22,7 +22,7 @@ suite "map page: the text":
     check h.contains("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css")
     check h.contains("integrity=\"" & libs["leaflet-js-hash"] & "\"")
     check h.contains("integrity=\"" & libs["leaflet-css-hash"] & "\"")
-    check h.contains(fetchFrameJs) and h.contains(controlsJs)
+    check h.contains(mapScript) and mapScript.contains(fetchFrameJs)
     check h.contains("https://tile.openstreetmap.org/{z}/{x}/{y}.png")
     check h.contains("OpenStreetMap") # (the attribution the tile policy asks for)
   test "the hashes are the ones of the files that were checked":
@@ -45,7 +45,7 @@ suite "map page: the text":
     check theme.mapColour("finish") == pageText # (what red is, only the terminal knows)
     check theme.mapColour("route+ctxt") == "#222233"
     check pageHtml(@[], @[], theme).contains(
-      "const look = {\"route\":\"#222233\",\"route+ctxt\":\"#222233\","
+      "\"look\":{\"route\":\"#222233\",\"route+ctxt\":\"#222233\","
     )
   test "the built-in themes give a colour, for the map, to all that is drawn on it":
     for t in builtInThemes:
@@ -76,15 +76,13 @@ suite "map page: the text":
       checkpoint t.name
       check rankColours(parseTheme(t.text), 5).deduplicate.len == 5
     let two = @[Pick(id: 1, name: "a"), Pick(id: 2, name: "b")]
-    check pageHtml(@[], two, theme).contains(
-      "const colours = [\"#000000\",\"#FFFFFF\"];"
-    )
+    let h = pageHtml(@[], two, theme)
+    check h.contains("\"colour\":\"#000000\"") and h.contains("\"colour\":\"#FFFFFF\"")
   test "the values that can be plotted are listed":
     let values = extensions.get(mapLinePoint).filterIt(it.kind == lnValue)
     let h = pageHtml(values, @[])
-    check h.contains("const lines = [{\"name\":\"") and h.contains("\"unit\":\"bpm\"")
-    check h.contains("function plots(") and h.contains("function pathsOf(") and
-      h.contains("<div id=\"plots\"></div>")
+    check h.contains("\"values\":[{\"name\":\"") and h.contains("\"unit\":\"bpm\"")
+    check h.contains("<div id=\"plots\"></div>")
     check "{{" notin h
   test "it has a box for the keys, closed at first":
     check page().contains("<div id=\"keys\" hidden></div>")
@@ -100,10 +98,11 @@ suite "map page: the template and the libraries are files":
     check readFile(systemDir(top) / "libraries.cdn") == librariesBundle.data
     writeFile(
       systemDir(top) / "templates" / "map.html",
-      "<h1>{{title}}</h1> <a href=\"{{leaflet-js}}\">{{{picks}}}</a>\n",
+      "<h1>{{title}}</h1> <a href=\"{{leaflet-js}}\">{{css}}</a>\n",
     )
+    writeFile(systemDir(top) / "templates" / "map.css", "a{}")
     check page() ==
-      "<h1>Map of activities</h1> <a href=\"" & libs["leaflet-js"] & "\">[]</a>\n"
+      "<h1>Map of activities</h1> <a href=\"" & libs["leaflet-js"] & "\">a{}</a>\n"
   test "other versions of the libraries: change the file":
     let top = getTempDir() / "nch-test-map-libs"
     removeDir top
@@ -114,6 +113,9 @@ suite "map page: the template and the libraries are files":
       librariesBundle.data.replace("leaflet@1.9.4", "leaflet@9.9.9"),
     )
     let h = page()
+    writeFile(systemDir(top) / "libraries.cdn", "leaflet-js = x\n")
+    expect TemplateError: # (nor are there tiles)
+      discard page()
     check h.contains("leaflet@9.9.9/dist/leaflet.js") and not h.contains(
       "leaflet@1.9.4"
     )
@@ -131,12 +133,12 @@ suite "map page: the template and the libraries are files":
       discard page()
     except TemplateError as e:
       check e.msg == "line 2: there is no value called 'nothing-like-this'"
-  test "a closing script tag or a comment in the style cannot end the script of the page":
+  test "a closing script tag or a comment in what the script is given cannot end the script of the page":
     let made = renderPage(
-      "<script>const s = {{{style}}};</script>|{{x}}|{{{css}}}",
+      "<script>const page = {{{page}}};</script>|{{x}}|{{{css}}}",
       @[("x", text("1"))],
       "a{}",
-      "{\"k\":\"</script><b><!--\"}",
+      %*{"k": "</script><b><!--"},
     )
     check made.count("</script") == 1 and "<!--" notin made
     check made.contains("\\u003c/script>\\u003cb>") and made.endsWith("|1|a{}")

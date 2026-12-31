@@ -15,25 +15,25 @@ const
     ## percent-encoded (a header is ASCII), read by `fetchFrameJs`
   fetchFrameJs* =
     """
-  // a frame's data from the server (web/pages.nim): resolves to the response and what the frame said of its data (its
-  // warnings); a failure is an error saying why, as the server said it (its page as text), not just its status
-  function fetchFrame(url, name) {
-    return fetch(url).then(async (r) => {
-      if (!r.ok) {
-        const why = new DOMParser().parseFromString(await r.text(), 'text/html').body.textContent.trim();
-        throw new Error(name + ': ' + (why || 'HTTP ' + r.status));
-      }
-      const said = r.headers.get('""" &
+// a frame's data from the server (web/pages.nim): resolves to the response and what the frame said of its data (its
+// warnings); a failure is an error saying why, as the server said it (its page as text), not just its status
+function fetchFrame(url, name) {
+  return fetch(url).then(async (r) => {
+    if (!r.ok) {
+      const why = new DOMParser().parseFromString(await r.text(), 'text/html').body.textContent.trim();
+      throw new Error(name + ': ' + (why || 'HTTP ' + r.status));
+    }
+    const said = r.headers.get('""" &
     warningsHeader & """');
-      return { response: r, warnings: said ? JSON.parse(decodeURIComponent(said)) : [] };
-    });
-  }
+    return { response: r, warnings: said ? JSON.parse(decodeURIComponent(said)) : [] };
+  });
+}
 """
-    ## the script a page fetches its data with (`{{{fetch-frame}}}` in their templates)
+    ## the script a page fetches its data with (put before its own)
 
 const
   controlsJs* = staticRead("controls.js")
-    ## the panel over a page that its things are ticked in (`{{{controls}}}` in the script of a template)
+    ## the panel over a page that its things are ticked in, likewise
   controlsCss* = staticRead("controls.css") ## its look (`{{{controls-css}}}`)
 
 func scriptJson*(json: string): string =
