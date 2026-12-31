@@ -248,7 +248,8 @@ every command follows:
   (`tests/core/test_excepts.nim` lists the places).
   
 * every module starts with `{.push raises: [].}` after its imports
-  (except the two async modules).
+  (except `package.nim`, the generated registry, and those listed in
+  `tests/core/test_rules.nim`).
 
 * a command's `run(globals, args): int` raises nothing; 0 for success,
   1 when the work failed (one line on stderr), 2 for a usage error.

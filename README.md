@@ -43,7 +43,8 @@ over-ambitious kinda-strava.  unlike choochoo, nimchoo:
 
 * uses an **embedded database** (no more worrying about postgresql)
 
-* automatically **migrates database schema** (thanks to claude)
+* will automatically **migrate database schema** (after the first
+  release; thanks to claude)
 
 * is written in a single, **fast** language (nim - no more python or
   pandas; there is now a lightning fast fit import)
