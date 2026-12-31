@@ -6,6 +6,7 @@
 
 import std/[options, strformat, strutils, times]
 import ../../../core/[ask, errors, globals, logfile]
+import ../../library/time/time
 import ../../library/ui/[live, style, units, vocabulary]
 import ../../resource/db/[statement, store]
 import ../../spine/importer/[describe, remove]

@@ -167,8 +167,7 @@ proc faultLines(
   ## What to say of the activities whose heart rate had faults of the sensor: when each started, and what was ignored.
   for id, (flat, spikes) in faults:
     let t = db.scalar(int64, "select start_epoch from activity where id = :id", id = id)
-    let day = fromUnix(t).local.format("yyyy-MM-dd HH:mm")
-    result.add ~"{day}: " & faultsLine(flat, spikes)
+    result.add ~"{dateTimeText(UnixTime(t), local())}: " & faultsLine(flat, spikes)
 
 const impulseTables* = @[
   "activity", "ff_model", "ff_model_pattern", "file", "series", "tagged", "impulse",

@@ -155,7 +155,7 @@ proc reportMissing(
           int64, "select start_epoch from activity where id = :id", id = first
         )
       )
-      let since = t.toTime.inZone(zone).format("yyyy-MM-dd")
+      let since = dateText(t, zone)
       result.add StepReport(kind: rkWarning, line: plain(reportText(m, since)))
 
 let missingAfterImport* = AfterImport(

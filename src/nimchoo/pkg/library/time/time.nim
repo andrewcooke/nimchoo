@@ -24,3 +24,11 @@ func min*(a, b: UnixTime): UnixTime =
 func toTime*(t: UnixTime): Time {.raises: [].} =
   ## As a `Time`.
   fromUnix(int64(t))
+
+proc dateText*(t: UnixTime, zone: Timezone): string =
+  ## "2020-08-14": the day, in the time zone.
+  t.toTime.inZone(zone).format("yyyy-MM-dd")
+
+proc dateTimeText*(t: UnixTime, zone: Timezone): string =
+  ## "2020-08-14 06:01", in the time zone.
+  t.toTime.inZone(zone).format("yyyy-MM-dd HH:mm")

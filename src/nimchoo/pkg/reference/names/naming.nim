@@ -133,10 +133,7 @@ proc clashTexts*(clashes: seq[ZoneClash], zone: Timezone): seq[string] =
       for x in g:
         first = min(first, x.start)
         last = max(last, x.start)
-      proc day(t: UnixTime): string =
-        t.toTime.inZone(zone).format("yyyy-MM-dd")
-
-      result.add fmt"{g.len} activities of {day(first)}..{day(last)}: their files give " &
+      result.add fmt"{g.len} activities of {dateText(first, zone)}..{dateText(last, zone)}: their files give " &
         offsetText(c.file) & ", the places near their start " & c.zone & " (" & used &
         "): " & used & " is used"
 

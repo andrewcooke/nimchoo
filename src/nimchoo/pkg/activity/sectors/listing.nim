@@ -134,15 +134,12 @@ proc summaries*(
 
 # --- the lines
 
-proc dateText(startT: int64, zone: Timezone): string =
-  dateTimeText(UnixTime(startT), zone)[0 .. 9]
-
 const shownPeriods = [pdAllTime, pdTwelveMonths, pdThen, pdThenTwelveMonths]
   ## the periods of the table, in its order: from today, then from the selected best
 
 proc whenText(a: Attempt, zone: Timezone): Line =
   ## "9m41s 2019-11-02": the time and the day of the ride.
-  ~"{exactInterval(a.elapsed)} {dateText(int64(a.activity.startT), zone)}"
+  ~"{exactInterval(a.elapsed)} {dateText(a.activity.startT, zone)}"
 
 proc summaryLines*(
     k: SectorKind,
