@@ -26,7 +26,7 @@
       const m = (a + b) >> 1;
       let k = m;
       while (k > a && Number.isNaN(p.km[k])) k--;
-      if (p.km[k] <= km) a = m; else b = k;
+      if (p.km[k] < km) a = m; else b = k;
     }
     if (Number.isNaN(p.km[a])) return p.km[b] === km ? { lat: p.lat[b], lon: p.lon[b] } : null;
     if (Number.isNaN(p.km[b])) return p.km[a] === km ? { lat: p.lat[a], lon: p.lon[a] } : null;
@@ -93,11 +93,12 @@
     const near = nearest({ lat, lon }, reachM).filter((q) => counts(q.thing, q.km)).reduce((a, b) => (a && a.off <= b.off ? a : b), null);
     if (!near) return null;
     const all = nearest(near, passM);
-    let most = null, votes = 0;
+    const ways = [];                                              // the passes, those that go the same way together
     for (const q of all) {
-      const n = all.filter((o) => sameWay(o, q)).length;
-      if (n > votes) { most = q; votes = n; }
+      const way = ways.find((w) => sameWay(w[0], q));
+      if (way) way.push(q); else ways.push([q]);
     }
+    const [most] = ways.reduce((a, b) => (b.length > a.length ? b : a), []);
     return most ? { lat: near.lat, lon: near.lon, east: most.east, north: most.north, before: most.before, after: most.after } : null;
   }
 
@@ -144,13 +145,16 @@
     }
     return best;
   }
-  // the points of a path from a distance to another
-  function pieceOf(p, from, to) {
-    const piece = [], end = (q) => { if (q) piece.push([q.lat, q.lon]); };
+  // the points of a path from a distance to another, in as many pieces as its breaks leave
+  function piecesOf(p, from, to) {
+    const pieces = [[]], end = (q) => { if (q) pieces[pieces.length - 1].push([q.lat, q.lon]); };
     end(pointAt(p, from));
-    for (let i = 0; i < p.km.length; i++) if (p.km[i] > from && p.km[i] < to) piece.push([p.lat[i], p.lon[i]]);
+    let inside = false;                                           // (whether the corner before was past `from`)
+    for (let i = 0; i < p.km.length && !(p.km[i] >= to); i++) {
+      if (Number.isNaN(p.km[i])) { if (inside) pieces.push([]); } else if (p.km[i] > from) { inside = true; end({ lat: p.lat[i], lon: p.lon[i] }); }
+    }
     end(pointAt(p, to));
-    return piece;
+    return pieces.filter((piece) => piece.length > 1);
   }
   // the parts of the paths that are on any of the sectors, those that overlap as one
   function partsOn(paths, sectors) {
@@ -160,6 +164,6 @@
         const last = joined[joined.length - 1];
         if (last && from <= last[1]) last[1] = Math.max(last[1], to); else joined.push([from, to]);
       }
-      return joined.map(([from, to]) => pieceOf(path, from, to));
+      return joined.flatMap(([from, to]) => piecesOf(path, from, to));
     });
   }

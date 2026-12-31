@@ -105,7 +105,9 @@ exports.open = async function (dir, { kept = {}, answers = {} } = {}) {
     return response(text);
   }
   const world = vm.createContext({
-    document, window, fetch, L: leaflet(), localStorage: storage, sessionStorage: storage, URLSearchParams, console, setTimeout, clearTimeout,
+    document, window, fetch, L: leaflet(), localStorage: storage, sessionStorage: storage, URLSearchParams, console, clearTimeout,
+    setTimeout: (f, ms) => setTimeout(f, ms).unref(), // (what the page still waits for does not keep the tests from ending)
+   
     innerHeight: 800, location: { pathname: '/map', reload() { page.reloads++; } }, ResizeObserver: class { observe() {} },
     requestAnimationFrame: (f) => setTimeout(f, 0),
     DOMParser: class { parseFromString(text) { return { body: { textContent: text } }; } }

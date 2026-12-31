@@ -66,13 +66,17 @@
     }
     const clockIn = (r) => [r.thing, { step: r.step, t: clockOf(r.values) }];
     const setClocks = (data) => { clocks = new Map(data.rows.map(clockIn)); };
+    // the value at a step that need not be whole: between those either side, or the one there is (its first or last, outside them)
+    function between(values, step) {
+      const i = Math.max(0, Math.min(values.length - 1, step)), k = Math.floor(i), a = values[k], b = k + 1 < values.length ? values[k + 1] : NaN;
+      return Number.isNaN(b) ? a : Number.isNaN(a) ? b : a + (b - a) * (i - k);
+    }
     // what a thing's distance is along x, from its start, and the distance that is (a distance past its end is its end)
     function alongAt(thing, km) {
       if (!inTime) return km;
       const c = clocks.get(thing);
       if (!c || !c.t.length) return NaN;
-      const i = Math.max(0, Math.min(c.t.length - 1, km / c.step)), k = Math.floor(i);
-      return k + 1 < c.t.length ? c.t[k] + (c.t[k + 1] - c.t[k]) * (i - k) : c.t[k];
+      return between(c.t, km / c.step);
     }
     function kmAt(thing, x) {
       if (!inTime) return x;
@@ -83,10 +87,11 @@
       return (a + 1 < c.t.length ? a + (x - c.t[a]) / (c.t[a + 1] - c.t[a]) : a) * c.step;
     }
     const least = () => (inTime ? 10 : 0.1);                      // the shortest x to zoom to
-    const span = () => zoom || full;
+    const inSight = () => (zoom && zoom[0] < full[1] && zoom[1] > full[0] ? zoom : null); // (what there is may not be known yet)
+    const span = () => inSight() || full;
     const starts = (thing) => (guest && guest.thing === thing ? guest.starts : passes ? passes.get(thing) || [] : [0]);
     // what a row is drawn less of, compared from the place at distance `from`
-    const baseOf = (p, r, from) => { const v = passes && p.drawnLine.fromPlace ? r.values[Math.round(from / r.step)] : 0; return v === undefined ? NaN : v; };
+    const baseOf = (p, r, from) => (passes && p.drawnLine.fromPlace ? between(r.values, from / r.step) : 0);
     // the rows of a plot: of the things ticked, and of the guest
     const rowsOf = (p) => (!p.data ? [] : guest && p.guest && p.guest.thing === guest.thing && !p.data.rows.some((r) => r.thing === guest.thing) ? p.data.rows.concat(p.guest) : p.data.rows);
     // (along the time the time itself says nothing: the distance is drawn in its place, so that who is ahead is above)
@@ -102,7 +107,6 @@
         high = Math.max(high, alongAt(r.thing, (r.values.length - 1) * r.step) - x0);
       }
       full = [low, high];
-      if (zoom && (zoom[0] >= high || zoom[1] <= low)) zoom = null;
     }
 
     // which plots are folded, remembered by the browser
@@ -385,7 +389,7 @@
       // middle, with as much round it as was in sight if that was not everything; `keep`: the view stays as it is.  `sectors` are
       // those there, marked (see `parts`); `whole`: they are what is in sight
       align(to, keep, sectors, whole) {
-        const wide = zoom ? zoom[1] - zoom[0] : 0;
+        const was = inSight(), wide = was ? was[1] - was[0] : 0;
         passes = to;
         parts = sectors;
         if (!keep || (!to && zoom && zoom[0] < 0)) zoom = null;

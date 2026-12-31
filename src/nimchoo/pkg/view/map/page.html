@@ -72,10 +72,10 @@
   things.forEach((t, k) => { t.shown = !off.has(t.id); t.colour = colours[k]; });
   if (!things.some((t) => t.shown)) for (const t of things) t.shown = true;
   function keep() {
-    const c = map.getCenter();
+    const c = map.getCenter(), at = seen ? [c.lat, c.lng, map.getZoom()] : before.view; // (what is there before anything is drawn is no view)
     try {
       sessionStorage.setItem(kept, JSON.stringify(
-        { off: things.filter((t) => !t.shown).map((t) => t.id), view: [c.lat, c.lng, map.getZoom()], plots: under ? under.state() : before.plots, place, sector: wanted, offPlaces: [...offPlaces], applied: [...applied] }));
+        { off: things.filter((t) => !t.shown).map((t) => t.id), view: at, plots: under ? under.state() : before.plots, place, sector: wanted, offPlaces: [...offPlaces], applied: [...applied] }));
     } catch (e) { /* (no storage: it just does not keep them) */ }
   }
   window.addEventListener('pagehide', keep);
@@ -180,6 +180,7 @@
     others = !!p && [...paths.values()].some((path) => passing(path, reversed(p)).length);
     passes = found.size ? found : null;
     under.align(passes, keepView, parts, !!sector);
+    if (guest) over(picked);                                      // (it is compared from there too)
     mark.clearLayers();
     if (passes) mark.addLayer(L.marker([p.lat, p.lon], { interactive: false, keyboard: false, icon: L.divIcon({
       className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path fill="' + look.focus + '" d="M0,-13 L8,10 L-8,10 Z" transform="rotate(' +
@@ -252,17 +253,21 @@
     if (ticked.length < things.length) q.set('things', ticked.map((t) => t.id).join('.'));
     return fetchFrame(location.pathname + '?' + q.toString(), name);
   }
-  let wrong = [];                                                 // what the program said of the data, or why there are none
-  function load() {
-    return Promise.all(['path', 'places'].map((name) => request(name))).then(async ([path, places]) => {
-      wrong = [...path.warnings, ...places.warnings];
+  let wrong = [];                                                 // what the program said of the data, or why there are none,
+  const ofValues = new Map();                                     // and what it said of each value, by its name
+  // a request that failed says why, and what needs it is left out
+  const orNone = (name, what) => request(name).catch((e) => { wrong.push('could not load ' + what + ': ' + e.message); return null; });
+  async function load() {
+    const [path, places] = await Promise.all([orNone('path', 'the routes'), orNone('places', 'the climbs and segments')]);
+    for (const got of [path, places]) if (got) wrong.push(...got.warnings);
+    if (path) {
       allPaths = pathsOf(await path.response.text(), new Map(things.map((t) => [t.id, t])));
-      allPlaces = await places.response.json();
       const missing = things.length - allPaths.size;
       if (missing) wrong.push(missing === things.length ? 'no activity selected has a route (no positions in the files)'
         : missing + ' of the ' + things.length + ' activities ' + (missing === 1 ? 'has' : 'have') + ' no route (no positions in the files)');
-      draw();
-    }).catch((e) => { wrong = ['could not draw the map: ' + e]; say(); });
+    }
+    if (places) allPlaces = await places.response.json();
+    draw();
   }
   function draw() {
     paths = new Map(things.filter((t) => t.shown && allPaths.has(t)).map((t) => [t, allPaths.get(t)]));
@@ -274,7 +279,7 @@
   // the lines of the caption: where the pointer is, what is compared, and what is wrong
   function say() {
     const row = (textContent, className = '') => Object.assign(document.createElement('div'), { textContent, className });
-    const all = wrong.concat(things.some((t) => t.shown) ? [] : [things.length ? 'tick one of the activities to draw it' : 'no activity is selected']);
+    const all = wrong.concat([...ofValues.values()].flat(), things.some((t) => t.shown) ? [] : [things.length ? 'tick one of the activities to draw it' : 'no activity is selected']);
     caption.replaceChildren(...[where, placeNote].filter((t) => t).map((t) => row(t)), ...[...new Set(all)].map((w) => row(w, 'warning')));
   }
   // what is left of the map between the open panels, as how far it is from each side
@@ -297,7 +302,8 @@
   function see() {
     const bounds = L.latLngBounds([]);
     for (const line of routes.values()) bounds.extend(line.getBounds());
-    if (bounds.isValid() && !(seen && inSight(bounds))) fit(bounds);
+    if (!bounds.isValid()) return;
+    if (!(seen && inSight(bounds))) fit(bounds);
     seen = true;
   }
 
@@ -315,7 +321,11 @@
       clearTimeout(waiting);
       waiting = setTimeout(() => { under.load(); draw(); see(); }, 200);
     }, { over, wholeEnd: 0 });
-    under = plots(document.getElementById('plots'), lines, things, (name, some = things.filter((t) => t.shown)) => request(name, some).then((got) => got.response.text()),
+    under = plots(document.getElementById('plots'), lines, things, (name, some = things.filter((t) => t.shown)) => request(name, some).then((got) => {
+      ofValues.set(name, got.warnings);
+      say();
+      return got.response.text();
+    }),
       (where) => { cursorAt = where; showDiscs(); }, before.plots);
     under.load();
     load().then(see);
@@ -324,17 +334,24 @@
 
   // --- the selection: once another is made the page is loaded again, which keeps what is set on it (`keep`).  The server answers
   // when the database has changed (`/changed`, web/handler.nim); whether that was the selection, the program says.  Only a page
-  // that is seen waits
+  // that is seen waits.  With no server, for now, or one that cannot say, it asks later, and less and less; to one that has another
+  // secret (`--new-token`) this page is nobody's
+  const laterMs = (failures) => Math.min(60000, 3000 * 2 ** failures);
   async function follow() {
-    for (let since = ''; ;) {
+    for (let since = '', failures = 0; ;) {
       try {
         if (document.hidden) await new Promise((seen) => document.addEventListener('visibilitychange', seen, { once: true }));
         const answer = await fetch('/changed?since=' + since);
+        if (answer.status === 403) {
+          wrong.push('this page is from before the server was given a new token: run `nch map` again');
+          return say();
+        }
         if (!answer.ok) throw new Error('HTTP ' + answer.status);
         const stamp = await answer.text();
         if (stamp !== since && await request('selection').then((got) => got.response.json()) !== {{{selection}}}) return location.reload();
         since = stamp;
-      } catch (e) { await new Promise((later) => setTimeout(later, 3000)); } // (no server, for now, or it cannot say)
+        failures = 0;
+      } catch (e) { await new Promise((later) => setTimeout(later, laterMs(failures++))); }
     }
   }
   follow();

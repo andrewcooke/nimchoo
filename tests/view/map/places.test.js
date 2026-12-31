@@ -28,13 +28,12 @@ test('the paths of a file: threes of numbers, NaN at a break; one of no thing he
   assert.deepEqual([...p.get(a).km], [0, NaN, 0.5]);
   assert.deepEqual([...p.get(a).lon], [2, NaN, 2.1]);
 });
-test('a point between two corners; none outside or in a break', () => {
+test('a point between two corners, and at each side of a break; none outside or in a break', () => {
   const p = pathsOf('1,0,0,0,1,0,1,,,,2,0,2,3,0,3', byId).get(a);
   near(pointAt(p, 0.5).lon, 0.5);
   near(pointAt(p, 2.25).lon, 2.25);
+  for (const km of [0, 1, 2, 3]) assert.equal(pointAt(p, km)?.lon, km);
   for (const km of [-0.1, 1.5, 3.1]) assert.equal(pointAt(p, km), null);
-  assert.equal(pointAt(p, 2).lon, 2);
-  assert.equal(pointAt(p, 3).lon, 3);
 });
 test('there and back is two passes, one each way', () => {
   const p = road([0, 0], [2000, 0], [0, 0]), q = passesOf(p, 0, 1000 * deg, 50);
@@ -96,4 +95,14 @@ test('the sectors at a place, that asked for first, then the most ridden; and th
   assert.deepEqual(sectorsAt(s, paths, at, s.get('8')).map((h) => h.sector.name), ['Flat', 'Up']);
   assert.equal(endNear(s, paths, { lat: 0, lon: 1005 * deg }, 50).sector.name, 'Flat');
   assert.equal(endNear(s, paths, { lat: 0, lon: 1200 * deg }, 50), null);
+});
+test('a part of a path stops at a break in it, and goes on after', () => {
+  const p = pathsOf('1,0,0,0,1,0,1,,,,2,0,2,3,0,3', byId), on = sectorsOf([{ ...said[0], on: [[1, 0.5, 2.5]] }], byId);
+  assert.deepEqual(partsOn(p, [...on.values()]).map((piece) => piece.map(([, lon]) => lon)), [[0.5, 1], [2, 2.5]]);
+});
+test('a place that a thousand rides pass, there and back, is found at once', () => {
+  const p = road([0, 0], [2000, 0], [0, 0]), paths = new Map(Array.from({ length: 1000 }, (_, id) => [{ id }, p]));
+  const start = performance.now(), at = placeNear(paths, 0, 1000 * deg, 50, () => true), ms = performance.now() - start;
+  near(at.east, 1);
+  assert.ok(ms < 500, ms + ' ms');
 });

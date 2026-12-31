@@ -1,6 +1,7 @@
 // What the page of the map does, on what the program makes for it (`test_script.nim`, which says what is in the world: three
 // rides on one road, the climb Cerro that two rode, from 1000m to 4000m of the first, and the segment Avenida)
 const test = require('node:test'), assert = require('node:assert/strict'), { open } = require('./browser.js');
+const fs = require('node:fs'), path = require('node:path');
 const dir = process.env.DATA;
 const at = (m) => [0, (m - 500) / 111195];                       // where the road is, so far from the start of the first ride
 const dark = (p) => p.js('parts ? parts.getLayers().filter((l) => l.options.color === look.route).length : 0');
@@ -76,4 +77,65 @@ test('x turns the plots to the time and back; values that cannot be loaded are s
   p.choose(0, 'speed');
   await p.settled();
   assert.match(p.said(0), /could not load it/);
+});
+test('left before it has drawn anything, it does not keep the whole world as the view', async () => {
+  const never = () => new Promise(() => {});
+  const p = await open(dir, { answers: { path: never } });
+  const again = await open(dir, { kept: p.reload() });
+  assert.equal(again.js('map').fitted, 1);
+  const third = await open(dir, { kept: again.reload() });
+  assert.equal(third.js('map').fitted, 0);
+});
+test('the zoom of the plots is kept, whatever comes first of the paths and the values', async () => {
+  const p = await open(dir);
+  p.js('under').align(null, false, [], false);
+  const store = p.reload(), kept = JSON.parse(store['nch-map']);
+  kept.plots.zoom = [2, 3];
+  store['nch-map'] = JSON.stringify(kept);
+  for (const late of [['heartrate', 'elapsed'], ['path', 'places']]) {
+    const file = (name) => fs.readFileSync(path.join(dir, 'map-' + name + (name === 'places' ? '.json' : '.csv')), 'utf8');
+    const answers = Object.fromEntries(late.map((name) => [name, async (response) => { await p.settled(30); return response(file(name)); }]));
+    const again = await open(dir, { kept: store, answers });
+    await again.settled(60);
+    assert.deepEqual(again.js('JSON.stringify(under.state().zoom)'), '[2,3]');
+  }
+});
+test('a time compared at a place is from there exactly, however wide the steps are', async () => {
+  // (one ride at 10m/s, a value each 200m; the place is between two)
+  const steps = Array.from({ length: 30 }, (_, i) => i), csv = 'thing,' + steps.map((i) => (i * 0.2).toFixed(2)) + '\n1,' + steps.map((i) => i * 20) + '\n';
+  const p = await open(dir, { answers: { elapsed: csv } });
+  p.click(...at(2500));
+  await p.settled();
+  // (along the plot, on the line, to where the distance from the place is 0)
+  const line = (share) => { for (let y = 0; y < 200; y += 4) { p.point(1, share, y); if (p.said(1)) return p.said(1); } return ''; };
+  let share = 0.2;
+  while (share < 0.8 && !line(share).startsWith('0.0km')) share += 0.0005;
+  assert.match(line(share), /^0\.0km  -?0:0[01]/);
+});
+test('the ride the mouse is on, not ticked, is compared the other way too', async () => {
+  const p = await open(dir), rides = p.panel('activities');
+  p.box(rides, 'Ride 2').click();
+  await p.settled(230);
+  p.click(...at(2500));
+  p.row(rides, 'Ride 2').fire('mouseenter');
+  assert.equal(p.js('guest.from.length'), 1);
+  p.key('r');
+  assert.equal(p.js('guest.from.length'), 0);
+});
+test('what the program says of a value is said; if the climbs cannot be had the routes are drawn all the same', async () => {
+  const p = await open(dir, { answers: {
+    heartrate: (response) => response('thing,0.00,0.01\n', { headers: { 'X-Nch-Warnings': encodeURIComponent('["no terrain"]') } }),
+    places: (response) => response('no climbs today', { status: 500 })
+  } });
+  assert.match(caption(p), /no terrain/);
+  assert.match(caption(p), /no climbs today/);
+  assert.equal(p.js('routes.size'), 3);
+});
+test('a page that the server does not know says so and stops asking; a server that is away is asked less and less', async () => {
+  const p = await open(dir, { answers: { changed: (response) => response('forbidden', { status: 403 }) } });
+  assert.match(caption(p), /run `nch map` again/);
+  const waits = p.waits;
+  await p.settled(50);
+  assert.equal(p.waits, waits);
+  assert.deepEqual([0, 1, 2, 9].map((n) => p.js('laterMs(' + n + ')')), [3000, 6000, 12000, 60000]);
 });

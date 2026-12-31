@@ -32,7 +32,13 @@ suite "map page: its scripts":
       delEnv("DATA")
     let (said, code) = execCmdEx(
       quoteShellCommand(
-        [node, "--test", here / "page.test.js", here / "places.test.js"]
+        [
+          node,
+          "--test",
+          "--test-timeout=30000",
+          here / "page.test.js",
+          here / "places.test.js",
+        ]
       )
     )
     for line in said.splitLines:
