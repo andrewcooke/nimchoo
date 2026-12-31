@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), { ope
 const fs = require('node:fs'), path = require('node:path');
 const dir = process.env.DATA;
 const at = (m) => [0, (m - 500) / 111195];                       // where the road is, so far from the start of the first ride
-const dark = (p) => p.js('parts ? parts.getLayers().filter((l) => l.options.color === look.route).length : 0');
+const dark = (p) => p.js('shownParts ? shownParts.getLayers().filter((l) => l.options.color === look.route).length : 0');
 const faint = (p) => p.js("[...routes.values()].every((l) => l.options.color === look['route+ctxt'])");
 const caption = (p) => p.ids.caption.textContent;
 const asks = (p) => p.asked.map((u) => new URL(u, 'http://x').searchParams.get('data'));
@@ -38,17 +38,31 @@ test('a list of filters says how many are ticked and of what kind, even if there
   assert.equal(p.title(climbs), '0 of 1 climb filters');
   assert.equal(p.title(p.panel('activities')), '3 of 3 activities');
 });
-test('a ride not ticked goes, its values are asked for without it, and it comes back while the mouse is on it', async () => {
+test('a ride not ticked goes, and asks for nothing; it comes back while the mouse is on it', async () => {
   const p = await open(dir), rides = p.panel('activities'), asked = p.asked.length;
   p.box(rides, 'Ride 3').click();
   await p.settled(230);
   assert.equal(p.js('routes.size'), 2);
-  assert.deepEqual(p.asked.slice(asked).filter((u) => u.includes('heartrate')), ['/map?data=heartrate&things=1.2']);
   const guests = () => p.js('guestRoute.getLayers().length');
   p.row(rides, 'Ride 3').fire('mouseenter');
   assert.equal(guests(), 1);
   p.row(rides, 'Ride 3').fire('mouseleave');
   assert.equal(guests(), 0);
+  assert.equal(p.asked.length, asked);
+});
+test('a ride that was not ticked when the page was loaded asks for its own values, a moment after the mouse is on it', async () => {
+  const first = await open(dir), rides = (p) => p.panel('activities');
+  first.box(rides(first), 'Ride 3').click();
+  await first.settled(230);
+  const p = await open(dir, { kept: first.reload() }), asked = p.asked.length;
+  assert.ok(p.asked.includes('/map?data=heartrate&things=1.2'));
+  p.row(rides(p), 'Ride 3').fire('mouseenter');
+  p.row(rides(p), 'Ride 3').fire('mouseleave');
+  await p.settled(130);
+  assert.equal(p.asked.length, asked);
+  p.row(rides(p), 'Ride 3').fire('mouseenter');
+  await p.settled(130);
+  assert.deepEqual(p.asked.slice(asked), ['/map?data=heartrate&things=3', '/map?data=elapsed&things=3']);
 });
 test('another selection loads the page again; a change that is not of it does not; what is set is kept', async () => {
   const p = await open(dir);
@@ -88,16 +102,14 @@ test('left before it has drawn anything, it does not keep the whole world as the
 });
 test('the zoom of the plots is kept, whatever comes first of the paths and the values', async () => {
   const p = await open(dir);
-  p.js('under').align(null, false, [], false);
-  const store = p.reload(), kept = JSON.parse(store['nch-map']);
-  kept.plots.zoom = [2, 3];
-  store['nch-map'] = JSON.stringify(kept);
+  const store = p.reload();
+  store['nch-map'] = JSON.stringify({ ...JSON.parse(store['nch-map']), zoom: [2, 3] });
   for (const late of [['heartrate', 'elapsed'], ['path', 'places']]) {
     const file = (name) => fs.readFileSync(path.join(dir, 'map-' + name + (name === 'places' ? '.json' : '.csv')), 'utf8');
     const answers = Object.fromEntries(late.map((name) => [name, async (response) => { await p.settled(30); return response(file(name)); }]));
     const again = await open(dir, { kept: store, answers });
     await again.settled(60);
-    assert.deepEqual(again.js('JSON.stringify(under.state().zoom)'), '[2,3]');
+    assert.deepEqual(again.js('JSON.stringify(graphs.sight())'), '[2,3]');
   }
 });
 test('a time compared at a place is from there exactly, however wide the steps are', async () => {
@@ -118,9 +130,10 @@ test('the ride the mouse is on, not ticked, is compared the other way too', asyn
   await p.settled(230);
   p.click(...at(2500));
   p.row(rides, 'Ride 2').fire('mouseenter');
-  assert.equal(p.js('guest.from.length'), 1);
+  const from = () => p.js('comparedIn(state).starts(state.over).length');
+  assert.equal(from(), 1);
   p.key('r');
-  assert.equal(p.js('guest.from.length'), 0);
+  assert.equal(from(), 0);
 });
 test('what the program says of a value is said; if the climbs cannot be had the routes are drawn all the same', async () => {
   const p = await open(dir, { answers: {
@@ -145,8 +158,8 @@ test('in a database made again what is kept by number is dropped, as the numbers
   p.box(p.panel('Cerro'), 'apply').click();
   p.box(p.panel('Cerro'), 'Cerro').click();
   const store = p.reload(), same = await open(dir, { kept: store });
-  assert.equal(same.js('routes.size + offPlaces.size'), 2 + 1);
+  assert.equal(same.js('routes.size + state.offSectors.size'), 2 + 1);
   const other = await open(dir, { kept: { ...store, 'nch-map': JSON.stringify({ ...JSON.parse(store['nch-map']), database: '1' }) } });
-  assert.equal(other.js('routes.size + offPlaces.size'), 3 + 0);
+  assert.equal(other.js('routes.size + state.offSectors.size'), 3 + 0);
   assert.equal(dark(other), 1);
 });

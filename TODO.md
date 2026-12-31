@@ -10,8 +10,10 @@ Working through `dev/REVIEW.md`.  Done: `nch plot`
 and `--file` gone; node tests of the page (README.md, "testing"); the
 bugs of the page and its server; the map made fast.
 
-Next: talk about how the javascript is organised before changing it; the
-other questions are at the top of `dev/REVIEW.md`.
+The page's javascript is organised again (HISTORY, "All that is set on
+the page of the map is in one object").
+
+Next: the other questions at the top of `dev/REVIEW.md`.
 
 Offered, not decided: more values to plot (the impulse so far first;
 heart rate zone, metres climbed so far, time ahead of one chosen ride);

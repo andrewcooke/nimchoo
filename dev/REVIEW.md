@@ -27,7 +27,7 @@ For the author to decide:
 1. (Done: the two fixes for the slow map, 2026-12-31.)
 2. (Agreed, and done: tests of the JavaScript with node inside `nimble test`, 2026-12-31.)  A tool that runs a few scenes
    in Firefox before a review (4).
-3. Rules for the JavaScript in `CLAUDE.md` (6), and the state of the map's page in one place (3).
+3. Rules for the JavaScript in `CLAUDE.md` (6).  (Done: the state of the map's page is in one place, 2026-12-31.)
 4. (Done: `nch plot` is gone, 2026-12-31, so the frames' machinery of `subject/views` is too.)
 5. Delete the two broken tools, or mend `gatetruth` (2).
 6. Whether `map-style.json` is used (2).  (`--file` was not, and is gone, 2026-12-31.)

@@ -93,3 +93,43 @@ function ticks(a, b, n, unit) {
     all.push({ at: k * step, text: unit === 's' ? seconds(k * step) : (k * step).toFixed(digits) });
   return all;
 }
+
+// the lines had so far, each asked for once: `request(name, things)` gives a file of them, and `arrived()` is told when there are
+// more, or there will not be.  With very many together their steps are wide (view/map/lines.nim, `stepsFor`), wider than
+// `finest`: those are asked for again when far fewer are wanted
+function lineStore(request, byId, timeName, finest, arrived) {
+  const had = new Map(), failures = new Map(), clocks = new WeakMap(); // by the name of the value; the clocks, by their line
+  const of = (name) => { if (!had.has(name)) had.set(name, { rows: new Map(), asked: new Set(), waiting: Promise.resolve() }); return had.get(name); };
+  const store = {
+    version: 0,                                                   // another when there are other lines
+    // ask for the lines of some things that there are not yet; resolves when all asked for are there, or cannot be had
+    want(name, things) {
+      const { rows, asked } = of(name);
+      const coarse = (row) => row && row.step > finest * 1.5 && row.among > things.length * 1.5;
+      const some = things.filter((t) => !asked.has(t) && (!rows.has(t) || coarse(rows.get(t))));
+      if (!some.length) return of(name).waiting;
+      for (const t of some) asked.add(t);
+      failures.delete(name);
+      const got = request(name, some).then((csv) => {
+        for (const t of some) rows.set(t, null);
+        for (const line of linesIn(csv, byId)) rows.set(line.thing, { ...line, among: some.length });
+      }, (e) => { failures.set(name, e.message); }).then(() => {
+        for (const t of some) asked.delete(t);
+        store.version++;
+        arrived();
+      });
+      return (of(name).waiting = Promise.all([of(name).waiting, got]));
+    },
+    // the lines there are, of some things, in their order
+    lines: (name, things) => things.map((t) => of(name).rows.get(t)).filter((row) => row),
+    waiting: (name, things) => things.some((t) => of(name).asked.has(t)),
+    failure: (name) => failures.get(name),
+    // the clock of a thing along the time, if its line of it is there
+    clock(thing) {
+      const row = of(timeName).rows.get(thing);
+      if (row && !clocks.has(row)) clocks.set(row, clockOf(row));
+      return row ? clocks.get(row) : undefined;
+    }
+  };
+  return store;
+}

@@ -53,21 +53,21 @@ function controls({ parent = document.body, kept = 'nch-controls', folded = fals
     return { row, input: make('input', row, { type: 'checkbox', checked: on }) };
   }
   return {
-    // a box for each of the things of a kind ({ name, label, shown }: its name, and all there is to say of it), in place of
-    // those listed before; how many are ticked is the panel's first line (the name of the only one, if ticked, but not with `apply`: what kind it is would not be said).  One with a `colour` has
+    // a box for each of the things of a kind ({ id, name, label }: its name, and all there is to say of it), ticked if its
+    // number is not in `off` (a Set), in place of those listed before, and `changed(off)` when they are others; how many are ticked is the panel's first line (the name of the only one, if ticked, but not with `apply`: what kind it is would not be said).  One with a `colour` has
     // it beside its box.  A click on a name is one on its box.  `over(thing)`: the mouse is over it (null:
     // over none).  With three or more, a box in the title's row is for all of them (a dash: some are ticked).
     // `wholeEnd` is how much of the end of a name is always seen.  With an `apply` ({ on, changed }) a box beside that says whether what is ticked is used: `changed(on)`
-    things(name, things, changed, { wholeEnd, over = () => {}, apply = null } = {}) {
+    things(name, things, unticked, changed, { wholeEnd, over = () => {}, apply = null } = {}) {
       if (listed) { listed.remove(); whole.remove(); }
       say(null, '');
       listed = make('section', body, {});
       whole = make('div', top, { className: 'whole' });
       const list = make('div', listed, { className: 'long' });
-      const inputs = new Map();
+      const inputs = new Map(), off = new Set(things.filter((t) => unticked.has(t.id)).map((t) => t.id));
       const every = things.length > 2 ? document.createElement('input') : null;
       const count = () => {
-        const n = things.filter((t) => t.shown).length;
+        const n = things.length - off.size;
         if (every) {
           every.checked = n === things.length;
           every.indeterminate = n > 0 && n < things.length;
@@ -76,9 +76,12 @@ function controls({ parent = document.body, kept = 'nch-controls', folded = fals
         show();
       };
       const tick = (on) => {
-        for (const t of things) { t.shown = on(t); inputs.get(t).checked = t.shown; }
+        for (const t of things) {
+          inputs.get(t).checked = on(t);
+          if (on(t)) off.delete(t.id); else off.add(t.id);
+        }
         count();
-        changed();
+        changed(new Set(off));
       };
       if (every) {
         Object.assign(every, { type: 'checkbox', title: 'all or none' });
@@ -92,7 +95,7 @@ function controls({ parent = document.body, kept = 'nch-controls', folded = fals
         used.addEventListener('change', () => apply.changed(used.checked));
       }
       for (const t of things) {
-        const i = item(list, t.label, t.shown);
+        const i = item(list, t.label, !off.has(t.id));
         inputs.set(t, i.input);
         if (t.colour) make('span', i.row, { className: 'colour' }).style.background = t.colour;
         i.row.addEventListener('mouseenter', () => over(t));
@@ -101,7 +104,7 @@ function controls({ parent = document.body, kept = 'nch-controls', folded = fals
         const name = make('button', i.row, { type: 'button' });
         named(name, t.name, wholeEnd);
         name.addEventListener('click', () => i.input.click());
-        i.input.addEventListener('change', () => tick((o) => (o === t ? i.input.checked : o.shown)));
+        i.input.addEventListener('change', () => tick((o) => (o === t ? i.input.checked : !off.has(o.id))));
       }
       count();
     }

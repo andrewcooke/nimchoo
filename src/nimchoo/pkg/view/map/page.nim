@@ -24,6 +24,7 @@ const mapScript* = [
   controlsJs,
   staticRead("places.js"),
   staticRead("lines.js"),
+  staticRead("state.js"),
   staticRead("plots.js"),
   staticRead("map.js"),
 ].join("\n")
@@ -95,7 +96,7 @@ func pageData*(
   ## What the script of the page is given (`page` in it): `things`, the activities to tick, each with its colour (those
   ## past the end of `colours` have none); `values`, those that can be plotted; `style` (`map-style.json`) and `look`,
   ## the colours of what is drawn (`pageColours`); `selection`, the mark of what is selected; `tiles`, the address of
-  ## the background; and `data`, the names that its data are asked for by.
+  ## the background; `finest`, the finest step of the values; and `data`, the names that its data are asked for by.
   var things, plotted = newJArray()
   let colourOf = newJObject()
   for (name, colour) in look:
@@ -121,6 +122,7 @@ func pageData*(
     "look": colourOf,
     "selection": selection,
     "tiles": tiles,
+    "finest": finestKm,
     "data": {
       "path": pathName,
       "places": placesName,

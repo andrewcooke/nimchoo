@@ -32,241 +32,217 @@ function smoothPath(points, rounds) {
 }
 
 const { style, look, things, selection } = page;                // (map-style.json; the colours; the activities, a box each; the mark)
+const byId = new Map(things.map((t) => [t.id, t]));
 
-// what is kept when the page is loaded again (in this tab: `sessionStorage`), as the selection may be another then: which
-// things are not ticked, new ones being ticked (and all, if none would be), where the map is, what is plotted, the
-// place compared at, and what is ticked in the lists of the climbs and segments.  In another database (made again by an
-// import) the numbers are of other things
-const kept = 'nch-map', database = selection.split('-')[0]; // (`command.selectionMark`)
+// --- the state (state.js) is changed here alone, and what is shown is then drawn again, each part of it if what it is made of is
+// another (`onChange`).  It is kept when the page is left, in this tab, for when it is loaded again
+const kept = 'nch-map', database = selection.split('-')[0];     // (which database it is: `command.selectionMark`)
 let before = {};
 try { before = JSON.parse(sessionStorage.getItem(kept) || '{}') || {}; } catch (e) { /* (no storage: the defaults) */ }
-if (before.database !== database) for (const numbers of ['off', 'offPlaces', 'sector']) delete before[numbers];
-const off = new Set(Array.isArray(before.off) ? before.off : []);
-for (const t of things) t.shown = !off.has(t.id);
-if (!things.some((t) => t.shown)) for (const t of things) t.shown = true;
-function keep() {
-  const c = map.getCenter(), at = seen ? [c.lat, c.lng, map.getZoom()] : before.view; // (what is there before anything is drawn is no view)
-  try {
-    sessionStorage.setItem(kept, JSON.stringify(
-      { database, off: things.filter((t) => !t.shown).map((t) => t.id), view: at, plots: under ? under.state() : before.plots, place, sector: wanted, offPlaces: [...offPlaces], applied: [...applied] }));
-  } catch (e) { /* (no storage: it just does not keep them) */ }
+let state = stateOf(before, { database, things, values: page.values });
+let data = { things, paths: new Map(), places: [] };              // where each went (`pathsOf`), and the climbs and segments
+let sight = {};                                                 // another whenever the map has moved
+function change(patch) {
+  state = { ...state, ...patch };
+  draw();
 }
-window.addEventListener('pagehide', keep);
-// what the mouse is over in the list is picked out on the map and the plots (null: nothing is); not what it is over there, as
-// what is drawn would change with every move.  One that is not ticked is drawn while the mouse is on it: on the map at once,
-// on the plots a moment after, so that a mouse passing down the list asks for nothing
-let under = null;                                               // the plots, if there are values to plot
-function over(t) {
-  picked = t;
-  guest = t && !t.shown && allPaths.has(t) ? { t, path: allPaths.get(t), from: passes ? passing(allPaths.get(t), place) : [0] } : null;
-  guestRoute.clearLayers();
-  lookOfRoutes();
-  if (guest) guestRoute.addLayer(routeOf(guest.path, { color: t.colour, weight: style.picked_weight, interactive: false }));
-  under.pick(t);
-  showDiscs();
-  clearTimeout(over.waiting);
-  if (guest) over.waiting = setTimeout(() => { if (picked === t && guest) under.visit(t, guest.from); }, 100);
+const compare = onChange((off, offSectors, applied, place, sector, data) => comparedOf({ off, offSectors, applied, place, sector }, data));
+const comparedIn = (s) => compare(s.off, s.offSectors, s.applied, s.place, s.sector, data);
+function draw() {
+  const compared = comparedIn(state), { over, visited, overSector } = state;
+  const unticked = (t) => (t && !compared.ticked.includes(t) ? t : null), guest = unticked(over);
+  showRoutes(compared.paths, sight);
+  const parts = showParts(partsOf(compared.paths, compared.dark, overSector), sight);
+  showGuest(guest, data, sight);
+  lookOfRoutes(compared.paths, parts, over);
+  showPlace(compared);
+  listSectors(compared.sectors);
+  showDiscs(compared, state.cursor, state.inTime, over, guest, store.version);
+  if (graphs) graphs.draw(state, compared, unticked(visited));
 }
 
-// --- the place the things are compared at: a click on a route is where, and the way most go there; the plots are drawn from
-// it, and a triangle marks it.  What of the climbs and segments selected is there is marked on the plots; with shift only the
-// attempts on one of them are compared, the way it is ridden (again: on the next).  `r` is the other way, if any go it; a click away from every route is no place again.  The
-// place is kept while nothing ticked passes it (the plots are then from the starts).  With the mouse on a plot, a disc is
-// where each thing is at that distance, or time
-const onPlace = 12;                                             // how near a route a click is on it, in pixels
-const isAt = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon);
-let place = isAt(before.place) && isAt(before.place.before) && isAt(before.place.after) ? before.place : null;
-let allPaths = new Map();                                       // where each went (`pathsOf`),
-let paths = new Map();                                          // and those ticked, in the order of the list
-let allPlaces = [];                                             // the climbs and segments selected, as the program gives them
-let sectors = new Map();                                        // and those that any ticked was on (`sectorsOf`)
-let wanted = typeof before.sector === 'string' ? before.sector : null; // the one whose attempts are compared, by its number,
-let sector = null;                                              // and itself, if any attempt on it is there (null: all that pass)
-const offPlaces = new Set(Array.isArray(before.offPlaces) ? before.offPlaces : []); // those not ticked in their lists
-const applied = new Set(Array.isArray(before.applied) ? before.applied : []);       // and the kinds whose list is applied
-const there = () => new Map([...sectors].filter(([id, s]) => applied.has(s.kind) && !offPlaces.has(id)));
-// the routes: a line each, all in one colour, but faint while parts of them are picked out; the one that the mouse is on in the
+// --- the routes: a line each, all in one colour, but faint while parts of them are picked out; the one that the mouse is on in the
 // list on top, in its colour there, and the others faded
-const routes = new Map(), made = new Map();                     // those ticked; and every one made so far, as making them is slow
 // (Leaflet works on every point of a line whenever the map moves, so it is given only what is seen; and corners are cut only
 // where that can be seen, near by, where few points are in sight)
 const nearM = 6;                                                // near by: a pixel is less than this, in metres
 function show(line) {
+  if (line.sight === sight || !line.pieces) return line;
+  line.sight = sight;
   const b = map.getBounds().pad(0.2), size = metresPerPixel(map.getZoom(), map.getCenter().lat), near = size < nearM;
   const lines = seenOf(line.pieces, near ? 0 : size / 2, { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() });
   return line.setLatLngs(near ? lines.map((l) => smoothPath(l, style.smooth_rounds)) : lines);
 }
-const lineOf = (pieces, how) => show(Object.assign(L.polyline([], how), { pieces }));
-const routeOf = (path, how) => lineOf(piecesOf(path), how);
-map.on('moveend', () => {
-  for (const line of [...routes.values(), ...guestRoute.getLayers(), ...(parts ? parts.getLayers() : [])]) if (line.pieces) show(line);
-});
-function drawRoutes() {
+const lineOf = (pieces, how) => Object.assign(L.polyline([], how), { pieces });
+const routes = new Map(), made = new Map();                     // those ticked; and every one made so far, as making them is slow
+const showRoutes = onChange((paths) => {
   for (const [t, line] of routes) if (!paths.has(t)) { line.remove(); routes.delete(t); }
-  for (const [t, path] of paths) if (!routes.has(t)) {
-    if (!made.has(t)) made.set(t, routeOf(path, {}).bindTooltip(document.createTextNode(t.name), { sticky: true }));
-    routes.set(t, show(made.get(t)).addTo(map));
+  for (const [t, path] of paths) {
+    if (!made.has(t)) made.set(t, lineOf(piecesOf(path), {}).bindTooltip(document.createTextNode(t.name), { sticky: true }));
+    show(made.get(t));
+    if (!routes.has(t)) routes.set(t, made.get(t).addTo(map));
   }
-}
-function lookOfRoutes() {
-  for (const [t, line] of routes) line.setStyle(
-    t === picked ? { color: t.colour, weight: style.picked_weight, opacity: style.opacity }
-      : { color: parts ? look['route+ctxt'] : look.route, weight: style.route_weight, opacity: picked ? style.others_opacity : style.opacity });
-  if (parts) { parts.setStyle({ opacity: picked ? style.others_opacity : style.opacity }); parts.bringToFront(); }
-  if (routes.has(picked)) routes.get(picked).bringToFront();
-}
-// the parts of the rides on some of them, with their gates, as a layer: on the map over the routes, which are faint while it is.
-// They are the one that the mouse is on in the lists, alone (`pointed`); else the one compared; else what is ticked in the
-// lists that are applied; if that is nothing, none (null), and no part of a route is more than another
-let pointed = null, standing = null, parts = null;
-function drawPlaces(some) {
+});
+// the parts of the routes on some climbs and segments, with their gates: over the routes, which are faint while they are there.
+// They are of the one that the mouse is on in the lists, alone; else of those compared, or applied (null: of none)
+const partsOf = onChange((paths, dark, over) => {
+  const some = over ? [over] : dark;
+  if (!some.length) return null;
   const roads = partsOn(paths, some).map((piece) => lineOf([piece], { color: look.route, weight: style.route_weight, interactive: false }));
   const gates = some.flatMap((s) => s.gates.map((g, i) => L.polyline(g, { color: i ? look.finish : look.start, weight: style.gate_weight, interactive: false })));
   return L.featureGroup([...roads, ...gates]);
-}
-function showPlaces() {
-  if (parts) parts.remove();
-  parts = pointed ? drawPlaces([pointed]) : standing;
-  if (parts) {
-    for (const line of parts.getLayers()) if (line.pieces) show(line); // (the map may have moved since they were made)
-    parts.addTo(map);
+});
+let shownParts = null;
+const showParts = onChange((parts) => {
+  if (parts) parts.getLayers().forEach(show);
+  if (parts !== shownParts) {
+    if (shownParts) shownParts.remove();
+    if (parts) parts.addTo(map);
+    shownParts = parts;
   }
-  lookOfRoutes();
-}
-function changedPlaces() {
-  const some = sector ? [sector] : [...there().values()];
-  standing = some.length ? drawPlaces(some) : null;
-  showPlaces();
-}
-let passes = null;                                              // where each passes the place, if any does
-let others = false;                                             // whether any goes the other way
-let picked = null;                                              // what the mouse is on in the list,
-let guest = null;                                               // and if that is not ticked, its path and where it is compared from
+  return parts;
+});
+// one that is not ticked is drawn while the mouse is on it in the list
 const guestRoute = L.layerGroup().addTo(map);
-let cursorAt = null;                                            // with the mouse on a plot, the distance of each thing there (`plots`, `at`)
+const showGuest = onChange((guest, { paths }) => {
+  guestRoute.clearLayers();
+  if (guest && paths.has(guest)) guestRoute.addLayer(show(lineOf(piecesOf(paths.get(guest)), { color: guest.colour, weight: style.picked_weight, interactive: false })));
+});
+const lookOfRoutes = onChange((paths, parts, over) => {
+  for (const [t, line] of routes) line.setStyle(
+    t === over ? { color: t.colour, weight: style.picked_weight, opacity: style.opacity }
+      : { color: parts ? look['route+ctxt'] : look.route, weight: style.route_weight, opacity: over ? style.others_opacity : style.opacity });
+  if (parts) { parts.setStyle({ opacity: over ? style.others_opacity : style.opacity }); parts.bringToFront(); }
+  if (routes.has(over)) routes.get(over).bringToFront();
+});
+
+// --- the place they are compared at: a triangle, the way they go, and a line of the caption
+const mark = L.layerGroup().addTo(map);
 let placeNote = '';
+const showPlace = onChange(({ passes, paths, sector, parts, others }) => {
+  const { place } = state;
+  mark.clearLayers();
+  if (passes) mark.addLayer(L.marker([place.lat, place.lon], { interactive: false, keyboard: false, icon: L.divIcon({
+    className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path fill="' + look.focus + '" d="M0,-13 L8,10 L-8,10 Z" transform="rotate(' +
+      (Math.atan2(place.east, place.north) * 180 / Math.PI).toFixed(1) + ')"/></svg>' }) }));
+  const times = passes ? [...passes.values()].flat().length : 0, some = passes ? passes.size + ' of ' + paths.size + ' activities' : '';
+  placeNote = !passes ? '' : 'compared at \u25b6\ufe0e' + (sector ? ' on ' + sector.name + ': ' + (times === 1 ? '1 attempt' : times + ' attempts') + ' by ' + some
+    : ': ' + some + (parts.length ? ', on ' + parts.map((s) => s.name).join(', ') + ' (shift-click: only its attempts)' : '')) + (others ? ' (r to reverse)' : '');
+  say();
+});
+// compare them at a place (or at none), with it in the middle of the plots and as much round it as was in sight, if that was not
+// everything; or all of the climb or segment, if it is the attempts on one that are compared
+const placedKm = 10;                                            // how much is in sight round a place, at first
+const clockFor = (thing) => (state.inTime ? store.clock(thing) : null);
+// (the thing that says how much time a distance is, and where it is compared from)
+function first({ ticked, starts }) {
+  const thing = ticked.find((t) => store.clock(t) && starts(t).length);
+  return thing ? { clock: store.clock(thing), from: starts(thing)[0] } : { clock: null, from: 0 };
+}
+function compareAt(there) {
+  const compared = comparedIn({ ...state, ...there }), was = graphs.sight();
+  const ends = compared.sector ? compared.parts.flatMap((s) => endsOf(s, clockFor).flat()) : [];
+  const from = Math.min(...ends), long = Math.max(...ends) - from, { clock, from: at } = first(compared);
+  const zoom = !compared.passes ? null : long > 0 ? [from - 0.05 * long, from + 1.05 * long]
+    : was ? [(was[0] - was[1]) / 2, (was[1] - was[0]) / 2] : converted([-placedKm / 2, placedKm / 2], null, state.inTime ? clock : null, at);
+  change({ ...there, zoom });
+}
+// along the time in place of the distance, or the distance again; what is in sight of the first thing stays so
+async function turn() {
+  const compared = comparedIn(state);
+  await store.want(page.data.time, compared.ticked);
+  const why = store.failure(page.data.time), { clock, from } = first(comparedIn(state)), was = graphs.sight();
+  if (why) { notes.set('time', ['could not load the time: ' + why]); return say(); }
+  const [then, now] = state.inTime ? [clock, null] : [null, clock], zoom = was && converted(was, then, now, from);
+  change({ inTime: !state.inTime, zoom, cursor: null });
+}
+
+// --- with the mouse on a plot, a disc is where each thing is at that distance, or time
 map.createPane('discs').style.pointerEvents = 'none';
 map.getPane('discs').style.zIndex = 620;                       // (over what is drawn, and the triangle)
 const discsOn = L.canvas({ pane: 'discs' });
 const discs = L.layerGroup().addTo(map);
-const mark = L.layerGroup().addTo(map);
-function comparedAt(p, keepView, id = null) {
-  place = p;
-  wanted = id;
-  const passed = new Map(), on = sectors.get(id);
-  if (p) for (const [t, path] of paths) { const kms = passing(path, p); if (kms.length) passed.set(t, kms); }
-  const attempts = new Map([...passed].map(([t, kms]) => [t, on ? kms.filter((km) => stretchAt(on, t, km)) : []]).filter(([, kms]) => kms.length));
-  sector = attempts.size ? on : null;
-  const found = sector ? attempts : passed;
-  // the parts of the sectors there: of each, where the passes of it are, and its ends
-  const parts = [...sector ? [sector] : there().values()].map((s) => ({ name: s.name, on: [...found].flatMap(([thing, kms]) =>
-    kms.flatMap((at) => { const st = stretchAt(s, thing, at); return st ? [{ thing, at, from: st[0], to: st[1] }] : []; })) })).filter((s) => s.on.length);
-  others = !!p && [...paths.values()].some((path) => passing(path, reversed(p)).length);
-  passes = found.size ? found : null;
-  under.align(passes, keepView, parts, !!sector);
-  if (guest) over(picked);                                      // (it is compared from there too)
-  mark.clearLayers();
-  if (passes) mark.addLayer(L.marker([p.lat, p.lon], { interactive: false, keyboard: false, icon: L.divIcon({
-    className: 'place', iconSize: [28, 28], html: '<svg viewBox="-14 -14 28 28" width="28" height="28"><path fill="' + look.focus + '" d="M0,-13 L8,10 L-8,10 Z" transform="rotate(' +
-      (Math.atan2(p.east, p.north) * 180 / Math.PI).toFixed(1) + ')"/></svg>' }) }));
-  const some = found.size + ' of ' + paths.size + ' activities', times = [...found.values()].flat().length;
-  placeNote = !passes ? '' : 'compared at \u25b6\ufe0e' + (sector ? ' on ' + sector.name + ': ' + (times === 1 ? '1 attempt' : times + ' attempts') + ' by ' + some
-    : ': ' + some + (parts.length ? ', on ' + parts.map((s) => s.name).join(', ') + ' (shift-click: only its attempts)' : '')) + (others ? ' (r to reverse)' : '');
-  say();
-  showDiscs();
-  changedPlaces();
-}
-// --- the lists of the climbs and of the segments, those most ridden first: the mouse over one shows it alone
-const placeLists = new Map();                                   // the panel of each kind
-function listPlaces() {
-  for (const s of sectors.values()) s.shown = !offPlaces.has(s.id);
-  for (const kind of new Set([...placeLists.keys(), ...[...sectors.values()].map((s) => s.kind)])) {
-    if (!placeLists.has(kind)) placeLists.set(kind, controls({ parent: lists, kept: 'nch-map-' + kind, folded: true, among: oneOpen }));
-    const mine = [...sectors.values()].filter((s) => s.kind === kind).sort((a, b) => b.of.size - a.of.size || a.name.localeCompare(b.name));
-    placeLists.get(kind).things(kind.replace(/s$/, '') + ' filters', mine, () => {
-      for (const s of mine) if (s.shown) offPlaces.delete(s.id); else offPlaces.add(s.id);
-      comparedAt(place, true, wanted);
-    }, { over: overPlace, apply: { on: applied.has(kind), changed: (on) => {
-      if (on) applied.add(kind); else applied.delete(kind);
-      comparedAt(place, true, wanted);
-    } } });
-  }
-}
-// (leaving one, a moment is waited, so that all are not drawn again between it and the next)
-function overPlace(s) {
-  clearTimeout(overPlace.waiting);
-  const change = () => { pointed = s; showPlaces(); };
-  if (s) change(); else overPlace.waiting = setTimeout(change, 60);
-}
-// compare the attempts on a sector at a place on it, the way it is ridden
-function compareOn(s, at) {
-  const [here] = sectorsAt(new Map([[s.id, s]]), paths, at);
-  if (here) comparedAt({ lat: at.lat, lon: at.lon, east: here.pass.east, north: here.pass.north, before: here.pass.before, after: here.pass.after }, false, s.id);
-}
-// a click on the map is on a road (where the routes are faint but on some climbs and segments, on one of those: the rest is as
-// the bare map, no place), or with shift on the climb or the segment there (again at the same place: on the next there).
-const reachOf = (lat) => onPlace * metresPerPixel(map.getZoom(), lat);
-function clicked(at, shift) {
-  const onM = reachOf(at.lat), mine = there(), end = endNear(mine, paths, at, onM);
-  const dark = sector ? [sector] : [...mine.values()];
-  const counts = (thing, km) => !dark.length || dark.some((s) => stretchAt(s, thing, km));
-  const placeAt = (p) => placeNear(paths, p.lat, p.lon, Math.max(passM, onM), counts);
-  const near = (end && placeAt(end)) || placeAt(at);            // (near where a sector starts or finishes: there exactly)
-  const here = near && shift ? sectorsAt(mine, paths, near, end && end.sector) : [];
-  if (!here.length) return comparedAt(near, false);
-  const last = sector && metresApart(place, near) <= Math.max(passM, onM) ? here.findIndex((h) => h.sector === sector) : -1;
-  compareOn(here[(last + 1) % here.length].sector, near);
-}
-function showDiscs() {
+const showDiscs = onChange(({ paths, starts }, cursor, inTime, over, guest) => {
   discs.clearLayers();
-  if (!cursorAt) return;
+  if (cursor === null) return;
   const all = [];
-  const from = (t) => (passes ? passes.get(t) || [] : [0]);
-  const drawnNow = [...paths].map(([t, path]) => ({ t, path, from: from(t) })).concat(guest && !paths.has(guest.t) ? guest : []);
-  for (const { t, path, from } of drawnNow) for (const start of from) {
-    const p = pointAt(path, cursorAt(t, start));
+  for (const t of guest && data.paths.has(guest) ? [...paths.keys(), guest] : paths.keys()) for (const from of starts(t)) {
+    const clock = clockFor(t), p = pointAt(data.paths.get(t), kmAt(clock, cursor + alongAt(clock, from)));
     if (p) all.push([t, p]);
   }
-  all.sort((a, b) => (a[0] === picked) - (b[0] === picked));    // (the one picked out on top)
+  all.sort((a, b) => (a[0] === over) - (b[0] === over));        // (the one picked out on top)
   for (const [t, p] of all) discs.addLayer(L.circleMarker([p.lat, p.lon], {
-    pane: 'discs', renderer: discsOn, interactive: false, radius: t === picked ? 9 : 6, color: '#ffffff', weight: 2, fillColor: t.colour, fillOpacity: 1 }));
+    pane: 'discs', renderer: discsOn, interactive: false, radius: t === over ? 9 : 6, color: '#ffffff', weight: 2, fillColor: t.colour, fillOpacity: 1 }));
+});
+
+// --- the lists.  What the mouse is on in that of the activities is picked out on the map and the plots (not what it is on there, as
+// what is drawn would change with every move); one that is not ticked is drawn meanwhile: on the map at once, on the plots a
+// moment after, so that a mouse passing down the list asks for nothing
+const lists = document.getElementById('lists'), oneOpen = [];   // (one of the lists is open at a time)
+// run a function in a while, in place of the one that is waiting (null: of none); `now()` runs that one at once
+function later(ms) {
+  let waiting = 0, next = null;
+  const now = () => { const f = next; next = null; clearTimeout(waiting); if (f) f(); };
+  return Object.assign((f) => { next = f; clearTimeout(waiting); if (f) waiting = setTimeout(now, ms); }, { now });
 }
-// --- the data: where each went, and the climbs and segments, once; what is drawn is of those ticked
-function request(name, ticked = things) {
-  const q = new URLSearchParams({ data: name });
-  if (ticked.length < things.length) q.set('things', ticked.map((t) => t.id).join('.'));
-  return fetchFrame(location.pathname + '?' + q.toString(), name);
+const [visitLater, tickLater, leaveLater] = [100, 200, 60].map(later);
+function over(t) {
+  change({ over: t, visited: null });
+  visitLater(t && (() => change({ visited: t })));
 }
-let wrong = [];                                                 // what the program said of the data, or why there are none,
-const ofValues = new Map();                                     // and what it said of each value, by its name
-// a request that failed says why, and what needs it is left out
-const orNone = (name, what) => request(name).catch((e) => { wrong.push('could not load ' + what + ': ' + e.message); return null; });
-async function load() {
-  const [path, places] = await Promise.all([orNone(page.data.path, 'the routes'), orNone(page.data.places, 'the climbs and segments')]);
-  for (const got of [path, places]) if (got) wrong.push(...got.warnings);
-  if (path) {
-    allPaths = pathsOf(await path.response.text(), new Map(things.map((t) => [t.id, t])));
-    const missing = things.length - allPaths.size;
-    if (missing) wrong.push(missing === things.length ? 'no activity selected has a route (no positions in the files)'
-      : missing + ' of the ' + things.length + ' activities ' + (missing === 1 ? 'has' : 'have') + ' no route (no positions in the files)');
+function listThings() {
+  // (a moment after the last box, as several are often ticked one after another)
+  controls({ parent: lists, kept: 'nch-map-things', among: oneOpen }).things('activities', things, state.off,
+    (off) => tickLater(() => { change({ off }); say(); see(); }), { over, wholeEnd: 0 });
+}
+// the climbs, and the segments, those most ridden first: the mouse over one shows it alone (leaving one, a moment is waited, so
+// that all are not drawn again between it and the next)
+const sectorLists = new Map();                                  // the panel of each kind
+const listSectors = onChange((sectors) => {
+  const overSector = (s) => leaveLater(s ? change({ overSector: s }) : () => change({ overSector: null }));
+  for (const kind of new Set([...sectorLists.keys(), ...[...sectors.values()].map((s) => s.kind)])) {
+    if (!sectorLists.has(kind)) sectorLists.set(kind, controls({ parent: lists, kept: 'nch-map-' + kind, folded: true, among: oneOpen }));
+    const mine = [...sectors.values()].filter((s) => s.kind === kind).sort((a, b) => b.of.size - a.of.size || a.name.localeCompare(b.name));
+    const apply = (on) => change({ applied: new Set(on ? [...state.applied, kind] : [...state.applied].filter((k) => k !== kind)) });
+    sectorLists.get(kind).things(kind.replace(/s$/, '') + ' filters', mine, state.offSectors,
+      (off) => change({ offSectors: new Set([...state.offSectors].filter((id) => !mine.some((s) => s.id === id)).concat([...off])) }),
+      { over: overSector, apply: { on: state.applied.has(kind), changed: apply } });
   }
-  if (places) allPlaces = await places.response.json();
-  draw();
+});
+
+// --- the data: where each went, and the climbs and segments, once; and the lines of the plots, as they are chosen
+const notes = new Map();                                        // what is wrong, by what it is with: what the program said, or why
+function request(name, some = things) {                         // there are no data
+  const q = new URLSearchParams({ data: name });
+  if (some.length < things.length) q.set('things', some.map((t) => t.id).join('.'));
+  return fetchFrame(location.pathname + '?' + q.toString(), name).then((got) => {
+    if (got.warnings.length) { notes.set(name, got.warnings); say(); }
+    return got.response;
+  });
 }
-function draw() {
-  paths = new Map(things.filter((t) => t.shown && allPaths.has(t)).map((t) => [t, allPaths.get(t)]));
-  sectors = sectorsOf(allPlaces, new Map([...paths.keys()].map((t) => [t.id, t])));
-  drawRoutes();
-  listPlaces();
-  comparedAt(place, true, wanted);
+const store = lineStore((name, some) => request(name, some).then((r) => r.text()), byId, page.data.time, page.finest, () => draw());
+async function load() {
+  // (one that failed says why, and what needs it is left out)
+  const read = (name, what, as) => request(name).then(as).catch((e) => { notes.set(name, ['could not load ' + what + ': ' + e.message]); return null; });
+  const [paths, places] = await Promise.all([
+    read(page.data.path, 'the routes', async (r) => pathsOf(await r.text(), byId)), read(page.data.places, 'the climbs and segments', (r) => r.json())]);
+  data = { things, paths: paths || new Map(), places: places || [] };
+  const missing = paths ? things.length - paths.size : 0;
+  if (missing) notes.set('routes', [missing === things.length ? 'no activity selected has a route (no positions in the files)'
+    : missing + ' of the ' + things.length + ' activities ' + (missing === 1 ? 'has' : 'have') + ' no route (no positions in the files)']);
+  draw();
+  say();
+  see();
 }
 // the lines of the caption: where the pointer is, what is compared, and what is wrong
 function say() {
   const row = (textContent, className = '') => Object.assign(document.createElement('div'), { textContent, className });
-  const all = wrong.concat([...ofValues.values()].flat(), things.some((t) => t.shown) ? [] : [things.length ? 'tick one of the activities to draw it' : 'no activity is selected']);
-  caption.replaceChildren(...[where, placeNote].filter((t) => t).map((t) => row(t)), ...[...new Set(all)].map((w) => row(w, 'warning')));
+  const none = things.some((t) => !state.off.has(t.id)) ? [] : [things.length ? 'tick one of the activities to draw it' : 'no activity is selected'];
+  const wrong = new Set([...notes.values()].flat().concat(none));
+  caption.replaceChildren(...[where, placeNote].filter((t) => t).map((t) => row(t)), ...[...wrong].map((w) => row(w, 'warning')));
 }
-// what is left of the map between the open panels, as how far it is from each side
+
+// --- what is in sight: what is left of the map between the open panels, as how far it is from each side
 function covered() {
   const open = (of) => [...document.querySelectorAll(of + ':not(.folded)')].map((e) => e.getBoundingClientRect());
   const size = map.getSize();
@@ -278,45 +254,39 @@ function inSight(bounds) {
   const c = covered(), size = map.getSize();
   return L.latLngBounds(map.containerPointToLatLng([c.left, c.top]), map.containerPointToLatLng([size.x - c.right, size.y - c.bottom])).intersects(bounds);
 }
-function fit(bounds) {
-  const c = covered();
-  map.fitBounds(bounds, { paddingTopLeft: [c.left, c.top], paddingBottomRight: [c.right, c.bottom] });
-}
-// (the view stays, if any of it is in sight)
+// the map is moved to the routes, if none of them is in sight
 function see() {
-  const bounds = L.latLngBounds([]);
+  const bounds = L.latLngBounds([]), c = covered();
   for (const line of routes.values()) for (const p of line.pieces) { bounds.extend([p.south, p.west]); bounds.extend([p.north, p.east]); }
   if (!bounds.isValid()) return;
-  if (!(seen && inSight(bounds))) fit(bounds);
+  if (!(seen && inSight(bounds))) map.fitBounds(bounds, { paddingTopLeft: [c.left, c.top], paddingBottomRight: [c.right, c.bottom] });
   seen = true;
 }
-
-const lists = document.getElementById('lists'), oneOpen = [];   // (one of the lists is open at a time)
 const view = Array.isArray(before.view) && before.view.length === 3 && before.view.every(Number.isFinite) ? before.view : null;
-let seen = !!view, waiting = null;
+let seen = !!view;                                              // (what is there before anything is drawn is no view, and not kept)
 map.setView(...(view ? [[view[0], view[1]], view[2]] : [[0, 0], 2]));
-if (!page.values.length) {                                            // (no activity has a distance, so none has a route)
-  wrong = things.length ? ['none of the activities selected has a route'] : [];
+map.on('moveend', () => { sight = {}; draw(); });
+window.addEventListener('pagehide', () => {
+  tickLater.now();
+  const c = map.getCenter(), at = seen ? [c.lat, c.lng, map.getZoom()] : null;
+  try { sessionStorage.setItem(kept, JSON.stringify({ ...keptOf(state, database), view: at })); } catch (e) { /* (no storage: it is not kept) */ }
+});
+
+let graphs = null;                                              // the plots, if there are values to plot
+if (!page.values.length) {                                      // (no activity has a distance, so none has a route)
+  if (things.length) notes.set('routes', ['none of the activities selected has a route']);
   say();
 } else {
-  // (a moment after the last box, as several are often ticked one after another)
-  controls({ parent: lists, kept: 'nch-map-things', among: oneOpen }).things('activities', things, () => {
-    if (picked) over(picked);                                   // (it may be ticked now, or not)
-    clearTimeout(waiting);
-    waiting = setTimeout(() => { under.load(); draw(); see(); }, 200);
-  }, { over, wholeEnd: 0 });
-  under = plots(document.getElementById('plots'), page.values, page.data.time, things, (name, some = things.filter((t) => t.shown)) => request(name, some).then((got) => {
-    ofValues.set(name, got.warnings);
-    say();
-    return got.response.text();
-  }),
-    (where) => { cursorAt = where; showDiscs(); }, before.plots);
-  under.load();
-  load().then(see);
-  map.on('click', (e) => clicked({ lat: e.latlng.lat, lon: e.latlng.lng }, e.originalEvent.shiftKey));
+  listThings();
+  graphs = plots(document.getElementById('plots'), page.values, page.data.time, store, change);
+  draw();
+  load();
+  const onPlace = 12;                                           // how near a route a click is on it, in pixels
+  map.on('click', ({ latlng, originalEvent }) => compareAt(clickedOn(comparedIn(state), state.place, { lat: latlng.lat, lon: latlng.lng },
+    onPlace * metresPerPixel(map.getZoom(), latlng.lat), originalEvent.shiftKey)));
 }
 
-// --- the selection: once another is made the page is loaded again, which keeps what is set on it (`keep`).  The server answers
+// --- the selection: once another is made the page is loaded again, which keeps what is set on it (`keptOf`).  The server answers
 // when the database has changed (`/changed`, web/handler.nim); whether that was the selection, the program says.  Only a page
 // that is seen waits.  With no server, for now, or one that cannot say, it asks later, and less and less; to one that has another
 // secret (`--new-token`) this page is nobody's
@@ -327,12 +297,12 @@ async function follow() {
       if (document.hidden) await new Promise((seen) => document.addEventListener('visibilitychange', seen, { once: true }));
       const answer = await fetch('/changed?since=' + since);
       if (answer.status === 403) {
-        wrong.push('this page is from before the server was given a new token: run `nch map` again');
+        notes.set('server', ['this page is from before the server was given a new token: run `nch map` again']);
         return say();
       }
       if (!answer.ok) throw new Error('HTTP ' + answer.status);
       const stamp = await answer.text();
-      if (stamp !== since && await request(page.data.selection).then((got) => got.response.json()) !== selection) return location.reload();
+      if (stamp !== since && await request(page.data.selection).then((r) => r.json()) !== selection) return location.reload();
       since = stamp;
       failures = 0;
     } catch (e) { await new Promise((later) => setTimeout(later, laterMs(failures++))); }
@@ -346,10 +316,13 @@ const keys = [
   { part: 'map', key: 'click a route', does: 'compare the activities there (while some of it is faint, on the dark parts)' },
   { part: 'map', key: 'shift-click', does: 'only the attempts on the climb or segment there; again: the next' },
   { part: 'map', key: 'click elsewhere', does: 'from their starts again' },
-  { part: 'map', key: 'r', does: 'compare them the other way', run() { if (passes && others) comparedAt(reversed(place), true); } },
+  { part: 'map', key: 'r', does: 'compare them the other way', run() {
+    const { passes, others } = comparedIn(state);
+    if (passes && others) change({ place: reversed(state.place), sector: null });
+  } },
   { part: 'map', key: 'wheel, drag', does: 'zoom, move' },
-  { part: 'plots', key: 'x', does: 'along the time, or the distance', run() { if (under) under.turn(); } },
-  { part: 'plots', key: 'p', does: 'close them, or open them', run() { if (under) under.fold(); } },
+  { part: 'plots', key: 'x', does: 'along the time, or the distance', run() { if (graphs) turn(); } },
+  { part: 'plots', key: 'p', does: 'close them, or open them', run() { if (graphs) graphs.fold(); } },
   { part: 'plots', key: 'mouse over', does: 'where each is, on the map; how far apart, at the right' },
   { part: 'plots', key: 'wheel, drag', does: 'zoom, move along' },
   { part: 'plots', key: 'double click', does: 'all of it' },

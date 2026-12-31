@@ -40,6 +40,7 @@ suite "map page: its scripts":
           here / "page.test.js",
           here / "places.test.js",
           here / "lines.test.js",
+          here / "state.test.js",
         ]
       )
     )

@@ -446,6 +446,16 @@ have to know of it; watching the file by the system's means, which differ betwee
 The activities in the lists of the pages are short (2026-12-30, the author): when each started, and where, cut at the end.
 Cut in the middle, rides to one place all ended alike.  Pointing at one says all of it.
 
+All that is set on the page of the map is in one object (2026-12-31, the author chose it from three): what is ticked, the
+place, what the mouse is on, the zoom, the values.  One function changes it, functions of what they are given work out
+what is compared because of it (`state.js`), and the map and the plots draw that, each part only when what it is made of is
+another.  Before, the page and the plots each kept what was picked, what was shown for now, where each passes the place and
+the climbs there, and the page told the plots of each change by the right one of four calls, in the right order; four of the
+bugs that the review found were of one copy that had outlived what it was made from.  What a reload keeps is now the
+object itself.  The lines are kept by ride, so ticking one asks for nothing that is there already, and not ticking one asks
+for nothing (unless many go, as with fewer the steps are finer).  It is as fast as it was.  Refused: only tidying the files (the
+copies would stay), and a library such as Preact (it draws lists, and the map and the plots are canvases).
+
 The plots keep the picture of their lines (2026-12-31).  As the mouse goes down the list only the one it is on changes, so the
 others are that picture, faded, with it on top: 18 ms with 1,126 activities, where all were drawn again in 670.  It looks
 better too: each line used to be faded by itself, and a thousand faint lines are as dark as before and hide the one.

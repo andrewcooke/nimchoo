@@ -16,13 +16,14 @@ await timed('move the map', `map.panBy([200, 0], { animate: false })`);
 await timed('point at a ride in the list', (k) => `over(things[${k * 10}])`);
 await timed('  and leave it', `over(null)`, 1);
 await timed('zoom the plots', `document.querySelector('.plot canvas').dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: 600, clientY: 700, bubbles: true, cancelable: true }))`);
-await timed('tick or untick one', (k) => `things[5].shown = !things[5].shown; draw(); see()`, 2);
+await timed('tick or untick one', (k) => `const off = new Set(state.off); if (!off.delete(things[5].id)) off.add(things[5].id); change({ off }); see()`, 2);
 await b.js(`void map.setView([map.getCenter().lat, map.getCenter().lng], map.getZoom(), { animate: false })`);
-const busy = await b.js(`JSON.stringify((() => { const p = [...paths.values()][paths.size >> 1]; return [p.lat[p.lat.length >> 1], p.lon[p.lon.length >> 1]]; })())`);
+const busy = await b.js(`JSON.stringify((() => { const all = [...comparedIn(state).paths.values()], p = all[all.length >> 1]; return [p.lat[p.lat.length >> 1], p.lon[p.lon.length >> 1]]; })())`);
+await timed('click a route, and away', (k) => k % 2 ? "compareAt({ place: null, sector: null })" : "compareAt(clickedOn(comparedIn(state), state.place, { lat: " + JSON.parse(busy)[0] + ", lon: " + JSON.parse(busy)[1] + " }, 100, false))", 4);
+await timed('mouse over a plot', (k) => "change({ cursor: " + (5 + k) + " })"); await b.js("void change({ cursor: null })");
 await timed('close in (zoom 15)', `map.setView(${busy}, 15, { animate: false })`, 1);
 await timed('  zoom in, out', (k) => `map.setZoom(map.getZoom() + ${k % 2 ? -1 : 1}, { animate: false })`, 4);
 await timed('  move', `map.panBy([200, 0], { animate: false })`);
 await wait(300); await b.shot(process.env.OUT + '-near.png');
-console.log(await b.js(`(() => { const t = {}; const time = (n, f) => { const a = performance.now(); f(); t[n] = Math.round(performance.now() - a); }; time('sectorsOf', () => sectorsOf(allPlaces, new Map([...paths.keys()].map((t) => [t.id, t])))); time('drawRoutes', drawRoutes); time('listPlaces', listPlaces); time('comparedAt', () => comparedAt(place, true, wanted)); time('see', see); return JSON.stringify(t); })()`));
 console.log(b.errors.slice(0, 5).join('\n'));
 } finally { await b.close(); }
