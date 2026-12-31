@@ -36,8 +36,9 @@ html, body { height: 100%; margin: 0; }
                  font: 13px system-ui, sans-serif; border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
 .controls-said[hidden] { display: none; }
 .controls .colour { flex: none; align-self: center; width: 12px; height: 12px; border-radius: 2px; }
-.controls .search { flex: none; padding: 0 10px 6px; }
-.controls .search input { box-sizing: border-box; width: 100%; font: inherit; }
+.controls .search { flex: none; display: flex; padding: 0 10px 4px 12px; }
+.controls .search input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; appearance: none; background: none; color: inherit; font: inherit; }
+.controls .search:not(:focus-within):has(:placeholder-shown) { height: 0; padding: 0; overflow: hidden; }
 .controls .search:has([hidden]), .controls.folded .search { display: none; }
 /* (what is not found takes no room, but the list stays as wide) */
 .controls .item.unfound { height: 0; visibility: hidden; }
@@ -67,14 +68,19 @@ html, body { height: 100%; margin: 0; }
 /* the streets are the background: little colour, little contrast (what is drawn on them is not changed) */
 #map .leaflet-tile-pane { filter: grayscale(0.85) contrast(0.5) brightness(1.25); }
 
-/* what plays the things, and beside it the caption */
-#top { display: flex; align-items: flex-start; gap: 12px; padding: 4px 8px; background: rgba(255, 255, 255, 0.85); color: #222222;
-       font: 13px sans-serif; border-radius: 3px; font-variant-numeric: tabular-nums; }
-#top:has(#player:empty):has(#caption:empty), #top > :empty { display: none; }
+/* at the top left: where the pointer is and what plays the things, and under them the caption */
+#top { padding: 4px 8px; background: rgba(255, 255, 255, 0.85); color: #222222; font: 13px sans-serif; border-radius: 3px;
+       font-variant-numeric: tabular-nums; }
+#top:has(#where:empty):has(#player:empty):has(#caption:empty) { display: none; }
+#top .line { display: flex; align-items: center; gap: 12px; }
 #player { flex: none; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+#player:empty, #where:empty { display: none; }
 #player button { display: flex; padding: 2px; border: 0; background: none; color: inherit; cursor: pointer; }
 #player button:hover { color: #000000; background: #dddddd; border-radius: 2px; }
-#player input { width: 80px; height: 14px; margin: 0; }
+#player input { width: 80px; height: 10px; margin: 0; }
+#player input::-moz-range-thumb { box-sizing: border-box; width: 9px; height: 9px; border: 0; background: #666666; }
+#player input::-moz-range-track { height: 2px; background: #bbbbbb; }
+#player input::-moz-range-progress { height: 2px; background: #666666; }
 #player span { min-width: 5ch; }
 /* the keys (?), over the page */
 #keys {

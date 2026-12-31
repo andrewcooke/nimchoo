@@ -83,7 +83,8 @@ exports.open = async function (dir, { kept = {}, answers = {} } = {}) {
   const script = [...html.matchAll(/<script>\n([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
   const body = new Element('body'), document = new Element('document'), window = new Element('window');
   const ids = {}, store = { ...kept }, asked = [];
-  for (const [, id] of html.slice(0, html.indexOf('<script')).matchAll(/ id="(\w+)"/g)) body.append((ids[id] = new Element('div')));
+  for (const [, id, hidden] of html.slice(0, html.indexOf('<script')).matchAll(/ id="(\w+)"( hidden)?/g))
+    body.append((ids[id] = Object.assign(new Element('div'), { hidden: !!hidden })));
   Object.assign(document, {
     body, documentElement: body, hidden: false, createElement: (t) => new Element(t), createTextNode: (t) => t,
     getElementById: (i) => ids[i], querySelectorAll: () => []

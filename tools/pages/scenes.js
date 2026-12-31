@@ -78,6 +78,8 @@ const scenes = {
   },
   async 'what is typed in the search of a list leaves what has it, and the list as wide; Esc clears it'(b) {
     const wide = () => b.js("document.querySelector('.controls').getBoundingClientRect().width"), before = await wide();
+    const tall = () => b.js("document.querySelector('.search').getBoundingClientRect().height");
+    // (seen only while it is used)
     const seen = () => b.js("[...document.querySelectorAll('.controls')][0].querySelectorAll('.item').length - document.querySelectorAll('.controls .item.unfound').length");
     await b.click(await b.head('activities'));
     for (const key of '/de 3') await b.key(key);
@@ -86,8 +88,23 @@ const scenes = {
     assert.equal(await seen(), 0);
     assert.equal(await b.js('state.inTime'), false);
     assert.equal(await wide(), before);
+    assert.ok(await tall() > 0);
     await b.key('\uE00C');
     assert.equal(await seen(), 3);
+    assert.equal(await tall(), 0);
+    await b.click(await b.head('segment filters'));
+  },
+  async 'Return ticks what a search finds and no others, and Esc clears one that has been left'(b) {
+    await b.click(await b.head('activities'));
+    for (const key of [...'/ride 2', '\uE007']) await b.key(key);
+    await b.until("state.off.size === 2 && !document.querySelector('.controls .unfound')");
+    for (const key of '/de 3') await b.key(key);
+    await b.click(await b.middle('.plot canvas'));
+    await b.key('\uE00C');
+    await b.until("!document.querySelector('.controls .unfound')");
+    assert.equal(await b.js('state.off.size'), 2);
+    await b.click(await b.box('activities', 'all'));
+    await b.until('state.off.size === 0');
     await b.click(await b.head('segment filters'));
   },
   async 'a click on a ride unticks it, and it is drawn while the mouse is on it'(b) {

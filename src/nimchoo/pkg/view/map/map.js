@@ -2,7 +2,7 @@
 // does on the map.  It runs after the other scripts, in one with them, and `page` is what the program gives it
 // (view/map/page.nim).
 const caption = document.getElementById('caption');
-let where = '';                                                 // where the pointer is, or was last (so that what is under it stays)
+const where = document.getElementById('where');                 // where the pointer is, or was last
 const map = L.map('map', { preferCanvas: true });
 new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('map')); // (the window is another size)
 L.tileLayer(page.tiles, {
@@ -10,7 +10,7 @@ L.tileLayer(page.tiles, {
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo(map);
 // as a position is typed: latitude, longitude, in degrees
-map.on('mousemove', (e) => { where = e.latlng.lat.toFixed(5) + ',' + e.latlng.wrap().lng.toFixed(5); say(); });
+map.on('mousemove', (e) => { where.textContent = e.latlng.lat.toFixed(5) + ',' + e.latlng.wrap().lng.toFixed(5); });
 // the metres a pixel is across, at a zoom and a latitude (the map's tiles are 256 pixels wide at zoom 0)
 const metresPerPixel = (zoom, lat) => 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom);
 
@@ -268,12 +268,12 @@ async function load() {
   say();
   see();
 }
-// the lines of the caption: where the pointer is, what is compared, and what is wrong
+// the lines of the caption: what is compared, and what is wrong
 function say() {
   const row = (textContent, className = '') => Object.assign(document.createElement('div'), { textContent, className });
   const none = things.some((t) => !state.off.has(t.id)) ? [] : [things.length ? 'tick one of the activities to draw it' : 'no activity is selected'];
   const wrong = new Set([...notes.values()].flat().concat(none));
-  caption.replaceChildren(...[where, placeNote].filter((t) => t).map((t) => row(t)), ...[...wrong].map((w) => row(w, 'warning')));
+  caption.replaceChildren(...(placeNote ? [row(placeNote)] : []), ...[...wrong].map((w) => row(w, 'warning')));
 }
 
 // --- what is in sight: what is left of the map between the open panels, as how far it is from each side
@@ -355,6 +355,8 @@ follow();
 
 // --- the keys, and what the mouse does: listed in a box by `?`, until any key or a click closes it (as in the window
 // of `nch`). Those with a `run` are the keys of the page
+const panels = () => [thingList, ...sectorLists.values()].filter((l) => l);
+const keyNames = { ' ': 'space', Escape: 'Esc' };             // (the others are called what they are)
 const keys = [
   { part: 'map', key: 'click a route', does: 'compare the activities there (while some of it is faint, on the dark parts)' },
   { part: 'map', key: 'shift-click', does: 'only the attempts on the climb or segment there; again: the next' },
@@ -373,10 +375,11 @@ const keys = [
   { part: 'plots', key: 'double click', does: 'all of it' },
   { part: 'list', key: 'mouse over', does: 'its whole name, and pick it out (or show it, if not ticked)' },
   { part: 'list', key: 'click a name', does: 'tick it, or not' },
-  { part: 'list', key: '/', does: 'search the one that is open, by name or date; Enter leaves it, Esc clears it', run() {
-    const all = [thingList, ...sectorLists.values()].filter((l) => l);
+  { part: 'list', key: '/', does: 'search the one that is open, by name or date; Return ticks what is found, and nothing else', run() {
+    const all = panels();
     if (all.length) (all.find((l) => l.isOpen()) || all[0]).search();
   } },
+  { part: 'list', key: 'Esc', does: 'all of it again, after a search', run() { for (const l of panels()) l.clear(); } },
   { part: 'list', key: 'all', does: 'tick all that are listed, or none (of those found, in a search)' },
   { part: 'list', key: 'apply', does: 'only the parts of the routes on the climbs or segments ticked are dark' },
   { part: 'page', key: 'click a title', does: 'open it, or close it' },
@@ -393,7 +396,7 @@ document.addEventListener('pointerdown', () => { help.hidden = true; }, true);
 document.addEventListener('keydown', (e) => {
   if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.target.type === 'search') return; // (that is typed in it)
   if (!help.hidden) { help.hidden = true; if (e.key === '?' || e.key === 'Escape') return; }
-  const key = e.key === ' ' ? 'space' : e.key, k = keys.find((one) => one.run && one.key === key);
+  const key = keyNames[e.key] || e.key, k = keys.find((one) => one.run && one.key === key);
   if (key === 'space' && ['BUTTON', 'INPUT', 'A'].includes(e.target.tagName)) return; // (it presses that)
   if (!k || e.ctrlKey || e.metaKey || e.altKey || (e.target.tagName === 'SELECT' && e.key !== '?')) return; // (a letter chooses in a list)
   e.preventDefault();                                           // (`/` is the browser's own search)

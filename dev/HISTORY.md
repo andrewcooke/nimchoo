@@ -13,7 +13,8 @@ time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *wh
 * **While it plays the mouse on a plot is not marked**; paused it is, and leaving the plot shows what was played again.
 * **Every frame goes through the state**, as the mouse does: with every ride (993 discs) it is 58 frames a second in Firefox
   on the laptop, so nothing is done apart for it.
-* **In a search the box `all` is for those found**: it is what is seen under it.
+* **In a search the box `all` is for those found**: it is what is seen under it.  Return ticks them and no others.  What is
+  typed is a line under the title, seen only while it is used (the author: no box).
 
 ## The review after the map (2026-12-31)
 

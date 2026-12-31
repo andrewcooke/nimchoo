@@ -11,8 +11,11 @@ function controls({ parent, kept, folded = false, among }) {
   const panel = make('div', parent, { className: 'controls' });
   const top = make('div', panel, { className: 'top' });
   const head = make('button', top, { className: 'head', type: 'button' });
-  // what is typed here leaves only what has it, in its name or in what is said of it; Esc clears it
-  const search = make('input', make('div', panel, { className: 'search' }), { type: 'search', placeholder: 'search (/)' });
+  // what is typed here leaves only what has it, in its name or in what is said of it; Return ticks
+  // those and no others, and Esc leaves the boxes as they are; both list all again.  It is seen only
+  // while it is typed in or holds something (the CSS knows that by the placeholder)
+  const search = make('input', make('div', panel, { className: 'search', textContent: '/' }), { type: 'search', placeholder: ' ' });
+  search.setAttribute('aria-label', 'search');
   const body = make('div', panel, { className: 'body' });
   const said = make('div', document.body, { className: 'controls-said', hidden: true });
   // a name, cut to the room there is: in its middle, as `wholeEnd` letters of its end are always seen (0: at its end)
@@ -32,11 +35,12 @@ function controls({ parent, kept, folded = false, among }) {
     said.style.top = Math.max(0, Math.min(row.getBoundingClientRect().top, innerHeight - said.offsetHeight)) + 'px';
   }
   body.addEventListener('scroll', () => say(null, ''), { capture: true });
-  let title = '', listed = null, whole = null, find = () => {};
+  let title = '', listed = null, whole = null, find = () => {}, choose = () => {};
   search.addEventListener('input', () => find());
+  function clear() { search.value = ''; find(); search.blur(); }
   search.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { search.value = ''; find(); }
-    if (e.key === 'Escape' || e.key === 'Enter') search.blur();
+    if (e.key === 'Enter' && search.value.trim()) choose();
+    if (e.key === 'Escape' || e.key === 'Enter') clear();
   });
   try { folded = (localStorage.getItem(kept) || (folded ? 'folded' : 'open')) === 'folded'; } catch (e) { /* (no storage) */ }
   function show() {
@@ -68,6 +72,8 @@ function controls({ parent, kept, folded = false, among }) {
     isOpen: () => !folded,
     // open it, to type what to look for
     search() { open(); search.focus(); search.select(); },
+    // all of it is listed again
+    clear,
     // a box for each of the things of a kind ({ id, name, label }: its name, and all there is to say of it), ticked if
     // its number is not in `off` (a Set), in place of those listed before, and `changed(off)` when they are others; how
     // many are ticked is the panel's first line (the name of the only one, if ticked, but not with `apply`: what kind
@@ -136,6 +142,7 @@ function controls({ parent, kept, folded = false, among }) {
         for (const [t, { row }] of rows) row.classList.toggle('unfound', !some.has(t));
         count();
       };
+      choose = () => { const some = new Set(found); if (some.size) tick((t) => some.has(t)); };
       find();
     }
   };

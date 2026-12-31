@@ -58,9 +58,27 @@ test('a search leaves what has it, whatever the capitals and accents, and the bo
   await p.settled(230);
   assert.equal(p.title(rides), '2 of 3 activities');
   assert.equal(p.js('routes.size'), 2);
-  field.fire('keydown', { key: 'Escape' });
-  assert.equal(p.listed(rides).length, 3);
+  for (const clear of [() => field.fire('keydown', { key: 'Escape' }), () => p.key('Escape')]) {
+    p.search(rides, 'ride 3');
+    assert.equal(p.listed(rides).length, 1);
+    clear();
+    assert.equal(p.listed(rides).length, 3);
+  }
   assert.equal(p.box(rides, 'all').indeterminate, true);
+});
+test('Return ticks what a search found, and nothing else; if that is nothing, the boxes stay', async () => {
+  const p = await open(dir), rides = p.panel('activities');
+  p.search(rides, 'ride 3').fire('keydown', { key: 'Enter' });
+  await p.settled(230);
+  assert.equal(p.listed(rides).length, 3);
+  assert.equal(p.title(rides), '1 of 3 activities');
+  assert.equal(p.js('[...routes.keys()][0].id'), 3);
+  p.search(rides, 'ride 2').fire('keydown', { key: 'Enter' });
+  await p.settled(230);
+  assert.equal(p.js('[...routes.keys()].map((t) => t.id).join()'), '2');
+  p.search(rides, 'nowhere').fire('keydown', { key: 'Enter' });
+  await p.settled(230);
+  assert.equal(p.title(rides), '1 of 3 activities');
 });
 test('/ goes to the search of the list that is open, or opens the first', async () => {
   const p = await open(dir), rides = p.panel('activities'), field = () => rides.all((e) => e.type === 'search')[0];
