@@ -49,7 +49,8 @@ suite "nch --config: the settings":
     check laid.heading[0 ..< first].allIt(it.isNone)
 
   test "the database's path and where it came from are decided in one place":
-    check dbPathAndSource(some("x.db")) == (path: "x.db", source: dsOption)
+    check dbPathAndSource(some("x.db")) ==
+      (path: getCurrentDir() / "x.db", source: dsOption)
     check dbPathAndSource(none(string)).source in {dsEnvironment, dsDefault}
     check dbPathAndSource(none(string)).path == resolveDbPath(none(string))
     if dbPathAndSource(none(string)).source == dsDefault:

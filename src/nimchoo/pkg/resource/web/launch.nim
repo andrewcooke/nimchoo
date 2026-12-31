@@ -10,7 +10,7 @@
 ## user, or offline where this is not (or the other way), is refused.  `--stop` stops the server (`/stop`).
 
 import std/[net, options, os, strformat, strutils]
-import ../../../core/[extension, globals, line, logfile, markup]
+import ../../../core/[extension, globals, line, logfile, markup, theme]
 import ../../library/child/detached
 import ../../library/ui/vocabulary
 import ../../library/version/version
@@ -26,13 +26,17 @@ type WebOptions* = object
     ## start the server (if none is running) and print the page's address, without opening the browser
   newToken*: bool ## make a new secret token (the old bookmarks stop working)
 
-proc workerOptions(g: Globals): seq[string] =
-  ## The global options the worker needs to look at the same data as this process, and to fetch nothing it would not.
+proc workerOptions*(g: Globals): seq[string] =
+  ## The global options the worker needs to look at the same data as this process, to fetch nothing it would not, and to
+  ## be in the theme that `--theme` chose (one chosen in another way is chosen again for each page, so that it may be
+  ## another by then).  Exported for its test.
   result = @["--db", resolveDbPath(g.dbPath)]
   if g.user.isSome:
     result.add @["--user", g.user.get]
   if g.offline:
     result.add "--no-network"
+  if g.theme.origin == themeOption:
+    result.add @[themeOption, g.theme.name]
 
 func serverIdentity(args: seq[string]): string =
   ## What a server says it is (`/status`): the build of nch on the first line, the options its workers get on the
@@ -160,7 +164,7 @@ proc findServer(port: int, token, identity, name: string): Found =
         theirs[1]
     return Found(
       kind: fkOther,
-      why: ~"a server with other options ({what}: another database or user, or `--no-network`) is running on port {port}: `{name} --stop` it first, or use `--port N`",
+      why: ~"a server with other options ({what}: another database, user or theme, or `--no-network`) is running on port {port}: `{name} --stop` it first, or use `--port N`",
     )
   if theirs[0] == mine[0]:
     Found(kind: fkOurs)

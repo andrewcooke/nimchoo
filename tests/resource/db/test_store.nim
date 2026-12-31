@@ -538,6 +538,11 @@ suite "database: where it lives":
     putEnv("NCH_DB", "/from/env.db")
     check resolveDbPath(some("/from/option.db")) == "/from/option.db"
     check resolveDbPath(none(string)) == "/from/env.db"
+    # (a path is from the root, so that it names the same file wherever it is used)
+    check resolveDbPath(some("../y.db")) == getCurrentDir().parentDir / "y.db"
+    check resolveDbPath(some(":memory:")) == ":memory:"
+    putEnv("NCH_DB", "env.db")
+    check resolveDbPath(none(string)) == getCurrentDir() / "env.db"
     delEnv("NCH_DB")
     check resolveDbPath(none(string)).endsWith("nch" / "nch.db")
     if saved.len > 0:

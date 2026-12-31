@@ -68,14 +68,23 @@ proc defaultDbPath*(): string =
   ## `nch/nch.db` in the user's data directory.
   getDataDir() / "nch" / "nch.db"
 
+proc fromRoot(path: string): string =
+  ## A path to a database that means the same in every directory (the web server compares them, and keeps running).
+  if path == ":memory:":
+    return path
+  try:
+    absolutePath(path).normalizedPath
+  except ValueError, OSError:
+    path # (there is no current directory: opening it will say what is wrong)
+
 proc dbPathAndSource*(option: Option[string]): tuple[path: string, source: DbSource] =
-  ## The database file and where it came from: the `--db` option, else `$NCH_DB`, else the default.  The one place that
-  ## decides (`nch --config` says the source too).
+  ## The database file, from the root, and where it came from: the `--db` option, else `$NCH_DB`, else the default.  The
+  ## one place that decides (`nch --config` says the source too).
   if option.isSome:
-    return (option.get, dsOption)
+    return (fromRoot(option.get), dsOption)
   let env = getEnv("NCH_DB")
   if env.len > 0:
-    return (env, dsEnvironment)
+    return (fromRoot(env), dsEnvironment)
   (defaultDbPath(), dsDefault)
 
 proc resolveDbPath*(option: Option[string]): string =

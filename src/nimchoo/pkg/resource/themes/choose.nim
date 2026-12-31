@@ -57,7 +57,7 @@ func chooseName*(g: Given): Choice {.raises: [ThemeError].} =
   ## The theme that what is given chooses, the first of `--theme`, `$NCH_THEME`, `.current` and `$COLORFGBG`; else the
   ## fallback.  A link that does not name a theme is a `ThemeError`.
   if g.flag.isSome:
-    return Choice(name: g.flag.get, origin: "--theme")
+    return Choice(name: g.flag.get, origin: themeOption)
   if g.env.isSome:
     return Choice(name: g.env.get, origin: "$NCH_THEME")
   if g.link.isSome:

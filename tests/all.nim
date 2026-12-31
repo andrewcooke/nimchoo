@@ -144,8 +144,8 @@ import ./resource/log/[test_command, test_lines]
 import ./resource/themes/test_choose
 import
   ./resource/web/[
-    test_handler, test_libraries, test_pages, test_request, test_token, test_view,
-    test_workers,
+    test_handler, test_launch, test_libraries, test_pages, test_request, test_token,
+    test_view, test_workers,
   ]
 import ./resource/web/test_fuzz as webFuzz
 import

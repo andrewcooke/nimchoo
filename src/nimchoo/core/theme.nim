@@ -182,6 +182,8 @@ type
     file*: ThemeFile ## where it was read
 
 const
+  themeOption* = "--theme"
+    ## the option that chooses a theme, and so the `origin` of one it chose
   anyNumber = "$" ## in a selector: text with a number
   componentNames = ["r", "g", "b", "h", "s", "v"]
   basicNames = [

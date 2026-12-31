@@ -104,7 +104,7 @@ func headSpec*(): Spec[Head] =
       ),
       custom(
         Head,
-        ["--theme"],
+        [themeOption],
         "NAME",
         ~"text styling: the theme in the file `NAME.theme` of `nch/system/themes/` in the cache directory (see `nch --config`) (default: `$NCH_THEME`, or the link `.current` there, or light or dark from `$COLORFGBG`, or dark)",
         completion = completesFrom(completeThemes),
