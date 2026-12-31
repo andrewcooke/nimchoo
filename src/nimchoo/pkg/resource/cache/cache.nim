@@ -70,7 +70,7 @@ func cacheFile*(dir, stem: string, kind: UserFile): string =
   dir / (stem & "." & $kind)
 
 func userFileOf*(name: string): Option[UserFile] =
-  ## The kind of the file `name` (as it arrives in a URL), if it is the name of a file this module would make: a plain
+  ## The kind of the file `name` (as a worker says it), if it is the name of a file this module would make: a plain
   ## file name, of one of the kinds.  The server serves nothing else.
   let (dir, base, ext) = splitFile(name)
   if dir.len > 0 or ext.len < 2 or name.len > maxNameLength + 8 or not isFileStem(base):

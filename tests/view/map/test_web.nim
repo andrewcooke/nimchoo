@@ -243,8 +243,7 @@ suite "nch map: a real server":
       "/", "/destroy", "/import?x=1", "/list?save=1", "/map?worker=1",
       "/map?db=/etc/passwd", "/map?selection=AB", "/map?state=ab12cd",
       "/map?layers=heat", "/map/a/b", "/map/activities", "/map?frame=heat",
-      "/files/server-token", "/files/..%2fx.json", "/files/%2e%2e%2fserver-token",
-      "/files/nope.json",
+      "/server-token", "/files/server-token", "/files/map-page.html",
     ]:
       check c.request(w.base & path).code == Http404
     check c.request(w.base & "/map", httpMethod = HttpPost, body = "x").code in

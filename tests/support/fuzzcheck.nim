@@ -6,7 +6,6 @@ import std/[options, sequtils, strutils, tables]
 import nimchoo/core/errors
 import nimchoo/pkg/library/xlsx/xlsx
 import nimchoo/pkg/library/zip/zipbytes
-import nimchoo/pkg/resource/cache/cache
 import nimchoo/pkg/resource/web/request
 import nimchoo/pkg/format/fit/[load, reader]
 import ./fuzzsamples
@@ -62,10 +61,6 @@ proc requestProblem*(raw: string, pages: seq[WebPage]): string =
   if route.isNone:
     return ""
   let rt = route.get
-  if rt.isFile:
-    if not isCacheFileName(rt.fileName) or '/' in rt.fileName or rt.fileName.hasControl:
-      return "a file route that is not a cache file name"
-    return ""
   let rule = pages.filterIt(it.command == rt.command)
   if rule.len != 1:
     return "a command that is not on the list"

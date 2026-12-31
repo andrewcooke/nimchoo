@@ -10,7 +10,6 @@
 import std/[options, sequtils, strutils, uri]
 import ../../../core/[extension, modes]
 import ../../library/args/args
-import ../cache/cache
 
 {.push raises: [].}
 
@@ -22,12 +21,8 @@ type
     query*: Query
 
   Route* = object
-    case isFile*: bool
-    of true:
-      fileName*: string ## in the cache directory
-    of false:
-      command*: string
-      args*: seq[string] ## for `nch COMMAND --worker ARGS`
+    command*: string
+    args*: seq[string] ## for `nch COMMAND --worker ARGS`
 
   PageOption* = object
     name*: string ## `?name=value` becomes `--name value`
@@ -179,13 +174,8 @@ func isStamp*(value: string): bool =
   value.len <= 120 and value.allCharsInSet({'0' .. '9', '.', '-'})
 
 func route*(t: Target, pages: seq[WebPage]): Option[Route] =
-  ## What a request is for: a file of the cache directory (`/files/NAME`), or a command (`/COMMAND?option=value...`)
-  ## that a page offers, with only its options, each once.
+  ## What a request is for: a command that a page offers, with only its options, each once (`/COMMAND?option=value...`).
   let segments = t.path.split('/') # "/a/b" -> ["", "a", "b"]
-  if segments.len == 3 and segments[0] == "" and segments[1] == "files":
-    if t.query.len == 0 and isCacheFileName(segments[2]):
-      return some(Route(isFile: true, fileName: segments[2]))
-    return none(Route)
   if segments.len != 2 or segments[0] != "":
     return none(Route)
   for page in pages:
@@ -209,5 +199,5 @@ func route*(t: Target, pages: seq[WebPage]): Option[Route] =
       )
     if fits.kind != mkFits:
       return none(Route)
-    return some(Route(isFile: false, command: page.command, args: args))
+    return some(Route(command: page.command, args: args))
   none(Route)

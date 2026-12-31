@@ -99,26 +99,17 @@ suite "serve request: who is asking":
     check not sameToken("abc", "")
 
 suite "serve request: what is asked for":
-  test "a file of the cache":
-    let r = route(target("/files/map-routes-climbs.json")).get
-    check r.isFile and r.fileName == "map-routes-climbs.json"
-  test "files: only plain cache names, no query":
-    for bad in [
-      "/files/", "/files", "/files/x", "/files/x.exe", "/files/../x.json",
-      "/files/%2e%2e%2fx.json", "/files/a%2Fb.json", "/files/x.json?a=b",
-      "/files/a/b.json", "/filesx/y.json", "/other/x.json",
-    ]:
-      check route(target(bad)).isNone
   test "the command on the list, with its options, each once":
     let r = route(target("/map?data=heat")).get
-    check not r.isFile and r.command == "map"
+    check r.command == "map"
     check r.args == @["--data", "heat"]
     check route(target("/map")).get.args.len == 0
     check route(target("/map?token=T&data=heat")).get.args ==
       @["--data", "heat"] # (the token is not an option)
   test "an address is of a command alone, with no word after it; and a list is never in one":
     for bad in [
-      "/map/climbs", "/map/..", "/map/%2e%2e", "/files", "/map?data=heat,path"
+      "/map/climbs", "/map/..", "/map/%2e%2e", "/files/map-page.html",
+      "/map?data=heat,path",
     ]:
       check route(target(bad)).isNone
   test "what the options go with is the command's modes: an address that the worker would refuse is refused":

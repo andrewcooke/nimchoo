@@ -213,37 +213,6 @@ suite "serve handler: pages":
       check handle(s, port, get(bad)).code == 404
     check s.fake.calls.len == 0
 
-suite "serve handler: files":
-  test "a file of the cache, with its type":
-    let s = setup("files")
-    let g = handle(s, port, get("/files/" & stem & ".json"))
-    check g.code == 200 and g.header("Content-Type") == "application/json"
-    check g.body.contains("places")
-    let h = handle(s, port, get("/files/" & stem & ".html"))
-    check h.code == 200 and h.header("Content-Type") == "text/html; charset=utf-8"
-    check s.fake.calls.len == 0
-  test "not there, or not a cache name: not found":
-    let s = setup("nofile")
-    writeFile(s.cache.parentDir / "secret.json", "secret")
-    for bad in [
-      "/files/missing.json",
-      "/files/../secret.json",
-      "/files/%2e%2e%2fsecret.json",
-      "/files/%2e%2e/secret.json",
-      "/files/x.txt",
-      "/files/",
-      "/files/a/b.json",
-      "/files/" & stem & ".json?x=1",
-    ]:
-      let r = handle(s, port, get(bad))
-      check r.code == 404
-      check not r.body.contains("secret")
-  test "the token file is never served":
-    let s = setup("tokenfile")
-    writeFile(s.cache / "server-token", token)
-    check handle(s, port, get("/files/server-token")).code == 404
-    check handle(s, port, get("/files/server-token.html")).code == 404
-
 suite "serve handler: every reply":
   test "carries the security headers, whatever it is":
     let s = setup("headers")
@@ -251,7 +220,6 @@ suite "serve handler: every reply":
       get("/map?data=heat"),
       get("/map", cookie = ""),
       get("/nope"),
-      get("/files/" & stem & ".json"),
       get("/a b"),
       get("/map", host = "evil"),
     ]:
