@@ -7,7 +7,6 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[subjects, values]
 import nimchoo/pkg/view/calendar/frames as calendarFrames
-import nimchoo/pkg/view/plot/frames as plotFrames
 import nimchoo/pkg/view/summary/sections
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 
@@ -48,9 +47,9 @@ suite "subjects: the real registry":
         if c.subject notin names:
           result.add point.name & ": " & c.subject
 
-    check named(plotFramePoint) & named(calendarFramePoint) & named(summarySectionPoint) &
-      named(valuePoint) == newSeq[string]()
-    check extensions.get(plotFramePoint).len > 0
+    check named(calendarFramePoint) & named(summarySectionPoint) & named(valuePoint) ==
+      newSeq[string]()
+    check extensions.get(calendarFramePoint).len > 0
 
 suite "subjects: the activities' selection":
   test "how many it holds follows the selection, and is the user's own":

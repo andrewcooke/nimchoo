@@ -252,7 +252,6 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
     p.web,
     View(
       command: commandName,
-      address: commandName,
       # (the data are those of the selection when the page is asked for)
       nothing: proc(): Option[int] =
         stopIfEmpty(g, mapped(g), true, "nch map"),

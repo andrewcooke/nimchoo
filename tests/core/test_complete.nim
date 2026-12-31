@@ -265,12 +265,12 @@ suite "tab completion: the real commands":
 
   test "a view's SUBJECT is offered the subjects that have frames for it":
     let g = Globals(extensions: extensions)
-    check complete(headSpec().docs, commands, g, @["plot", "act"]).words ==
+    check complete(headSpec().docs, commands, g, @["calendar", "act"]).words ==
       @["activities"]
     check complete(headSpec().docs, commands, g, @["calendar", "c"]).words == @[
       "climbs"
     ]
-    check complete(headSpec().docs, commands, g, @["plot", "activities", "act"]).words.len ==
+    check complete(headSpec().docs, commands, g, @["calendar", "activities", "act"]).words.len ==
       0
     check complete(headSpec().docs, commands, g, @["import", ""]).kind == okFiles
 

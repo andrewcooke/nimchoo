@@ -10,10 +10,3 @@ leaflet-js-hash = sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=
 leaflet-css = https://unpkg.com/leaflet@1.9.4/dist/leaflet.css
 leaflet-css-hash = sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=
 tiles = https://tile.openstreetmap.org/{z}/{x}/{y}.png
-
-
-# d3 7.9.0 and Observable Plot 0.6.17: the chart of `nch plot`
-d3-js = https://unpkg.com/d3@7.9.0/dist/d3.min.js
-d3-js-hash = sha256-8glLv2FBs1lyLE/kVOtsSw8OQswQzHr5IfwVj864ZTk=
-plot-js = https://unpkg.com/@observablehq/plot@0.6.17/dist/plot.umd.min.js
-plot-js-hash = sha256-Q1gIZGd0B3fdeI1rJ6lc69uu/dUMcwowYBFwc71xNMs=

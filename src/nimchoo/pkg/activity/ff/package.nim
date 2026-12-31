@@ -10,11 +10,9 @@
 ##   values or the name, `--delete` deletes what is listed.  A model's name is written and matched as a tag is (`tags`),
 ##   but is not one.
 ## * **The models selection** (`model_selection`) is a subject's, called `ff` in the views (`subject.nim`; the steps of
-##   `subject/steps`, `--names` its criteria): `nch plot ff` draws the fitness, fatigue and form of each selected model
-##   (`plotframes.nim`; the curves are `curve.nim`, their latest values `stats.nim`), and `nch calendar --shade fitness`
-##   (or fatigue, form) shades the days by the first selected model's (`calendarshades.nim`).  For the activities' views
-##   it offers the impulse of the selected activities, by the first selected model (`selectedimpulse.nim`): a frame of
-##   `nch plot activities`, a bar a day, and the shade `nch calendar --shade impulse`; and a section of the summary of
+##   `subject/steps`, `--names` its criteria): `nch calendar --shade fitness` (or fatigue, form) shades the days by the
+##   first selected model's (`calendarshades.nim`; the curves are `curve.nim`), and `--shade impulse` by the impulse of
+##   the selected activities, by the same model (`selectedimpulse.nim`).  It offers a section of the summary of
 ##   an activity, `ff` (`summarysection.nim`): the ride's impulse, and every model's curves after it; and another,
 ##   `zones` (`zonesection.nim`): the time its heart rate spent in each of the user's zones, worked out when shown.  Its
 ##   values of the activities (`heartvalues.nim`): the average and the highest heart rate, and the impulse (the first
@@ -42,8 +40,8 @@ import ../../spine/user/made
 import ../../registry/upkeep/upkeep
 import
   ./[
-    calendarshades, command, heartvalues, kept, models, plotframes, selectedimpulse,
-    subject, summarysection, zonesection,
+    calendarshades, command, heartvalues, kept, models, selectedimpulse, subject,
+    summarysection, zonesection,
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
@@ -51,8 +49,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     subject.contribution(),
     contribute(upkeepPoint, impulsesTask),
     contribute(userMadePoint, UserMade(setUp: selectForNewUser)),
-  ] & plotframes.contributions() & calendarshades.contributions() &
-    selectedimpulse.contributions() &
+  ] & calendarshades.contributions() & selectedimpulse.contributions() &
     @[
       # (the zones first, next to the other sections whose rows are about parts of the ride)
       zonesection.contribution(),
@@ -62,8 +59,8 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 const package* = Package(
   depends: @[
     "args", "calendar", "db", "readings", "ride", "series", "editable", "time", "fold",
-    "hashing", "importer", "plot", "selection", "subject", "summary", "tags", "ui",
-    "upkeep", "user",
+    "hashing", "importer", "selection", "subject", "summary", "tags", "ui", "upkeep",
+    "user",
   ],
   fragments: @[
     fragment("001-schema.sql").withSeed(seedDefaultModel, seedVersion)

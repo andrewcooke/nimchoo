@@ -446,6 +446,13 @@ have to know of it; watching the file by the system's means, which differ betwee
 The activities in the lists of the pages are short (2026-12-30, the author): when each started, and where, cut at the end.
 Cut in the middle, rides to one place all ended alike.  Pointing at one says all of it.
 
+`nch plot` is gone (2026-12-31, the author).  With the values of a ride on the map, what was left of it was the
+fitness, fatigue and form of the models and the impulse, by day.  These have no place on the map, which is along a ride,
+but the page was not much use for them either; something new for the measures of fitness over time, that also helps to
+set the parameters of the models, is to be thought of later.  `nch calendar --shade` still shows all four.  With it went
+the choice of frames on a command line (`--frames`), the words and flags in a page's address, d3 and Observable Plot.
+The last commit with it is 1c3b3579 (`view/plot`, `ff/plotframes.nim`, `ff/stats.nim`).
+
 There is one map, that of the activities, and it has no frames (2026-12-30, the author).  Those of the climbs and of the
 segments (`nch map climbs`) went, with their bands beside the road (`map-sectors.js`), as the climbs and segments are
 now what picks out parts of the routes; one that no selected ride went over is not to be seen on a map.  With one thing

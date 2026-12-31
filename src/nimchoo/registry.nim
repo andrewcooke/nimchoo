@@ -31,7 +31,6 @@
 ## * `map <pkg/view/map/package.html>`_ - The map: a view of the selected activities, with plots of their values along the way.
 ## * `names <pkg/reference/names/package.html>`_ - Names for places: GeoNames features, and the author's own landmarks.
 ## * `near <pkg/library/near/package.html>`_ - `--from`, `--near` and `--radius`: where a thing is, for the commands that search by place.
-## * `plot <pkg/view/plot/package.html>`_ - A subject over time: `nch plot`, the view that draws the series packages contribute (`plot/frames`).
 ## * `profiling <pkg/library/profiling/package.html>`_ - Timers for finding out where a long job spends its time.
 ## * `ranks <pkg/activity/ranks/package.html>`_ - Ranks: the places of a ride's figures among its rider's own, by period, and their medals.
 ## * `readings <pkg/library/readings/package.html>`_ - What a ride's device measures, named by meaning: heart rate, speed, altitude, ...
@@ -113,7 +112,6 @@ import ./pkg/spine/series/package as pkgSeries
 import ./pkg/spine/user/package as pkgUser
 import ./pkg/view/calendar/package as pkgCalendar
 import ./pkg/view/map/package as pkgMap
-import ./pkg/view/plot/package as pkgPlot
 import ./pkg/view/summary/package as pkgSummary
 
 const packages*: seq[Registered] = inDependencyOrder(
@@ -474,13 +472,6 @@ const packages*: seq[Registered] = inDependencyOrder(
       pgkView,
       "src/nimchoo/pkg/view/map/",
       staticRead("pkg/view/map/package.nim"),
-    ),
-    registered(
-      "plot",
-      pkgPlot.package,
-      pgkView,
-      "src/nimchoo/pkg/view/plot/",
-      staticRead("pkg/view/plot/package.nim"),
     ),
     registered(
       "summary",

@@ -143,7 +143,7 @@ func packagesSpec*(): Spec[Raw] =
         Raw,
         ["--point"],
         "POINT",
-        ~"one extension point (`plot/frames`): who defines it and what it is for, then each contribution in the order they are used, with what it is and the file and line where it is made",
+        ~"one extension point (`calendar/frames`): who defines it and what it is for, then each contribution in the order they are used, with what it is and the file and line where it is made",
         completion = completesFrom(completePoints),
         body = (p.point = value; fine),
       ),
@@ -223,8 +223,8 @@ func pkgList(names: seq[string], between = ", "): Line =
     result.add ~"<code {n}>"
 
 func counted(names: seq[string]): seq[string] =
-  ## Each name once, in the order first given, with how many times it is there ("plot/frames ×2"); each kept on one line
-  ## when wrapped.  The one way a list of names is counted (`namedList` draws it).
+  ## Each name once, in the order first given, with how many times it is there ("db/functions ×2"); each kept on one
+  ## line when wrapped.  The one way a list of names is counted (`namedList` draws it).
   var seen: seq[string]
   var times: seq[int]
   for n in names:
@@ -372,7 +372,7 @@ func pointNote(name, module, holds: string, kind = none(PtKind)): Line =
   if kind.isSome:
     parts.add ~"<em {ptKinds[kind.get].name}>"
   if module.split('/', 1)[^1] != name & ".nim":
-    # (the module is said with its pgkind: "view/plot/frames.nim")
+    # (the module is said with its pgkind: "view/calendar/frames.nim")
     parts.add ~"in <file {module}>"
   if holds.len > 0:
     parts.add ~"each a <code {holds}>"

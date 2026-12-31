@@ -87,14 +87,9 @@ proc ask(
     except OSError, IOError, TimeoutError, ValueError:
       none(tuple[code: int, body: string])
 
-func pageUrl(port: int, path, query, token: string): string =
+func pageUrl(port: int, command, token: string): string =
   ## The address that opens a page (with the token once, which the server turns into a cookie).
-  let q =
-    if query.len > 0:
-      query & "&"
-    else:
-      ""
-  fmt"http://localhost:{port}/{path}?{q}token={token}"
+  fmt"http://localhost:{port}/{command}?token={token}"
 
 proc showPage(g: Globals, url: string, start: bool) =
   ## Print the page's address and, unless only starting, open the browser at it.
@@ -221,12 +216,9 @@ proc startServer(
   except ValueError:
     raiseAssert "the server says its port"
 
-proc serveWeb*(
-    g: Globals, command: string, o: WebOptions, cacheDir, path, query: string
-): int =
+proc serveWeb*(g: Globals, command: string, o: WebOptions, cacheDir: string): int =
   ## Open a page, starting the server if none of ours answers on the port.  `cacheDir` is the cache directory: the
-  ## token is kept there, and what is served is in its `user/` part.  `path` is the address without its first slash
-  ## ("map/climbs") and `query` what it says about the look of the page, e.g. "hourly=1" (empty: the defaults).
+  ## token is kept there, and what is served is in its `user/` part.
   let name = "nch " & command
   if o.port != 0:
     let known = loadToken(cacheDir, false)
@@ -243,7 +235,7 @@ proc serveWeb*(
       )
     case found.kind
     of fkOurs:
-      showPage(g, pageUrl(o.port, path, query, known.token), o.start)
+      showPage(g, pageUrl(o.port, command, known.token), o.start)
       if o.start:
         g.show(osErr, ~"(the server was already running, on port {o.port})")
       return exitOk
@@ -271,7 +263,7 @@ proc serveWeb*(
         else: ""
       ),
     )
-  showPage(g, pageUrl(started.port, path, query, t.token), o.start)
+  showPage(g, pageUrl(started.port, command, t.token), o.start)
   g.tell(
     osOut,
     ~"(the server goes on in the background, for the pages of `nch`: `{name} --stop` stops it)",

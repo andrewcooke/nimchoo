@@ -13,9 +13,9 @@ func list(name, metavar: string): OptDoc =
 
 let free = @[flag("-h", "--help"), flag("-y", "--yes", "--no")]
 
-# (the modes of plot, climbs and activities, as they were written before they were the commands' own)
+# (modes like those of a page, of the climbs and of the activities)
 
-let plotDocs =
+let pageDocs =
   @[
     one("--after", "DAY"),
     one("--before", "DAY"),
@@ -31,8 +31,8 @@ let plotDocs =
   ] & free
 
 let view = "[SUBJECT] [--after DAY] [--before DAY]"
-let plot = grammarOf(
-  plotDocs,
+let page = grammarOf(
+  pageDocs,
   "SUBJECT",
   @[
     mode(view & " [--start] [--port N] [--new-token]", ~"show the page"),
@@ -160,10 +160,10 @@ proc said(g: Grammar, docs: seq[OptDoc], line: string): string =
 
 suite "modes":
   test "a command line that fits finds its mode":
-    check plot.said(plotDocs, "ff --after 2026-01-01") == "fits 0"
-    check plot.said(plotDocs, "--file --frames a b") == "fits 1"
-    check plot.said(plotDocs, "ff --worker --frame x --activity 3") == "fits 2"
-    check plot.said(plotDocs, "--stop --port 8") == "fits 3"
+    check page.said(pageDocs, "ff --after 2026-01-01") == "fits 0"
+    check page.said(pageDocs, "--file --frames a b") == "fits 1"
+    check page.said(pageDocs, "ff --worker --frame x --activity 3") == "fits 2"
+    check page.said(pageDocs, "--stop --port 8") == "fits 3"
     check climbs.said(climbDocs, "") == "fits 0"
     check climbs.said(climbDocs, "--names x --radius 3km --from a --within --select") ==
       "fits 1"
@@ -223,7 +223,7 @@ suite "modes":
       let got =
         case command
         of 0:
-          plot.said(plotDocs, line)
+          page.said(pageDocs, line)
         of 1:
           climbs.said(climbDocs, line)
         else:
@@ -290,7 +290,7 @@ suite "modes":
     check g.said(docs, "a --points") == "`--points` takes no package"
 
   test "no two modes overlap and every option can be given":
-    for g in [plot, climbs, activities]:
+    for g in [page, climbs, activities]:
       check g.overlaps.len == 0
       check g.unused.len == 0
 
@@ -298,11 +298,11 @@ suite "modes":
     let t = typed(climbDocs, "--edit X")
     check climbs.stillOpen(t, 16) # --auto
     check not climbs.stillOpen(t, 8) # --select
-    check not plot.stillOpen(typed(plotDocs, "--stop"), 2) # --frames
-    check not plot.stillOpen(typed(plotDocs, ""), 3) # --frame: only the hidden worker
-    check not plot.positionalOpen(typed(plotDocs, "--stop"))
-    check plot.positionalOpen(typed(plotDocs, "--file"))
-    check not plot.positionalOpen(typed(plotDocs, "ff"))
+    check not page.stillOpen(typed(pageDocs, "--stop"), 2) # --frames
+    check not page.stillOpen(typed(pageDocs, ""), 3) # --frame: only the hidden worker
+    check not page.positionalOpen(typed(pageDocs, "--stop"))
+    check page.positionalOpen(typed(pageDocs, "--file"))
+    check not page.positionalOpen(typed(pageDocs, "ff"))
 
   test "a line that names what is not there is a bug":
     expect AssertionDefect:

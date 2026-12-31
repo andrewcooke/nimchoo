@@ -65,12 +65,3 @@ suite "clock spans: a time is the whole of what it says":
       "9:30", "2025-11-03T25:00", "27/08/2018", "2025-11-03T09", "1..2..3", "....2025",
     ]:
       check parseClockSpan(bad).isNone
-  test "days: a day, a month or a year, or a range of them; not a time within a day":
-    check parseDays("2025") == parseClockSpan("2025")
-    check parseDays("2025-11..2026-02") == parseClockSpan("2025-11..2026-02")
-    check parseDays("..2025-11-03") == parseClockSpan("..2025-11-03")
-    for bad in [
-      "14:00", "2025-11-03T09:30", "2025-11-03 09:30", "2025..14:00", "2026..2025", "",
-      "..",
-    ]:
-      check parseDays(bad).isNone

@@ -1,17 +1,15 @@
 ## The impulse of the selected activities, worked out with the first selected model (by name, as the author chose), for
-## the views of the activities: a frame of the plot (`plot/frames`, bars a day) and a shade of the calendar
-## (`calendar/shades`).  Of the selected activities, those the model counts (`impulses.countedSql`), as everywhere a
-## ride's impulse is shown.  The impulses that are lacking are worked out first (the task `impulses`, which writes
-## `impulse`).
+## the calendar's shade (`calendar/shades`).  Of the selected activities, those the model counts
+## (`impulses.countedSql`), as everywhere a ride's impulse is shown.  The impulses that are lacking are worked out first
+## (the task `impulses`, which writes `impulse`).
 
-import std/[algorithm, options, strformat, tables]
+import std/[options, strformat]
 import ../../../core/[errors, extension, line, markup]
 import ../../resource/db/[sqltext, statement]
 import ../../spine/selection/selection
 import ../../spine/user/session
-import ../../view/calendar/frames as calendar
-import ../../view/plot/frames as plot
-import ./[calc, curve, impulses]
+import ../../view/calendar/frames
+import ./[calc, impulses]
 
 {.push raises: [].}
 
@@ -41,25 +39,6 @@ proc selectedImpulses*(
       .with("model", m.id) & selectedSql(st.userId) & " order by i.centre_epoch",
   )
 
-proc makeImpulse(
-    st: Session, period: Period
-): PlotData {.nimcall, raises: [StoreError].} =
-  ## The impulse of each day, a bar a day.
-  let got = selectedImpulses(st)
-  result.warnings = got.warnings
-  if got.model.isNone:
-    return
-  var byDay: Table[int64, float] # the start of the day -> the sum of its impulses
-  for (t, v) in got.lumps:
-    let day = dayStart(civilOf(t, period.zone), period.zone)
-    byDay.mgetOrPut(day, 0.0) += v
-  var s = Series(name: got.model.get.name)
-  for d, v in byDay.pairs:
-    if period.inPeriod(d):
-      s.points.add (d, v)
-  s.points.sort()
-  result.series.add s
-
 proc makeImpulseShade(
     st: Session, intervals: seq[Interval]
 ): ShadeData {.nimcall, raises: [StoreError].} =
@@ -78,33 +57,16 @@ proc makeImpulseShade(
       result.values[k] += v
 
 proc contributions*(): seq[Contribution] =
-  ## The impulse of the selected activities, offered to the plot of the activities as a frame and to the calendar as a
-  ## shade.
-  let summary =
-    ~"the impulse of the selected activities each day, by the first selected model"
+  ## The impulse of the selected activities, offered to the calendar as a shade.
   @[
-    contribute(
-      plotFramePoint,
-      PlotFrame(
-        subject: "activities",
-        name: "impulse",
-        summary: summary,
-        shown: true,
-        readsSelection: true,
-        tables: selectionImpulseTables,
-        unit: "impulse per day",
-        mark: mkBar,
-        make: makeImpulse,
-      ),
-    ),
     contribute(
       calendarShadePoint,
       CalendarShade(
         name: "impulse",
-        summary: summary,
+        summary: ~"the impulse of the selected activities each day, by the first selected model",
         kind: skDaily,
         tables: selectionImpulseTables,
         make: makeImpulseShade,
       ),
-    ),
+    )
   ]

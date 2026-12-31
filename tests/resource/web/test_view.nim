@@ -65,7 +65,6 @@ suite "a view, as its web options ask":
   proc viewOf(called: ref seq[string], stop = false): View =
     View(
       command: "map",
-      address: "map/x",
       nothing: proc(): Option[int] {.closure, raises: [].} =
         called[].add "nothing"
         (if stop: some(exitOk) else: none(int)),

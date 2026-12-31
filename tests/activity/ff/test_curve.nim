@@ -1,22 +1,10 @@
-import std/[math, options, times, unittest]
+import std/[math, unittest]
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/spine/user/zones
 import nimchoo/pkg/activity/ff/[calc, curve]
 
 proc near(a, b: float, eps = 1e-9): bool =
   abs(a - b) <= eps
-
-template fixedZone(zoneName: string, east: int): Timezone =
-  ## A timezone with a fixed offset east of UTC, in seconds.
-  newTimezone(
-    zoneName,
-    proc(t: Time): ZonedTime {.tags: [], raises: [].} =
-      ZonedTime(utcOffset: -east, isDst: false, time: t),
-    proc(adj: Time): ZonedTime {.tags: [], raises: [].} =
-      ZonedTime(
-        utcOffset: -east, isDst: false, time: adj - initDuration(seconds = east)
-      ),
-  )
 
 suite "model: the curves":
   test "one lump fades as exp(-time / tau)":
@@ -40,12 +28,6 @@ suite "model: the curves":
   test "a longer decay time is slower":
     let imp = @[(0'i64, 1.0)]
     check curveAt(imp, 42, [86400'i64])[0] > curveAt(imp, 7, [86400'i64])[0]
-  test "the ends of the days, from the day of the first instant to the last day":
-    check dayEnds(5000, 86400 * 2, utc()) == @[86400'i64, 86400 * 2, 86400 * 3]
-    check dayEnds(86400 * 3, 86400 * 2, utc()).len == 0
-    let santiago = fixedZone("-03", -3 * 3600)
-    check dayEnds(3600, -86400, santiago) ==
-      @[3 * 3600'i64] # (01:00 UTC on 1 January is 22:00 on 31 December in Santiago)
 
 suite "model: one lump a stretch is as good as a fine integration":
   test "two hours of varied heart rate, in three stretches with pauses":
@@ -72,20 +54,3 @@ suite "model: one lump a stretch is as good as a fine integration":
       let b = curveAt(fine, tau, times)
       for k in 0 ..< times.len:
         check abs(a[k] - b[k]) <= 1e-4 * b[k]
-
-suite "model: where a curve is drawn":
-  test "the end of each day, and either side of each lump, within the period":
-    let lumps = @[(86400'i64 + 3600, 5.0), (86400'i64 * 2 + 7200, 1.0)]
-    check sampleTimes(lumps, none(int64), 86400 * 4, utc()) ==
-      @[
-        86400'i64 + 3599,
-        86400 + 3600,
-        86400 * 2,
-        86400 * 2 + 7199,
-        86400 * 2 + 7200,
-        86400 * 3,
-        86400 * 4,
-      ]
-    check sampleTimes(lumps, some(86400'i64 * 2), 86400 * 3, utc()) ==
-      @[86400'i64 * 2, 86400 * 2 + 7199, 86400 * 2 + 7200, 86400 * 3]
-    check sampleTimes(@[], none(int64), 86400, utc()).len == 0

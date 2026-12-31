@@ -217,21 +217,6 @@ suite "serve handler: pages":
       check handle(s, port, get(bad)).code == 404
     check s.fake.calls.len == 0
 
-suite "serve handler: the second command":
-  test "plot: a frame is made again for each request, and its CSV is served as text/csv":
-    let s = setup("plot")
-    let csv = "plot-ff-form-to-2018-09-05"
-    writeFile(s.cache / (csv & ".csv"), "time,series,value\n")
-    s.fake.result = WorkerResult(stdout: s.cache / (csv & ".csv") & "\n")
-    let r = handle(s, port, get("/plot/ff?days=..2018-09-05&frame=form"))
-    check r.code == 200 and r.header("Content-Type") == "text/csv; charset=utf-8"
-    check r.body == "time,series,value\n"
-    check s.fake.calls[^1] ==
-      @[
-        "--db", "/x/y.db", "plot", "--worker", "ff", "--days", "..2018-09-05",
-        "--frame", "form",
-      ]
-
 suite "serve handler: files":
   test "a file of the cache, with its type":
     let s = setup("files")

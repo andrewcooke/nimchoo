@@ -35,27 +35,22 @@ type
 
   WebPage* = object
     ## A command the server may run for a page, as a package offers it (the point `webPagePoint`): the command
-    ## and the options it may be given.
+    ## and the options it may be given: its address is `/COMMAND`.
     command*: string
-    word*: Validator
-      ## nil: the address is `/COMMAND`.  Else it may be `/COMMAND/WORD` (a subject: `/map/climbs`), and the word, if it
-      ## passes, is the command's first argument
     options*: seq[PageOption]
-    flags*: seq[string] ## `?name=1` becomes `--name`
     args*: ArgsDoc
       ## the command's arguments and modes: what an address comes to must fit the worker's mode, as the command parses
       ## it
 
-func pageOf*[P](command: string, spec: Spec[P], word: Validator = nil): WebPage =
+func pageOf*[P](command: string, spec: Spec[P]): WebPage =
   ## The page a command offers the server, made from its modes: the options of the hidden one (the worker's) but
-  ## `--worker`, each a flag or a value with its check.  What the server will pass on is then what the command parses,
-  ## and nothing else.  `word`: the check of the word after the command in the address, for a command that has one (`map
-  ## SUBJECT`).
+  ## `--worker`, each a value with its check.  What the server will pass on is then what the command parses, and nothing
+  ## else.
   let args = spec.argsDoc
   let grammar = grammarOf(args)
   let worker = grammar.hiddenMode
   doAssert worker.isSome, "a page's command has a mode for its worker: " & command
-  result = WebPage(command: command, word: word, args: args)
+  result = WebPage(command: command, args: args)
   for k in grammar.allowedIn(worker.get):
     let o = spec.opts[k]
     if "--worker" in o.names:
@@ -64,17 +59,15 @@ func pageOf*[P](command: string, spec: Spec[P], word: Validator = nil): WebPage 
     doAssert long.len > 0
     let name = long[0][2 .. ^1]
     case o.arity
-    of aFlag:
-      result.flags.add name
     of aOne:
       doAssert o.valid.ok != nil,
         "an option of a page's address needs a check for its value: " & name
       result.options.add PageOption(name: name, valid: o.valid.ok)
-    of aOptional, aPair, aList, aListOrNone:
-      raiseAssert "an option of a page's address has one value or none: " & name
+    of aFlag, aOptional, aPair, aList, aListOrNone:
+      raiseAssert "an option of a page's address has one value: " & name
 
 const webPagePoint* = extensionPoint(WebPage, "web/pages")
-  ## The pages the server may run, offered by the packages that have them (`map`, `plot`).
+  ## The pages the server may run, offered by the packages that have them (`map`).
 
 const
   maxTarget = 8000
@@ -185,29 +178,20 @@ func isStamp*(value: string): bool =
   ## Whether it may be what the database was at a time (`handler.stampOf`).
   value.len <= 120 and value.allCharsInSet({'0' .. '9', '.', '-'})
 
-func plainNumber*(value: string): bool =
-  ## Digits and at most one dot, not starting or ending with it, up to 8 characters.
-  isOptionValue(value) and value.len in 1 .. 8 and value.allIt(it in {'0' .. '9', '.'}) and
-    value.count('.') <= 1 and value[0] != '.' and value[^1] != '.'
-
 func route*(t: Target, pages: seq[WebPage]): Option[Route] =
-  ## What a request is for: a file of the cache directory (`/files/NAME`), or a command (`/COMMAND?option=value...`, or
-  ## `/COMMAND/WORD?...` if the page takes a word) that a page offers, with only its options, each once.
+  ## What a request is for: a file of the cache directory (`/files/NAME`), or a command (`/COMMAND?option=value...`)
+  ## that a page offers, with only its options, each once.
   let segments = t.path.split('/') # "/a/b" -> ["", "a", "b"]
   if segments.len == 3 and segments[0] == "" and segments[1] == "files":
     if t.query.len == 0 and isCacheFileName(segments[2]):
       return some(Route(isFile: true, fileName: segments[2]))
     return none(Route)
-  if segments.len notin 2 .. 3 or segments[0] != "":
+  if segments.len != 2 or segments[0] != "":
     return none(Route)
   for page in pages:
     if segments[1] != page.command:
       continue
     var args: seq[string]
-    if segments.len == 3:
-      if page.word == nil or not page.word(segments[2]):
-        return none(Route)
-      args.add segments[2]
     var seen: seq[string]
     for (k, v) in t.query:
       if k == tokenParam:
@@ -215,18 +199,10 @@ func route*(t: Target, pages: seq[WebPage]): Option[Route] =
       if k in seen:
         return none(Route)
       seen.add k
-      if k in page.flags:
-        if v != "1":
-          return none(Route)
-        args.add "--" & k
-      else:
-        let option = page.options.filterIt(it.name == k)
-        if option.len == 0:
-          return none(Route)
-        args.add "--" & k
-        if not option[0].valid(v):
-          return none(Route)
-        args.add v
+      let option = page.options.filterIt(it.name == k)
+      if option.len == 0 or not option[0].valid(v):
+        return none(Route)
+      args.add ["--" & k, v]
     # (what the options go with is the command's: what does not fit its worker is refused here, not by the worker)
     let fits = grammarOf(page.args).match(
         readWords(page.args.options, @["--worker"] & args).typed

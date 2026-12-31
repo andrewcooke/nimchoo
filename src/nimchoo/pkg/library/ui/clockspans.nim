@@ -1,4 +1,4 @@
-## A span of time as a person writes it (`nch activities --starts`, `nch plot --days`).  Pure: the times are read as
+## A span of time as a person writes it (`nch activities --starts`).  Pure: the times are read as
 ## they are written, on a clock whose zone the caller chooses, so no zone is needed to read them.
 ##
 ## * a time written to a precision means the whole of it: `2025` the year, `2025-11` the month, `2025-11-03` the day,
@@ -6,8 +6,7 @@
 ##   time is in UTC, whatever the clock's zone (`utc`);
 ## * a time of day alone (`14:00`, `06:00:30`) is that minute (second) on any day;
 ## * `a..b` is from the start of `a` to the end of `b`, `a..` and `..b` are open; the two ends are of one kind (dates,
-##   or times of day); a range of times of day may pass midnight (`22:00..02:00`), one of dates may not go backwards;
-## * `parseDays` reads only days, months and years (and ranges of them).
+##   or times of day); a range of times of day may pass midnight (`22:00..02:00`), one of dates may not go backwards.
 ##
 ## Each is a span of the clock's text, from `lo` (included) to `hi` (not), as SQLite writes a time (`2025-11-03
 ## 09:30:00`; a time of day is its last eight characters), so that a comparison of texts is a comparison of times.
@@ -72,13 +71,12 @@ func readAs(s, form: string): Option[DateTime] =
       discard
   none(DateTime)
 
-func momentOf(s: string, days = false): Option[Moment] =
-  ## One end, as written; none if it is not a date, a date and time, or a time of day (`days`: a day, a month or a
-  ## year).
+func momentOf(s: string): Option[Moment] =
+  ## One end, as written; none if it is not a date, a date and time, or a time of day.
   let utc = s.endsWith('Z')
   let clock = (if utc: s[0 ..^ 2] else: s)
   for (form, lasts) in dateForms:
-    if (days and 'H' in form) or (utc and 'H' notin form):
+    if utc and 'H' notin form:
       continue
     let t = readAs(clock, form)
     if t.isSome:
@@ -91,8 +89,6 @@ func momentOf(s: string, days = false): Option[Moment] =
             next: clockText(t.get + lasts),
           )
         )
-  if days:
-    return none(Moment)
   for (form, lasts) in timeForms:
     let t = readAs("2000-01-01 " & s, "yyyy-MM-dd " & form)
     if t.isSome:
@@ -111,10 +107,12 @@ func momentOf(s: string, days = false): Option[Moment] =
         )
   none(Moment)
 
-func spanOf(s: string, days: bool): Option[ClockSpan] =
+func parseClockSpan*(s: string): Option[ClockSpan] =
+  ## One time, or a range of them; none if it cannot be read, its ends are of different kinds, or a range of dates goes
+  ## backwards.
   let e = ends(s)
   if e.isNone:
-    let m = momentOf(s, days)
+    let m = momentOf(s)
     if m.isNone:
       return none(ClockSpan)
     return some(
@@ -127,12 +125,12 @@ func spanOf(s: string, days: bool): Option[ClockSpan] =
     return none(ClockSpan)
   let lo =
     if a.len > 0:
-      momentOf(a, days)
+      momentOf(a)
     else:
       none(Moment)
   let hi =
     if b.len > 0:
-      momentOf(b, days)
+      momentOf(b)
     else:
       none(Moment)
   if (a.len > 0 and lo.isNone) or (b.len > 0 and hi.isNone):
@@ -151,16 +149,6 @@ func spanOf(s: string, days: bool): Option[ClockSpan] =
       hi: (if hi.isSome: some(hi.get.next) else: none(string)),
     )
   )
-
-func parseClockSpan*(s: string): Option[ClockSpan] =
-  ## One time, or a range of them; none if it cannot be read, its ends are of different kinds, or a range of dates goes
-  ## backwards.
-  spanOf(s, false)
-
-func parseDays*(s: string): Option[ClockSpan] =
-  ## A day, a month or a year, or a range of them (`2025-11..2026-02`, `2025..`); none as `parseClockSpan`, and for a
-  ## time of day or a time within a day.
-  spanOf(s, true)
 
 func isMixed*(s: string): bool =
   ## Whether `s` is a range whose ends can each be read, but are of different kinds (a date and a time of day).

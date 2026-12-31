@@ -141,7 +141,7 @@ every command follows:
   collection (`activities`, `climbs`, `segments`, `users`, `ff`,
   `landmarks`, `tags`): `TYPE [which ones] [action]`; a named type takes a NAME,
   activities take criteria or the selection.  **commands about things
-  outside the database are singular** (`map`, `plot`, `calendar`,
+  outside the database are singular** (`map`, `calendar`,
   `fit`, `log`, `cache`, `db`, `import`).  **`nch` alone is the
   summary**: the selected activities one at a time in the window,
   exploring the selection the commands set (it never changes it), with
@@ -156,7 +156,7 @@ every command follows:
   no `-f`.  even with `-y` there is a pause before deleting unless two
   `-y` are provided.
   
-* **a view shows a subject** (`plot`, `calendar`, and the summary,
+* **a view shows a subject** (`calendar`, and the summary,
   `nch` alone, which reaches the other subjects by jumps), or, for
   `map`, always the selected activities (the climbs and segments
   selected are filters on it), from what the packages contribute;

@@ -116,30 +116,9 @@ suite "serve request: what is asked for":
     check route(target("/map")).get.args.len == 0
     check route(target("/map?token=T&data=heat")).get.args ==
       @["--data", "heat"] # (the token is not an option)
-  test "a command that takes a word has it after a slash, once, if it passes the check":
-    let r = route(target("/plot/climbs?frame=heat")).get
-    check r.command == "plot" and r.args == @["climbs", "--frame", "heat"]
-    check route(target("/plot/climbs")).get.args == @["climbs"]
-    check route(target("/map/climbs")).isNone # (the map takes none)
+  test "an address is of a command alone, with no word after it; and a list is never in one":
     for bad in [
-      "/plot/", "/plot/Climbs", "/plot/a-b", "/plot/a/b", "/plot/..", "/plot/%2e%2e",
-      "/plot/a%2Fb", "/ff/default", "/ff/", "/files",
-    ]:
-      check route(target(bad)).isNone
-  test "a list is never in an address: the frames of a plot are chosen on its page":
-    for bad in ["/plot?frames=heat", "/plot?frames=form,heat", "/map?data=heat,path"]:
-      check route(target(bad)).isNone
-  test "plot: the subject, the period and the frame":
-    let r = route(target("/plot/ff?days=2018-08..2018-09&frame=form")).get
-    check r.command == "plot"
-    check r.args == @["ff", "--days", "2018-08..2018-09", "--frame", "form"]
-    check route(target("/plot")).get.args.len == 0
-  test "plot: no other option or value":
-    for bad in [
-      "/plot?file=1", "/plot?worker=1", "/plot?port=1", "/plot?frames=form",
-      "/plot?days=yesterday", "/plot?days=2018-8-1", "/plot?days=2018-08-0x",
-      "/plot?days=2018-08-01%2010:00", "/plot?after=2018-08-01", "/plot?model=x",
-      "/plot/FF", "/plot/ff/x", "/plot?frame=a,b", "/ff", "/Plot",
+      "/map/climbs", "/map/..", "/map/%2e%2e", "/files", "/map?data=heat,path"
     ]:
       check route(target(bad)).isNone
   test "what the options go with is the command's modes: an address that the worker would refuse is refused":
@@ -177,7 +156,7 @@ suite "serve request: what is asked for":
 suite "web: the commands it may run":
   test "are commands the registry has":
     let names = registry.commands.mapIt(it.name)
-    check pages.len == 2
+    check pages.len == 1
     for page in pages:
       check page.command in names
   test "no two pages have one command name":

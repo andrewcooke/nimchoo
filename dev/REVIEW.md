@@ -31,8 +31,7 @@ For the author to decide:
 2. Tests of the JavaScript with node inside `nimble test` (0.75 s; node is then needed), and a tool that runs a few
    scenes in Firefox before a review (4).  Against writing it in Nim: 125 KB in place of 10, and up to 17 times slower.
 3. Rules for the JavaScript in `CLAUDE.md` (6), and the state of the map's page in one place (3).
-4. `nch plot` drawn by the same code as the map's plots, without d3 and Observable Plot: it would look a little
-   different (3).
+4. (Done: `nch plot` is gone, 2026-12-31, so the frames' machinery of `subject/views` is too.)
 5. Delete the two broken tools, or mend `gatetruth` (2).
 6. Whether these are used: `nch map --file`, `nch plot --file --frames`, `map-style.json` (2).
 7. "No ids anywhere": hide the options meant for programs from the help, or reword the rule (6).

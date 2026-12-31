@@ -60,7 +60,7 @@ suite "map: the command line":
 
 suite "map: the page the server may run":
   test "it is made from the options marked as allowed in an address, which it checks as they do":
-    check mapPage.command == "map" and mapPage.word == nil and mapPage.flags.len == 0
+    check mapPage.command == "map"
     check mapPage.options.mapIt(it.name) == @["data", "things"]
     let data = mapPage.options[0].valid
     check data("path") and not data("") and not data("Path") and not data("path,places")

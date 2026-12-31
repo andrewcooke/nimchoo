@@ -61,7 +61,7 @@ template webOptions*(P: typedesc, field: untyped, page, data: string): seq[Opt[P
     customFlag(
       P,
       ["--worker"],
-      ~"for programs: make the web page, or with `--frame` the data of one frame, and print its path, then what the frame said of its data (a warning to a line), and nothing else",
+      ~"for programs: make the web page, or with `--data` data of it, and print its path, then what is said of the data (a warning to a line), and nothing else",
       body = (p.field.worker = true; fine),
     ),
     custom(
@@ -88,9 +88,9 @@ template webOptions*(P: typedesc, field: untyped, page, data: string): seq[Opt[P
   ]
 
 func webModes*(view, file, worker: string): seq[Mode] =
-  ## The modes of a view, one for each `WebKind`: `view` is the part every mode but `--stop` takes (the subject and what
-  ## the page is of: `[SUBJECT] [--days DAYS]`), `file` what `--file` takes besides, `worker` what the worker takes
-  ## besides (the options of the page's address: `[--frame FRAME]`).  A line a page's address makes fits the worker's
+  ## The modes of a view, one for each `WebKind`: `view` is the part every mode but `--stop` takes (what the
+  ## page is of), `file` what `--file` takes besides, `worker` what the worker takes
+  ## besides (the options of the page's address: `[--data NAME]`).  A line a page's address makes fits the worker's
   ## mode, as `view` is the same.
   @[
     wkServe:

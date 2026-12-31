@@ -57,7 +57,7 @@ const pgKinds*: array[PgKind, tuple[name, what: string]] = [
   ),
   pgkView: (
     "view",
-    "shows a subject (a map, a plot, a calendar, a summary) from what other packages give it, knowing none of them",
+    "shows a subject (a map, a calendar, a summary) from what other packages give it, knowing none of them",
   ),
 ] ## the name of each pgkind (the directory of its packages), and what it is
 

@@ -29,11 +29,11 @@ const
     });
   }
 """
-    ## the script both pages fetch their frames with (`{{{fetch-frame}}}` in their templates)
+    ## the script a page fetches its data with (`{{{fetch-frame}}}` in their templates)
 
 const
   controlsJs* = staticRead("controls.js")
-    ## the panel over a page that its frames and things are ticked in (`{{{controls}}}` in the script of a template)
+    ## the panel over a page that its things are ticked in (`{{{controls}}}` in the script of a template)
   controlsCss* = staticRead("controls.css") ## its look (`{{{controls-css}}}`)
 
 func scriptJson*(json: string): string =

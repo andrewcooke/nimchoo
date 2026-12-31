@@ -86,7 +86,7 @@
 ## `TimeSpan` in seconds; `m` is metres in a distance and minutes in a duration: the option's kind says which).  A range
 ## (`40km..`, `42km~2km`, `latest~10%`) is read by `ranges`; a figure of a kind (`quantity`: a distance, a time, a
 ## height, a gradient, a count) is written (in a cell and as a total) and read in a range, one way for its kind.  A span
-## of time as written (`2025-11`, `2025-11..2026-02`, `06:00..09:00`: `nch activities --starts`, `nch plot --days`) is
+## of time as written (`2025-11`, `2025-11..2026-02`, `06:00..09:00`: `nch activities --starts`) is
 ## read by `clockspans`.
 ##
 ## **Drawings** (`braille`).  A picture in text is drawn in braille, a character a cell of 2 dots across and 4 down, so

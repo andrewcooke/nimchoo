@@ -10,11 +10,10 @@ suite "libraries: the file of CDN libraries":
   test "the built-in file has what the pages use":
     let libs = parseLibraries(librariesBundle.data).toTable
     for name in [
-      "leaflet-js", "leaflet-js-hash", "leaflet-css", "leaflet-css-hash", "tiles",
-      "d3-js", "d3-js-hash", "plot-js", "plot-js-hash",
+      "leaflet-js", "leaflet-js-hash", "leaflet-css", "leaflet-css-hash", "tiles"
     ]:
       check libs.hasKey(name)
-    for name in ["leaflet-js", "leaflet-css", "d3-js", "plot-js"]:
+    for name in ["leaflet-js", "leaflet-css"]:
       check libs[name].startsWith("https://unpkg.com/")
         # (the only place the server's policy allows scripts and styles from)
       check libs[name & "-hash"].startsWith("sha256-") and

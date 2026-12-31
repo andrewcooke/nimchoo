@@ -116,7 +116,7 @@ func countsSql(model, activity: string): string =
 func countedSql*(model: string): string =
   ## The impulses `i` in the model `model` (an SQL expression) of the activities it counts (those with a tag matching
   ## each of its patterns), each with its activity `ia`, as what follows `from`, ending in a `where` that more may
-  ## follow with `and`.  The one way a ride's impulse is read, so that the listing, the plot, the calendar and the
+  ## follow with `and`.  The one way a ride's impulse is read, so that the listing, the calendar and the
   ## summary agree.
   "impulse i join activity ia on ia.id = i.activity_id where i.model_id = " & model &
     " and " & countsSql(model, "ia")
@@ -193,7 +193,7 @@ proc ensureImpulses*(st: Session, ms: seq[Model]): seq[Line] {.raises: [StoreErr
         faults[id] = (flat, spikes)
   faultLines(st.db, faults)
 
-func noModel*(what: string): Line =
+func noModel(what: string): Line =
   ## The warning when no model is selected: there is no `what` (impulse, fitness ...) to show.
   ~"no model is selected, so there is no {what} to show (see `nch ff --select`)"
 

@@ -1,7 +1,6 @@
-## What every view (`map`, `plot`) does with its web options, written once: `--stop` stops the server; serving checks
-## that there is something to show and serves the page's address; the worker makes the page, or the data of one frame
-## (which the page fetches); `--file` makes the files of the frames.  A view says how to make each, and makes the files
-## of its frames with `makeFrameFiles`.
+## What every view with a page (`map`) does with its web options, written once: `--stop` stops the server; serving
+## checks that there is something to show and serves the page's address; the worker makes the page, or data of it (which
+## the page fetches); `--file` makes the files.  A view says how to make each, with `makeFrameFiles`.
 
 import std/options
 import ../../../core/[errors, globals, line, markup]
@@ -26,14 +25,12 @@ type
 
   View* = object ## How a view makes what is asked of it.
     command*: string ## "map"
-    address*: string ## the page's, without its first slash: "plot/ff"
-    query*: string ## what the address says besides ("days=2026-11-01.."): "" for nothing
     nothing*: proc(): Option[int] {.closure, raises: [].}
       ## before serving or `--file`: some status to stop with (an empty selection, said), or none to go on
     page*: proc(dir: string): Made {.closure, raises: [].}
       ## the worker: make the page in `dir` (the user part of the cache)
     data*: proc(name, dir: string): Made {.closure, raises: [].}
-      ## the worker: make the data of a name in `dir`, which the page fetches (a frame of a plot)
+      ## the worker: make the data of a name in `dir`, which the page fetches (the routes)
     files*: proc(dir: string): Made {.closure, raises: [].}
       ## `--file`: make the files of the frames in `dir` (and say what goes with them)
     asked*: Option[string] ## the name of the data asked of the worker
@@ -103,8 +100,6 @@ proc runView*(g: Globals, mode: WebMode, v: View): int =
       v.command,
       WebOptions(port: mode.port, start: mode.start, newToken: mode.newToken),
       dir.get,
-      v.address,
-      v.query,
     )
   of wkWorker, wkFile:
     if mode.kind == wkFile:

@@ -44,7 +44,7 @@ import ./activity/climbs/test_params as climbsParams
 import
   ./activity/ff/[
     test_calc, test_calendarshades, test_curve, test_impulses, test_selectedimpulse,
-    test_stats, test_summarysection, test_zonesection,
+    test_summarysection, test_zonesection,
   ]
 import ./activity/ff/test_completion as ffCompletion
 import ./activity/ff/test_params as ffParamsTest
@@ -172,8 +172,6 @@ import ./view/calendar/test_calendar
 import ./view/calendar/test_command as calendarCommandTests
 import ./view/calendar/test_frames as calendarFrames
 import ./view/map/[test_command, test_lines, test_page, test_params, test_web]
-import ./view/plot/test_command as plotCommandTest
-import ./view/plot/test_params as plotParamsTest
 import ./view/summary/[test_blocks, test_layout]
 import ./view/summary/test_command as summaryCommand
 {.pop.}

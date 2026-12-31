@@ -25,7 +25,7 @@
 ##   database that `db --delete` leaves; it is run before and after every import.
 ## * **Recording what is read and written**: `startRecording()`, `recordedWrites()` and `stopRecording()` (`access.nim`)
 ##   note the tables the authorizer sees read and written, so that a test can check what a view declares it reads
-##   (`plot/frames`) and a task of `upkeep/tasks` that it writes.
+##   (`calendar/frames`) and a task of `upkeep/tasks` that it writes.
 ## * `db` makes the table `fragment` and SpatiaLite's metadata, which no package owns.  `nch db` says where the
 ##   database is and how big; `nch db --delete` deletes it.
 

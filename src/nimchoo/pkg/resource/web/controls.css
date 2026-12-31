@@ -6,10 +6,8 @@
   .controls .body { padding: 0 10px 6px; overflow-y: auto; }
   .controls.folded .body { display: none; }
   .controls section { border-top: 1px solid #ddd; padding: 5px 0; }
-  .controls h2 { font-size: 12px; font-weight: 600; color: #666; margin: 0 0 2px; }
   .controls .item { display: flex; align-items: baseline; gap: 5px; }
   .controls .item input { margin: 0; align-self: center; flex: none; }
-  .controls .item label { cursor: pointer; }
   /* a name, in the lists as wide as about 30 letters whatever it is; its start gives way to its end */
   .controls .name { display: flex; white-space: pre; }
   .controls .name .start { overflow: hidden; text-overflow: ellipsis; }
@@ -25,6 +23,4 @@
                    font: 13px system-ui, sans-serif; border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
   .controls-said[hidden] { display: none; }
   .controls .long { max-height: 40vh; overflow-y: auto; }
-  .controls .hint { color: #666; font-size: 12px; }
-  .controls .hint:empty { display: none; }
   .controls .colour { flex: none; align-self: center; width: 12px; height: 12px; border-radius: 2px; }

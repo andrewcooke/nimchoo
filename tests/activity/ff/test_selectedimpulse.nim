@@ -1,5 +1,5 @@
-## The impulse of the selected activities (ff/selectedimpulse.nim), which the plot's frame and the calendar's shade
-## show: worked out by the first selected model, once the task `impulses` has worked them out.
+## The impulse of the selected activities (ff/selectedimpulse.nim), which the calendar's shade
+## shows: worked out by the first selected model, once the task `impulses` has worked them out.
 
 import std/[algorithm, options, sequtils, unittest]
 import nimchoo/core/[extension, globals, line]
@@ -41,7 +41,7 @@ suite "ff: the impulse of the selected activities":
 suite "ff: a ride's impulse is the same wherever it is shown":
   teardown:
     useTestCache()
-  test "a model with tags counts only the rides they match: in the listing's value, the plot and calendar, the summary":
+  test "a model with tags counts only the rides they match: in the listing's value, the calendar, the summary":
     let w = world("impulse-everywhere")
     let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
     defer:
@@ -51,7 +51,7 @@ suite "ff: a ride's impulse is the same wherever it is shown":
     s.db.addTag(ride, "x:yes")
     let value = extensions.get(valuePoint).filterIt(it.name == "impulse")[0]
     proc shown(): seq[float] =
-      ## the ride's impulse in the listing, the plot's bars and the calendar's shade, the curves and the summary
+      ## the ride's impulse in the listing, the calendar's shade, the curves and the summary
       let m = selectedModels(s.db, s.userId)[0]
       @[
         s.db
