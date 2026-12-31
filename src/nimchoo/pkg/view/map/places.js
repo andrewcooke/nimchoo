@@ -145,18 +145,68 @@
     }
     return best;
   }
-  // the points of a path from a distance to another, in as many pieces as its breaks leave
-  function piecesOf(p, from, to) {
-    const pieces = [[]], end = (q) => { if (q) pieces[pieces.length - 1].push([q.lat, q.lon]); };
+  // how much each corner of a path matters: how far, in metres, the line would be from it without it, and without all that matter
+  // less (Infinity for the ends of a piece, NaN at a break); worked out once
+  const weights = new WeakMap();
+  function weightsOf(p) {
+    if (weights.has(p)) return weights.get(p);
+    const n = p.km.length, all = new Float64Array(n).fill(NaN);
+    for (let from = 0, to = 0; from < n; from = to + 1) {
+      for (to = from; to < n && !Number.isNaN(p.km[to]);) to++;
+      if (to === from) continue;
+      const kx = metresADegree * Math.cos(p.lat[from] * Math.PI / 180), ky = metresADegree;
+      all[from] = all[to - 1] = Infinity;
+      const between = [[from, to - 1, Infinity]];                 // (two corners, and the most that one between them may matter)
+      while (between.length) {
+        const [a, b, most] = between.pop();
+        if (b - a < 2) continue;
+        const dx = (p.lon[b] - p.lon[a]) * kx, dy = (p.lat[b] - p.lat[a]) * ky, long = dx * dx + dy * dy;
+        let k = a + 1, far = -1;
+        for (let i = a + 1; i < b; i++) {
+          const x = (p.lon[i] - p.lon[a]) * kx, y = (p.lat[i] - p.lat[a]) * ky, f = long > 0 ? Math.max(0, Math.min(1, (x * dx + y * dy) / long)) : 0;
+          const ex = x - f * dx, ey = y - f * dy, off = ex * ex + ey * ey;
+          if (off > far) { far = off; k = i; }
+        }
+        all[k] = Math.min(most, Math.sqrt(far));
+        between.push([a, k, all[k]], [k, b, all[k]]);
+      }
+    }
+    weights.set(p, all);
+    return all;
+  }
+  // a path from a distance to another (all of it, if not given), in as many pieces as its breaks leave: { points (of each its
+  // latitude, its longitude and how much it matters), south, west, north, east }
+  function piecesOf(p, from = -Infinity, to = Infinity) {
+    const weight = weightsOf(p), pieces = [[]], end = (q) => { if (q) pieces[pieces.length - 1].push([q.lat, q.lon, Infinity]); };
     end(pointAt(p, from));
     let inside = false;                                           // (whether the corner before was past `from`)
     for (let i = 0; i < p.km.length && !(p.km[i] >= to); i++) {
-      if (Number.isNaN(p.km[i])) { if (inside) pieces.push([]); } else if (p.km[i] > from) { inside = true; end({ lat: p.lat[i], lon: p.lon[i] }); }
+      if (Number.isNaN(p.km[i])) { if (inside) pieces.push([]); } else if (p.km[i] > from) { inside = true; pieces[pieces.length - 1].push([p.lat[i], p.lon[i], weight[i]]); }
     }
     end(pointAt(p, to));
-    return pieces.filter((piece) => piece.length > 1);
+    return pieces.filter((points) => points.length > 1).map((points) => {
+      let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity;
+      for (const [lat, lon] of points) { south = Math.min(south, lat); north = Math.max(north, lat); west = Math.min(west, lon); east = Math.max(east, lon); }
+      return { points, south, west, north, east };
+    });
   }
-  // the parts of the paths that are on any of the sectors, those that overlap as one
+  // what is seen of some pieces where only `box` ({ south, west, north, east }) is in sight, and what is off by less than `metres`
+  // is not: lines of points [lat, lon]
+  function seenOf(pieces, metres, box) {
+    const lines = [];
+    for (const piece of pieces) {
+      if (piece.south > box.north || piece.north < box.south || piece.west > box.east || piece.east < box.west) continue;
+      let line = null, last = null;
+      for (const q of piece.points) {
+        if (q[2] < metres) continue;
+        const out = !last || Math.min(last[0], q[0]) > box.north || Math.max(last[0], q[0]) < box.south || Math.min(last[1], q[1]) > box.east || Math.max(last[1], q[1]) < box.west;
+        if (out) line = null; else if (line) line.push([q[0], q[1]]); else lines.push(line = [[last[0], last[1]], [q[0], q[1]]]);
+        last = q;
+      }
+    }
+    return lines;
+  }
+  // the parts of the paths that are on any of the sectors, those that overlap as one (`piecesOf`)
   function partsOn(paths, sectors) {
     return [...paths].flatMap(([thing, path]) => {
       const joined = [];

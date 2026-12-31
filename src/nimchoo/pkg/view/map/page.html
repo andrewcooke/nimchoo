@@ -117,16 +117,24 @@
   // the routes: a line each, all in one colour, but faint while parts of them are picked out; the one that the mouse is on in the
   // list on top, in its colour there, and the others faded
   const routes = new Map(), made = new Map();                     // those ticked; and every one made so far, as making them is slow
-  function routeOf(path, how) {
-    const pieces = [[]];
-    path.km.forEach((km, i) => { if (Number.isNaN(km)) pieces.push([]); else pieces[pieces.length - 1].push([path.lat[i], path.lon[i]]); });
-    return L.polyline(pieces.map((p) => smoothPath(p, style.smooth_rounds)), how);
+  // (Leaflet works on every point of a line whenever the map moves, so it is given only what is seen; and corners are cut only
+  // where that can be seen, near by, where few points are in sight)
+  const nearM = 6;                                                // near by: a pixel is less than this, in metres
+  function show(line) {
+    const b = map.getBounds().pad(0.2), size = metresPerPixel(map.getZoom(), map.getCenter().lat), near = size < nearM;
+    const lines = seenOf(line.pieces, near ? 0 : size / 2, { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() });
+    return line.setLatLngs(near ? lines.map((l) => smoothPath(l, style.smooth_rounds)) : lines);
   }
+  const lineOf = (pieces, how) => show(Object.assign(L.polyline([], how), { pieces }));
+  const routeOf = (path, how) => lineOf(piecesOf(path), how);
+  map.on('moveend', () => {
+    for (const line of [...routes.values(), ...guestRoute.getLayers(), ...(parts ? parts.getLayers() : [])]) if (line.pieces) show(line);
+  });
   function drawRoutes() {
     for (const [t, line] of routes) if (!paths.has(t)) { line.remove(); routes.delete(t); }
     for (const [t, path] of paths) if (!routes.has(t)) {
       if (!made.has(t)) made.set(t, routeOf(path, {}).bindTooltip(document.createTextNode(t.name), { sticky: true }));
-      routes.set(t, made.get(t).addTo(map));
+      routes.set(t, show(made.get(t)).addTo(map));
     }
   }
   function lookOfRoutes() {
@@ -141,14 +149,17 @@
   // lists that are applied; if that is nothing, none (null), and no part of a route is more than another
   let pointed = null, standing = null, parts = null;
   function drawPlaces(some) {
-    const roads = partsOn(paths, some).map((p) => L.polyline(smoothPath(p, style.smooth_rounds), { color: look.route, weight: style.route_weight, interactive: false }));
+    const roads = partsOn(paths, some).map((piece) => lineOf([piece], { color: look.route, weight: style.route_weight, interactive: false }));
     const gates = some.flatMap((s) => s.gates.map((g, i) => L.polyline(g, { color: i ? look.finish : look.start, weight: style.gate_weight, interactive: false })));
     return L.featureGroup([...roads, ...gates]);
   }
   function showPlaces() {
     if (parts) parts.remove();
     parts = pointed ? drawPlaces([pointed]) : standing;
-    if (parts) parts.addTo(map);
+    if (parts) {
+      for (const line of parts.getLayers()) if (line.pieces) show(line); // (the map may have moved since they were made)
+      parts.addTo(map);
+    }
     lookOfRoutes();
   }
   function changedPlaces() {
@@ -303,7 +314,7 @@
   // (the view stays, if any of it is in sight)
   function see() {
     const bounds = L.latLngBounds([]);
-    for (const line of routes.values()) bounds.extend(line.getBounds());
+    for (const line of routes.values()) for (const p of line.pieces) { bounds.extend([p.south, p.west]); bounds.extend([p.north, p.east]); }
     if (!bounds.isValid()) return;
     if (!(seen && inSight(bounds))) fit(bounds);
     seen = true;

@@ -52,16 +52,17 @@ function leaflet() {
     ...own
   });
   const at = (where, options) => layer({ at: where, options });
+  const box = { pad: () => box, getSouth: () => -90, getNorth: () => 90, getWest: () => -180, getEast: () => 180 }; // (all is in sight)
   const map = {
     listeners: {}, panes: {}, centre: [0, 0], zoom: 2, fitted: 0,
     on(k, f) { this.listeners[k] = f; }, invalidateSize() {},
-    getZoom: () => map.zoom, getCenter: () => ({ lat: map.centre[0], lng: map.centre[1] }), getSize: () => ({ x: 900, y: 600 }),
-    setView(centre, zoom) { Object.assign(map, { centre, zoom }); }, fitBounds() { map.zoom = 13; map.fitted++; },
+    getBounds: () => box, getZoom: () => map.zoom, getCenter: () => ({ lat: map.centre[0], lng: map.centre[1] }), getSize: () => ({ x: 900, y: 600 }),
+    setView(centre, zoom) { Object.assign(map, { centre, zoom }); }, fitBounds() { map.zoom = 13; map.fitted++; map.listeners.moveend(); },
     createPane: (n) => (map.panes[n] = { style: {} }), getPane: (n) => map.panes[n], containerPointToLatLng: (p) => p
   };
   return {
     map: () => map, canvas: () => ({}), tileLayer: () => layer(), divIcon: (o) => o,
-    polyline: (points, options) => layer({ points, options }), marker: at, circleMarker: at,
+    polyline: (points, options) => layer({ points, options, setLatLngs(p) { this.points = p; return this; } }), marker: at, circleMarker: at,
     layerGroup: () => layer(), featureGroup: (layers) => layer({ layers }),
     latLngBounds: () => ({ extend() { this.some = true; }, isValid() { return !!this.some; }, intersects: () => true })
   };

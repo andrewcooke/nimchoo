@@ -446,6 +446,12 @@ have to know of it; watching the file by the system's means, which differ betwee
 The activities in the lists of the pages are short (2026-12-30, the author): when each started, and where, cut at the end.
 Cut in the middle, rides to one place all ended alike.  Pointing at one says all of it.
 
+The map gives Leaflet only what is seen of the routes (2026-12-31).  Leaflet works on every point of every line each time the
+map moves, and with all 1,122 routes those were 2.4M points, after the corners were cut.  How much each corner matters is
+worked out once (as Douglas and Peucker do); a line then has the corners that show at the zoom, within what is in sight,
+and corners are cut only near by (under 6 m a pixel), as further out it cannot be seen.  In Firefox: a zoom 750 ms before
+and 42 after, a move 122 and 35; near by, a zoom 550 and 75, a move 45 and 60.  The pictures are the same.
+
 `nch map --file` is gone (2026-12-31, the author): it wrote the routes as GeoJSON for other programs, which nobody did.
 A page and its data were one way for the program to give a map, and a file another, with a kind of file, a point, warnings
 and notes of its own; now there is only the page.  It is in 1c3b3579 (`activities/maproutes.nim`, `routefeatures.nim`).

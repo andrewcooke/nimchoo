@@ -1,8 +1,8 @@
 // Where the things of the map are along their paths, and where they pass a place (`places.js`), on roads made of points.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const file = path.join(__dirname, '../../../src/nimchoo/pkg/view/map/places.js');
-const names = 'pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, endNear';
-const { pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, endNear } =
+const names = 'pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, endNear, piecesOf, seenOf';
+const { pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, endNear, piecesOf, seenOf } =
   vm.compileFunction(fs.readFileSync(file, 'utf8') + '\nreturn { ' + names + ' };', [], { filename: file })();
 const near = (a, b, by = 1e-3) => assert.ok(Math.abs(a - b) <= by, a + ' is not ' + b);
 
@@ -86,7 +86,7 @@ test('the sectors that things were on, each with its stretches; gates turned to 
 });
 test('the parts of the paths on sectors: those that overlap are one, from end to end', () => {
   const s = sectorsOf(said, byId), paths = new Map([[a, road([0, 0], [5000, 0])]]);
-  const ends = partsOn(paths, [...s.values()]).map((p) => [p[0], p[p.length - 1]].map(([, lon]) => Math.round(lon / deg)));
+  const ends = partsOn(paths, [...s.values()]).map(({ points }) => [points[0], points[points.length - 1]].map(([, lon]) => Math.round(lon / deg)));
   assert.deepEqual(ends, [[500, 2000], [3000, 3500]]);
 });
 test('the sectors at a place, that asked for first, then the most ridden; and the end near a click', () => {
@@ -98,11 +98,24 @@ test('the sectors at a place, that asked for first, then the most ridden; and th
 });
 test('a part of a path stops at a break in it, and goes on after', () => {
   const p = pathsOf('1,0,0,0,1,0,1,,,,2,0,2,3,0,3', byId), on = sectorsOf([{ ...said[0], on: [[1, 0.5, 2.5]] }], byId);
-  assert.deepEqual(partsOn(p, [...on.values()]).map((piece) => piece.map(([, lon]) => lon)), [[0.5, 1], [2, 2.5]]);
+  assert.deepEqual(partsOn(p, [...on.values()]).map((piece) => piece.points.map(([, lon]) => lon)), [[0.5, 1], [2, 2.5]]);
 });
 test('a place that a thousand rides pass, there and back, is found at once', () => {
   const p = road([0, 0], [2000, 0], [0, 0]), paths = new Map(Array.from({ length: 1000 }, (_, id) => [{ id }, p]));
   const start = performance.now(), at = placeNear(paths, 0, 1000 * deg, 50, () => true), ms = performance.now() - start;
   near(at.east, 1);
   assert.ok(ms < 500, ms + ' ms');
+});
+test('what is seen of a path: the corners that show at a scale, and none that is out of sight', () => {
+  // (a road east with a bend 5 m to the side at 300 m and one of 40 m at 700 m)
+  const p = road([0, 0], [300, 5], [600, 0], [700, 40], [800, 0], [1000, 0]), pieces = piecesOf(p), all = { south: -1, west: -1, north: 1, east: 1 };
+  const east = (lines) => lines.map((l) => l.map(([, lon]) => Math.round(lon / deg)));
+  assert.equal(seenOf(pieces, 0, all)[0].length, p.km.length);
+  assert.deepEqual(east(seenOf(pieces, 1, all)), [[0, 300, 600, 700, 800, 1000]]);
+  assert.deepEqual(east(seenOf(pieces, 10, all)), [[0, 600, 700, 800, 1000]]);
+  assert.deepEqual(east(seenOf(pieces, 100, all)), [[0, 1000]]);
+  const box = (west, east) => ({ ...all, west: west * deg, east: east * deg });
+  assert.deepEqual(east(seenOf(pieces, 10, box(100, 200))), [[0, 600]]); // (both ends of it are out of sight)
+  assert.deepEqual(east(seenOf(pieces, 10, box(650, 660))), [[600, 700]]);
+  assert.deepEqual(seenOf(pieces, 10, box(1100, 1200)), []);
 });
