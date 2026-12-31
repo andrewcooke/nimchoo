@@ -88,6 +88,10 @@
   when the plots are along the time, `x`; along the distance they
   would move side by side.)
 
+* **Search in the lists of `nch map`**: find something by its name in
+  the list that is open (the activities, the climbs or the segments),
+  as in the window of `nch`.
+
 * **Detect laps**: a route laps where it comes back to a place heading
   the same way (heading the other way, it is out and back).  Tried
   with a script on the segments, a point every 50m, matched within 30m
