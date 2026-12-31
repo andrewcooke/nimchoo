@@ -1,4 +1,5 @@
-// The state of the page and what is worked out from it (`state.js`), and the lines had so far (`lineStore`, `lines.js`).
+// The state of the page and what is worked out from it (`state.js`), and the lines had so far (`lineStore`,
+// `lines.js`).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const names = 'stateOf, keptOf, spanOf, converted, clockOf, onChange, lineStore';
 const source = ['places.js', 'lines.js', 'state.js'].map((f) => fs.readFileSync(path.join(__dirname, '../../../src/nimchoo/pkg/view/map', f), 'utf8'));

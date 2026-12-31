@@ -1,5 +1,6 @@
-// Just enough of a browser, and of Leaflet, to run the script of the map's page in node (`page.test.js`): elements that hold
-// what is put in them and take events, layers that know whether they are on the map.  Nothing is laid out and nothing is drawn.
+// Just enough of a browser, and of Leaflet, to run the script of the map's page in node (`page.test.js`): elements that
+// hold what is put in them and take events, layers that know whether they are on the map.  Nothing is laid out and
+// nothing is drawn.
 const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 
 const width = 900, height = 200;                                  // of every element
@@ -68,10 +69,10 @@ function leaflet() {
   };
 }
 
-// The page that the worker made (`map-page.html` in `dir`), run, with the data it made beside it.  `kept` is what the tab
-// keeps from the page before (`store` of one); `answers` are of requests by name: a text in place of the file, or a function
-// giving a response (a promise, for one that is late).  Of the page: `js(expression)` is worked out in its script, `asked` are
-// the addresses it fetched, `changed(stamp)` answers its waiting for a change
+// The page that the worker made (`map-page.html` in `dir`), run, with the data it made beside it.  `kept` is what the
+// tab keeps from the page before (`store` of one); `answers` are of requests by name: a text in place of the file, or a
+// function giving a response (a promise, for one that is late).  Of the page: `js(expression)` is worked out in its
+// script, `asked` are the addresses it fetched, `changed(stamp)` answers its waiting for a change
 exports.open = async function (dir, { kept = {}, answers = {} } = {}) {
   const html = fs.readFileSync(path.join(dir, 'map-page.html'), 'utf8');
   const script = [...html.matchAll(/<script>\n([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');

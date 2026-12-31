@@ -1,8 +1,9 @@
-// The plots under the map: each of one value, chosen on it, along the distance or the time of the things compared, a line a thing in
-// its colour, from the start of each, or one for each time it passes the place.  They share the x axis: the wheel zooms it round
-// the pointer, dragging moves it, a double click shows it all; y fits what is in sight.  They draw what they are given (`draw`: the
-// state, what is compared and the one thing that is not ticked but shown for now) and keep nothing of it: what the mouse does is
-// told to `change`.  `values` are those there are (map/lines.nim), of which `timeName` is the time; `store` has their lines
+// The plots under the map: each of one value, chosen on it, along the distance or the time of the things compared, a
+// line a thing in its colour, from the start of each, or one for each time it passes the place.  They share the x axis:
+// the wheel zooms it round the pointer, dragging moves it, a double click shows it all; y fits what is in sight.  They
+// draw what they are given (`draw`: the state, what is compared and the one thing that is not ticked but shown for now)
+// and keep nothing of it: what the mouse does is told to `change`.  `values` are those there are (map/lines.nim), of
+// which `timeName` is the time; `store` has their lines
 function plots(parent, values, timeName, store, change) {
   const make = (tag, into, props) => into.appendChild(Object.assign(document.createElement(tag), props));
   const left = 52, right = 52, top = 6, bottom = 18;             // the margins of the drawing, in pixels
@@ -42,7 +43,8 @@ function plots(parent, values, timeName, store, change) {
       shown: null,                                                // the value drawn: the one chosen, once its lines are there
       picture: { paths: [], y: null, paint() {} },                // what is drawn (`pictureOf`)
       chosen: () => named(state.values[k]),
-      // its title, with a mark as on the other panels: it points to where the plot opens, or back (they are turned with the text)
+      // its title, with a mark as on the other panels: it points to where the plot opens, or back (they are turned with
+      // the text)
       showHead() {
         plot.classList.toggle('folded', p.folded);
         head.setAttribute('aria-expanded', String(!p.folded));
@@ -65,9 +67,9 @@ function plots(parent, values, timeName, store, change) {
     return p;
   });
 
-  // a plot is drawn in two steps: what is slow, its lines, into a picture (when they, or what is in sight, are others), and that on
-  // the canvas, faded under the one picked out (`paint`: as the mouse goes down the list).  It is { paths (of each thing from each
-  // place: { thing, from, path }), y (where a value is; null: nothing is drawn), paint }
+  // a plot is drawn in two steps: what is slow, its lines, into a picture (when they, or what is in sight, are others),
+  // and that on the canvas, faded under the one picked out (`paint`: as the mouse goes down the list).  It is { paths
+  // (of each thing from each place: { thing, from, path }), y (where a value is; null: nothing is drawn), paint }
   function pictureOf(p, version, value, things, compared, inTime, a, b, w, h, dense) {
     const none = { paths: [], y: null, paint() {} };
     if (!w || !h) return none;
@@ -103,8 +105,8 @@ function plots(parent, values, timeName, store, change) {
     c.textAlign = 'center'; c.textBaseline = 'top';
     const along = ticks(a, b, (w - left - right) / 80, inTime ? 's' : 'km');
     along.forEach((t, i) => { rule(x(t.at), top, x(t.at), h - bottom); c.fillText(t.text + (i === along.length - 1 && !inTime ? 'km' : ''), Math.min(x(t.at), w - 14), h - bottom + 4); });
-    // the sectors at the place: of each a bar at the bottom as long as most rode it, a line up from each end (along the time each
-    // thing took its own, so the ends are dots on its line, below)
+    // the sectors at the place: of each a bar at the bottom as long as most rode it, a line up from each end (along the
+    // time each thing took its own, so the ends are dots on its line, below)
     if (!inTime) parts.forEach((s, k) => {
       const ends = endsOf(s, clockFor).map((of) => of.sort((m, n) => m - n)[of.length >> 1]), [from, to] = ends.map((v) => x(Math.max(a, Math.min(b, v))));
       c.strokeStyle = '#aaa';
@@ -176,8 +178,8 @@ function plots(parent, values, timeName, store, change) {
     const box = p.canvas.getBoundingClientRect(), [a, b] = span();
     return { x: a + (e.clientX - box.left - left) / (box.width - left - right) * (b - a), y: e.clientY - box.top, width: box.width - left - right };
   };
-  // where the mouse is: a line there on every plot, and from it to the right axis one at the highest line and one at the
-  // lowest, with how far apart they are
+  // where the mouse is: a line there on every plot, and from it to the right axis one at the highest line and one at
+  // the lowest, with how far apart they are
   function showCursor() {
     const x = state.cursor, [a, b] = span(), seen = x !== null && x >= a && x <= b;
     for (const p of both) {

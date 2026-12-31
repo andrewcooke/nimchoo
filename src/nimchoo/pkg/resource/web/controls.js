@@ -1,7 +1,9 @@
-// the controls of a page (web/controls.js): a panel over the picture, folded to its first line and opened by a click on it
-// (the browser remembers which, as `kept`; at first it is `folded` or not; boxes for all of it are beside that line), of boxes to tick.  It goes in `parent`.  Of the panels given the same list `among`, opening one folds the others
-// What is said of an item is beside the panel while the mouse is on it.  A name is cut in its middle to the width that its place
-// has (names that start alike differ at the end), the start with an ellipsis as the CSS does it and the end whole
+// the controls of a page (web/controls.js): a panel over the picture, folded to its first line and opened by a click on
+// it (the browser remembers which, as `kept`; at first it is `folded` or not; boxes for all of it are beside that
+// line), of boxes to tick.  It goes in `parent`.  Of the panels given the same list `among`, opening one folds the
+// others What is said of an item is beside the panel while the mouse is on it.  A name is cut in its middle to the
+// width that its place has (names that start alike differ at the end), the start with an ellipsis as the CSS does it
+// and the end whole
 function controls({ parent = document.body, kept = 'nch-controls', folded = false, among = [] } = {}) {
   const make = (tag, parent, props) => parent.appendChild(Object.assign(document.createElement(tag), props));
   const panel = make('div', parent, { className: 'controls' });
@@ -53,11 +55,13 @@ function controls({ parent = document.body, kept = 'nch-controls', folded = fals
     return { row, input: make('input', row, { type: 'checkbox', checked: on }) };
   }
   return {
-    // a box for each of the things of a kind ({ id, name, label }: its name, and all there is to say of it), ticked if its
-    // number is not in `off` (a Set), in place of those listed before, and `changed(off)` when they are others; how many are ticked is the panel's first line (the name of the only one, if ticked, but not with `apply`: what kind it is would not be said).  One with a `colour` has
-    // it beside its box.  A click on a name is one on its box.  `over(thing)`: the mouse is over it (null:
-    // over none).  With three or more, a box in the title's row is for all of them (a dash: some are ticked).
-    // `wholeEnd` is how much of the end of a name is always seen.  With an `apply` ({ on, changed }) a box beside that says whether what is ticked is used: `changed(on)`
+    // a box for each of the things of a kind ({ id, name, label }: its name, and all there is to say of it), ticked if
+    // its number is not in `off` (a Set), in place of those listed before, and `changed(off)` when they are others; how
+    // many are ticked is the panel's first line (the name of the only one, if ticked, but not with `apply`: what kind
+    // it is would not be said).  One with a `colour` has it beside its box.  A click on a name is one on its box.
+    // `over(thing)`: the mouse is over it (null: over none).  With three or more, a box in the title's row is for all
+    // of them (a dash: some are ticked). `wholeEnd` is how much of the end of a name is always seen.  With an `apply`
+    // ({ on, changed }) a box beside that says whether what is ticked is used: `changed(on)`
     things(name, things, unticked, changed, { wholeEnd, over = () => {}, apply = null } = {}) {
       if (listed) { listed.remove(); whole.remove(); }
       say(null, '');

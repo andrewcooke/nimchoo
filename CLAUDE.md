@@ -253,6 +253,34 @@ every command follows:
 * a command's `run(globals, args): int` raises nothing; 0 for success,
   1 when the work failed (one line on stderr), 2 for a usage error.
 
+### javascript
+
+* the scripts of a web page are plain javascript: no packages but the
+  library that draws (leaflet), nothing to build.  they are part of the
+  program, files beside the nim that makes the page; the html has none
+  but the object `page`, which is all that the page is given.
+
+* **all that is set on a page is in one object**, which one function
+  changes; what is shown is made from it, and is kept nowhere else.  a
+  drawing that is slow is done again only when what it is made of has
+  changed (`onChange`).
+
+* what can be worked out is worked out by functions that touch neither
+  the page nor the state, in files of their own (`state.js`,
+  `lines.js`, `places.js`), so that node can test them.
+
+* a name or a number that nim has too is given in `page`, not written
+  again.  text from the data goes in as text (`textContent`), never as
+  html.
+
+* a script opens with a comment saying what it is for, and so does each
+  function whose name does not say it all.  comments are wrapped at 120
+  columns, and the rules for comments and names are those of nim.
+  nothing formats the scripts.
+
+* `nimble test` runs their tests in node, with a stand-in for the
+  browser (`tests/view/map/browser.js`).
+
 ### style
 
 * nim 2.2 or later; the standard library first; third-party: zippy,

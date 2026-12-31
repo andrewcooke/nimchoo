@@ -1,5 +1,6 @@
-// The page of the map: the map itself (Leaflet), what is asked of the program, the lists, the keys, and what the mouse does on the
-// map.  It runs after the other scripts, in one with them, and `page` is what the program gives it (view/map/page.nim).
+// The page of the map: the map itself (Leaflet), what is asked of the program, the lists, the keys, and what the mouse
+// does on the map.  It runs after the other scripts, in one with them, and `page` is what the program gives it
+// (view/map/page.nim).
 const caption = document.getElementById('caption');
 let where = '';                                                 // where the pointer is, or was last (so that what is under it stays)
 const map = L.map('map', { preferCanvas: true });
@@ -13,9 +14,9 @@ map.on('mousemove', (e) => { where = e.latlng.lat.toFixed(5) + ',' + e.latlng.wr
 // the metres a pixel is across, at a zoom and a latitude (the map's tiles are 256 pixels wide at zoom 0)
 const metresPerPixel = (zoom, lat) => 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom);
 
-// corner cutting (Chaikin): each corner is replaced by two points a quarter of the way along each side, again and again, so
-// that a polyline becomes a smooth curve that stays close to it (it never swings out past a corner, as some splines do).  The
-// ends stay where they are
+// corner cutting (Chaikin): each corner is replaced by two points a quarter of the way along each side, again and
+// again, so that a polyline becomes a smooth curve that stays close to it (it never swings out past a corner, as some
+// splines do).  The ends stay where they are
 function smoothPath(points, rounds) {
   let p = points;
   for (let r = 0; r < rounds && p.length > 2; r++) {
@@ -32,13 +33,14 @@ function smoothPath(points, rounds) {
 }
 
 const { look, things, selection } = page;                       // (the colours; the activities, a box each; the mark)
-// how what is drawn on the map looks but for its colours: the widths are in pixels, of a route, of the one that the mouse is on in
-// the list (the others are then `faded`) and of the gates; `smooth` is how often corners are cut (0: not)
+// how what is drawn on the map looks but for its colours: the widths are in pixels, of a route, of the one that the
+// mouse is on in the list (the others are then `faded`) and of the gates; `smooth` is how often corners are cut (0:
+// not)
 const style = { smooth: 2, route: 3, picked: 5, gate: 4, opacity: 0.85, faded: 0.2 };
 const byId = new Map(things.map((t) => [t.id, t]));
 
-// --- the state (state.js) is changed here alone, and what is shown is then drawn again, each part of it if what it is made of is
-// another (`onChange`).  It is kept when the page is left, in this tab, for when it is loaded again
+// --- the state (state.js) is changed here alone, and what is shown is then drawn again, each part of it if what it is
+// made of is another (`onChange`).  It is kept when the page is left, in this tab, for when it is loaded again
 const kept = 'nch-map', database = selection.split('-')[0];     // (which database it is: `command.selectionMark`)
 let before = {};
 try { before = JSON.parse(sessionStorage.getItem(kept) || '{}') || {}; } catch (e) { /* (no storage: the defaults) */ }
@@ -64,10 +66,10 @@ function draw() {
   if (graphs) graphs.draw(state, compared, unticked(visited));
 }
 
-// --- the routes: a line each, all in one colour, but faint while parts of them are picked out; the one that the mouse is on in the
-// list on top, in its colour there, and the others faded
-// (Leaflet works on every point of a line whenever the map moves, so it is given only what is seen; and corners are cut only
-// where that can be seen, near by, where few points are in sight)
+// --- the routes: a line each, all in one colour, but faint while parts of them are picked out; the one that the mouse
+// is on in the list on top, in its colour there, and the others faded (Leaflet works on every point of a line whenever
+// the map moves, so it is given only what is seen; and corners are cut only where that can be seen, near by, where few
+// points are in sight)
 const nearM = 6;                                                // near by: a pixel is less than this, in metres
 function show(line) {
   if (line.sight === sight || !line.pieces) return line;
@@ -86,8 +88,9 @@ const showRoutes = onChange((paths) => {
     if (!routes.has(t)) routes.set(t, made.get(t).addTo(map));
   }
 });
-// the parts of the routes on some climbs and segments, with their gates: over the routes, which are faint while they are there.
-// They are of the one that the mouse is on in the lists, alone; else of those compared, or applied (null: of none)
+// the parts of the routes on some climbs and segments, with their gates: over the routes, which are faint while they
+// are there. They are of the one that the mouse is on in the lists, alone; else of those compared, or applied (null: of
+// none)
 const partsOf = onChange((paths, dark, over) => {
   const some = over ? [over] : dark;
   if (!some.length) return null;
@@ -133,8 +136,8 @@ const showPlace = onChange(({ passes, paths, sector, parts, others }) => {
     : ': ' + some + (parts.length ? ', on ' + parts.map((s) => s.name).join(', ') + ' (shift-click: only its attempts)' : '')) + (others ? ' (r to reverse)' : '');
   say();
 });
-// compare them at a place (or at none), with it in the middle of the plots and as much round it as was in sight, if that was not
-// everything; or all of the climb or segment, if it is the attempts on one that are compared
+// compare them at a place (or at none), with it in the middle of the plots and as much round it as was in sight, if
+// that was not everything; or all of the climb or segment, if it is the attempts on one that are compared
 const placedKm = 10;                                            // how much is in sight round a place, at first
 const clockFor = (thing) => (state.inTime ? store.clock(thing) : null);
 // (the thing that says how much time a distance is, and where it is compared from)
@@ -178,9 +181,9 @@ const showDiscs = onChange(({ paths, starts }, cursor, inTime, over, guest) => {
     pane: 'discs', renderer: discsOn, interactive: false, radius: t === over ? 9 : 6, color: '#ffffff', weight: 2, fillColor: t.colour, fillOpacity: 1 }));
 });
 
-// --- the lists.  What the mouse is on in that of the activities is picked out on the map and the plots (not what it is on there, as
-// what is drawn would change with every move); one that is not ticked is drawn meanwhile: on the map at once, on the plots a
-// moment after, so that a mouse passing down the list asks for nothing
+// --- the lists.  What the mouse is on in that of the activities is picked out on the map and the plots (not what it is
+// on there, as what is drawn would change with every move); one that is not ticked is drawn meanwhile: on the map at
+// once, on the plots a moment after, so that a mouse passing down the list asks for nothing
 const lists = document.getElementById('lists'), oneOpen = [];   // (one of the lists is open at a time)
 // run a function in a while, in place of the one that is waiting (null: of none); `now()` runs that one at once
 function later(ms) {
@@ -198,8 +201,8 @@ function listThings() {
   controls({ parent: lists, kept: 'nch-map-things', among: oneOpen }).things('activities', things, state.off,
     (off) => tickLater(() => { change({ off }); say(); see(); }), { over, wholeEnd: 0 });
 }
-// the climbs, and the segments, those most ridden first: the mouse over one shows it alone (leaving one, a moment is waited, so
-// that all are not drawn again between it and the next)
+// the climbs, and the segments, those most ridden first: the mouse over one shows it alone (leaving one, a moment is
+// waited, so that all are not drawn again between it and the next)
 const sectorLists = new Map();                                  // the panel of each kind
 const listSectors = onChange((sectors) => {
   const overSector = (s) => leaveLater(s ? change({ overSector: s }) : () => change({ overSector: null }));
@@ -290,10 +293,10 @@ if (!page.values.length) {                                      // (no activity 
     onPlace * metresPerPixel(map.getZoom(), latlng.lat), originalEvent.shiftKey)));
 }
 
-// --- the selection: once another is made the page is loaded again, which keeps what is set on it (`keptOf`).  The server answers
-// when the database has changed (`/changed`, web/handler.nim); whether that was the selection, the program says.  Only a page
-// that is seen waits.  With no server, for now, or one that cannot say, it asks later, and less and less; to one that has another
-// secret (`--new-token`) this page is nobody's
+// --- the selection: once another is made the page is loaded again, which keeps what is set on it (`keptOf`).  The
+// server answers when the database has changed (`/changed`, web/handler.nim); whether that was the selection, the
+// program says.  Only a page that is seen waits.  With no server, for now, or one that cannot say, it asks later, and
+// less and less; to one that has another secret (`--new-token`) this page is nobody's
 const laterMs = (failures) => Math.min(60000, 3000 * 2 ** failures);
 async function follow() {
   for (let since = '', failures = 0; ;) {
@@ -314,8 +317,8 @@ async function follow() {
 }
 follow();
 
-// --- the keys, and what the mouse does: listed in a box by `?`, until any key or a click closes it (as in the window of `nch`).
-// Those with a `run` are the keys of the page
+// --- the keys, and what the mouse does: listed in a box by `?`, until any key or a click closes it (as in the window
+// of `nch`). Those with a `run` are the keys of the page
 const keys = [
   { part: 'map', key: 'click a route', does: 'compare the activities there (while some of it is faint, on the dark parts)' },
   { part: 'map', key: 'shift-click', does: 'only the attempts on the climb or segment there; again: the next' },

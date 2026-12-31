@@ -38,6 +38,27 @@ suite "the rules every module keeps":
             if line.strip.startsWith("#") and line.runeLen > 120 and not indented:
               checkpoint s.path & ": " & line
               check false
+  test "a script opens with a comment, and its comments are wrapped at 120 columns too":
+    for dir in ["src", "tests", "tools"]:
+      for s in sources(dir, [".nim", ".js"]):
+        if s.path.endsWith(".js"):
+          checkpoint s.path
+          check s.text.startsWith("//")
+          for line in s.text.splitLines:
+            if line.strip.startsWith("//") and line.runeLen > 120:
+              checkpoint line
+              check false
+  test "the page of a template has no script of its own but the object it is given and what it includes":
+    for s in sources("src", [".html"]):
+      var inside = false
+      for line in s.text.splitLines:
+        if "</script>" in line:
+          inside = false
+        elif inside:
+          checkpoint s.path & ": " & line
+          check line.startsWith("const page = {{{")
+        elif line == "<script>":
+          inside = true
   test "the source has no program among it: every file has an extension (a module compiled where it stands has none)":
     for path in walkDirRec(repository / "src", relative = true):
       checkpoint path

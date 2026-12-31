@@ -1,15 +1,17 @@
-// What is set on the page, and what is shown because of it.  All that the person has set is in one object, the **state**, which only
-// `change` (map.js) replaces; whatever else there is, is worked out from it and from the data.  The state is:
+// What is set on the page, and what is shown because of it.  All that the person has set is in one object, the
+// **state**, which only `change` (map.js) replaces; whatever else there is, is worked out from it and from the data.
+// The state is:
 //
-// - off, offSectors: the numbers of the activities, and of the climbs and segments, not ticked; applied: the kinds of those whose
-//   list is applied (Sets, never changed: another takes their place)
-// - place: where the things are compared (`placeNear`), or null; sector: the one whose attempts are, by its number, or null
-// - values: the names of those plotted; inTime: whether they are along the time; zoom: the x in sight, or null for all
-// - over, overSector: what the mouse is on in the lists, or null; visited: the same as over, after a moment, if it is not ticked;
-//   cursor: the x that the mouse is at on a plot, or null
+// - off, offSectors: the numbers of the activities, and of the climbs and segments, not ticked; applied: the kinds of
+// those whose   list is applied (Sets, never changed: another takes their place) - place: where the things are compared
+// (`placeNear`), or null; sector: the one whose attempts are, by its number, or null - values: the names of those
+// plotted; inTime: whether they are along the time; zoom: the x in sight, or null for all - over, overSector: what the
+// mouse is on in the lists, or null; visited: the same as over, after a moment, if it is not ticked;   cursor: the x
+// that the mouse is at on a plot, or null
 
-// the state that a page starts with: what was `kept` of the page before (`keptOf`) that still means something.  Of the numbers,
-// those in the same `database` only, as in another they are of other things; new things are ticked, and all if none would be
+// the state that a page starts with: what was `kept` of the page before (`keptOf`) that still means something.  Of the
+// numbers, those in the same `database` only, as in another they are of other things; new things are ticked, and all if
+// none would be
 function stateOf(kept, { database, things, values }) {
   const list = (v) => (Array.isArray(v) ? v : []), isAt = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon);
   const numbered = kept.database === database ? kept : {};
@@ -33,11 +35,12 @@ function keptOf({ over, overSector, visited, cursor, ...set }, database) {
   return { ...set, database, off: [...set.off], offSectors: [...set.offSectors], applied: [...set.applied] };
 }
 
-// what is compared: { ticked (the things), paths (of those that have one, in their order), sectors (those that any of them was on),
-// applied (those that pick out parts of the routes, by number), dark (those whose parts are picked out: the one compared, or those
-// applied), passes (where each passes the place, a Map to distances; null: it is no place, or none does), sector (the one whose
-// attempts these are, if any), parts (the sectors there: { name, on: [{ thing, at (the place), from, to }] }, in km), others
-// (whether any goes the other way), starts(thing) (the distances a thing is compared from, ticked or not) }
+// what is compared: { ticked (the things), paths (of those that have one, in their order), sectors (those that any of
+// them was on), applied (those that pick out parts of the routes, by number), dark (those whose parts are picked out:
+// the one compared, or those applied), passes (where each passes the place, a Map to distances; null: it is no place,
+// or none does), sector (the one whose attempts these are, if any), parts (the sectors there: { name, on: [{ thing, at
+// (the place), from, to }] }, in km), others (whether any goes the other way), starts(thing) (the distances a thing is
+// compared from, ticked or not) }
 function comparedOf({ off, offSectors, applied: kinds, place, sector: wanted }, { things, paths: all, places }) {
   const ticked = things.filter((t) => !off.has(t.id));
   const paths = new Map(ticked.filter((t) => all.has(t)).map((t) => [t, all.get(t)]));
@@ -63,9 +66,9 @@ function comparedOf({ off, offSectors, applied: kinds, place, sector: wanted }, 
            others: !!place && [...paths.values()].some((path) => passing(path, reversed(place)).length) };
 }
 
-// what a click on the map is, `onM` metres being on a road: the state's { place, sector }.  Where the routes are faint but on some
-// climbs and segments, it is on one of those: the rest is as the bare map, no place.  With shift it is the climb or the segment
-// there, the way it is ridden (again at the same place: the next one there)
+// what a click on the map is, `onM` metres being on a road: the state's { place, sector }.  Where the routes are faint
+// but on some climbs and segments, it is on one of those: the rest is as the bare map, no place.  With shift it is the
+// climb or the segment there, the way it is ridden (again at the same place: the next one there)
 function clickedOn({ paths, applied, dark, sector }, before, at, onM, shift) {
   const end = endNear(applied, paths, at, onM), reach = Math.max(passM, onM);
   const counts = (thing, km) => !dark.length || dark.some((s) => stretchAt(s, thing, km));
@@ -89,14 +92,15 @@ function fullOf(rows, starts, clockFor) {
   }
   return [low, high];
 }
-// the x in sight: the zoom, moved to be within what there is, or all there is (nothing of the zoom is there; or it is round a
-// place, and there is none now)
+// the x in sight: the zoom, moved to be within what there is, or all there is (nothing of the zoom is there; or it is
+// round a place, and there is none now)
 function spanOf(zoom, full, placed) {
   if (!zoom || zoom[0] >= full[1] || zoom[1] <= full[0] || (!placed && zoom[0] < 0)) return full;
   const wide = Math.min(zoom[1] - zoom[0], full[1] - full[0]), from = Math.max(full[0], Math.min(zoom[0], full[1] - wide));
   return [from, from + wide];
 }
-// the ends of a view along one clock of a thing as they are along another, both from where it was at the distance `from`
+// the ends of a view along one clock of a thing as they are along another, both from where it was at the distance
+// `from`
 function converted(ends, was, is, from) {
   if (was === is) return ends;
   const both = ends.map((x) => {

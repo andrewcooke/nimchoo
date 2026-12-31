@@ -1,5 +1,5 @@
-// What the page of the map does, on what the program makes for it (`test_script.nim`, which says what is in the world: three
-// rides on one road, the climb Cerro that two rode, from 1000m to 4000m of the first, and the segment Avenida)
+// What the page of the map does, on what the program makes for it (`test_script.nim`, which says what is in the world:
+// three rides on one road, the climb Cerro that two rode, from 1000m to 4000m of the first, and the segment Avenida)
 const test = require('node:test'), assert = require('node:assert/strict'), { open } = require('./browser.js');
 const fs = require('node:fs'), path = require('node:path');
 const dir = process.env.DATA;

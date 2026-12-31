@@ -1,8 +1,10 @@
-// What the plots draw, worked out: the lines of the values (view/map/lines.nim, `linesCsv`), what they are along, and numbers as
-// they are written.  A line is a row of the file: { thing, step (the km from a value to the next), values (NaN: none) }.
+// What the plots draw, worked out: the lines of the values (view/map/lines.nim, `linesCsv`), what they are along, and
+// numbers as they are written.  A line is a row of the file: { thing, step (the km from a value to the next), values
+// (NaN: none) }.
 //
-// Along x is the distance of a thing, in km, or its time, in seconds.  A **clock** says which: null for the distance, or for the
-// time { step, t }, the seconds since it started at each step of its distance; undefined if that is not known.
+// Along x is the distance of a thing, in km, or its time, in seconds.  A **clock** says which: null for the distance,
+// or for the time { step, t }, the seconds since it started at each step of its distance; undefined if that is not
+// known.
 
 function linesIn(csv, byId) {
   const rows = csv.trimEnd().split('\n').map((r) => r.split(','));
@@ -12,7 +14,8 @@ function linesIn(csv, byId) {
   })).filter((r) => r.thing);
 }
 
-// the clock of a thing, of its line of the time: with no value missing (in a gap it goes evenly), and never less than before
+// the clock of a thing, of its line of the time: with no value missing (in a gap it goes evenly), and never less than
+// before
 function clockOf({ step, values }) {
   const t = values.slice();
   let last = -1;
@@ -25,7 +28,8 @@ function clockOf({ step, values }) {
   return { step, t: t.slice(0, last + 1) };
 }
 
-// the value at a step that need not be whole: between those either side, or the one there is (its first or last, outside them)
+// the value at a step that need not be whole: between those either side, or the one there is (its first or last,
+// outside them)
 function between(values, step) {
   const i = Math.max(0, Math.min(values.length - 1, step)), k = Math.floor(i);
   const a = values[k], b = k + 1 < values.length ? values[k + 1] : NaN;
@@ -47,9 +51,10 @@ function kmAt(clock, x) {
   return (a + 1 < t.length ? a + (x - t[a]) / (t[a + 1] - t[a]) : a) * step;
 }
 
-// a line as it is drawn: points [x, value], x from where the thing was at distance `from`, for the x from a to b and one more each
-// side, as many values to a point as there are to a pixel (`pixels` wide), their mean; the groups stay the same as the view
-// moves.  `fromPlace`: the values are less what it was there; `asDistance`: they are the distance ridden, whatever the line has
+// a line as it is drawn: points [x, value], x from where the thing was at distance `from`, for the x from a to b and
+// one more each side, as many values to a point as there are to a pixel (`pixels` wide), their mean; the groups stay
+// the same as the view moves.  `fromPlace`: the values are less what it was there; `asDistance`: they are the distance
+// ridden, whatever the line has
 function pathOf({ step, values }, clock, from, [a, b], pixels, { fromPlace = false, asDistance = false } = {}) {
   const path = [], end = values.length - 1, x0 = alongAt(clock, from), whole = alongAt(clock, end * step);
   if (Number.isNaN(x0)) return path;
@@ -94,9 +99,9 @@ function ticks(a, b, n, unit) {
   return all;
 }
 
-// the lines had so far, each asked for once: `request(name, things)` gives a file of them, and `arrived()` is told when there are
-// more, or there will not be.  With very many together their steps are wide (view/map/lines.nim, `stepsFor`), wider than
-// `finest`: those are asked for again when far fewer are wanted
+// the lines had so far, each asked for once: `request(name, things)` gives a file of them, and `arrived()` is told when
+// there are more, or there will not be.  With very many together their steps are wide (view/map/lines.nim, `stepsFor`),
+// wider than `finest`: those are asked for again when far fewer are wanted
 function lineStore(request, byId, timeName, finest, arrived) {
   const had = new Map(), failures = new Map(), clocks = new WeakMap(); // by the name of the value; the clocks, by their line
   const of = (name) => { if (!had.has(name)) had.set(name, { rows: new Map(), asked: new Set(), waiting: Promise.resolve() }); return had.get(name); };

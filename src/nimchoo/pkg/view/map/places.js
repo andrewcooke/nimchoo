@@ -1,5 +1,6 @@
-// where the things of the map are along their paths, and where they pass a place (view/map/lines.nim, `corners`).  A path is
-// the corners of a thing's route in time order, each with its distance in km: { km, lat, lon }, NaN where it breaks
+// where the things of the map are along their paths, and where they pass a place (view/map/lines.nim, `corners`).  A
+// path is the corners of a thing's route in time order, each with its distance in km: { km, lat, lon }, NaN where it
+// breaks
 const metresADegree = 111195;                                   // (of latitude, and of longitude at the equator)
 const passM = 50;                                               // a thing passes a place if it comes this near, in metres
 const legsKm = 0.5, legsM = 15;                                 // two passes within so much of the path, but so far apart, are legs of a hairpin
@@ -34,10 +35,10 @@ function pointAt(p, km) {
   return { lat: p.lat[a] + f * (p.lat[b] - p.lat[a]), lon: p.lon[a] + f * (p.lon[b] - p.lon[a]) };
 }
 
-// the times a path comes within `reachM` metres of a place: the nearest point of each, { km, lat, lon, off (metres), east,
-// north (the direction it goes there, of length 1; 0, 0 if it goes nowhere), before, after (where it is `roundKm` before and
-// after, or as far as it goes) }.  Going out of reach for less than 100m of the path is not another time; and of the legs of a
-// hairpin (not of a ride there and back, which are one road) only the nearest passes the place
+// the times a path comes within `reachM` metres of a place: the nearest point of each, { km, lat, lon, off (metres),
+// east, north (the direction it goes there, of length 1; 0, 0 if it goes nowhere), before, after (where it is `roundKm`
+// before and after, or as far as it goes) }.  Going out of reach for less than 100m of the path is not another time;
+// and of the legs of a hairpin (not of a ride there and back, which are one road) only the nearest passes the place
 function passesOf(p, lat, lon, reachM) {
   const kx = metresADegree * Math.cos(lat * Math.PI / 180), ky = metresADegree;
   const found = [];
@@ -75,9 +76,9 @@ function passesOf(p, lat, lon, reachM) {
   return found;
 }
 
-// whether two passes of a place go the same way: they come from places nearer each other than each is to where the other goes,
-// by far (as two straight roads within 60 degrees do; a road that crosses goes neither way).  Not by their direction at the
-// place: at the tip of a hairpin those going up and those going down have the same
+// whether two passes of a place go the same way: they come from places nearer each other than each is to where the
+// other goes, by far (as two straight roads within 60 degrees do; a road that crosses goes neither way).  Not by their
+// direction at the place: at the tip of a hairpin those going up and those going down have the same
 function sameWay(a, b) {
   const kx = metresADegree * Math.cos(a.before.lat * Math.PI / 180), ky = metresADegree;
   const far = (p, q) => Math.hypot((p.lon - q.lon) * kx, (p.lat - q.lat) * ky);
@@ -85,9 +86,9 @@ function sameWay(a, b) {
 }
 const reversed = (p) => ({ ...p, east: -p.east, north: -p.north, before: p.after, after: p.before });
 
-// the place on a path nearest to where the map was clicked (within `reachM`), of the parts of the paths that count (`counts`, of
-// a thing and a distance), and the direction most go there (the first's, if as many go another): { lat, lon, east, north,
-// before, after }, or null
+// the place on a path nearest to where the map was clicked (within `reachM`), of the parts of the paths that count
+// (`counts`, of a thing and a distance), and the direction most go there (the first's, if as many go another): { lat,
+// lon, east, north, before, after }, or null
 function placeNear(paths, lat, lon, reachM, counts) {
   const nearest = (at, m) => [...paths].flatMap(([thing, p]) => passesOf(p, at.lat, at.lon, m).map((q) => ({ ...q, thing })));
   const near = nearest({ lat, lon }, reachM).filter((q) => counts(q.thing, q.km)).reduce((a, b) => (a && a.off <= b.off ? a : b), null);
@@ -105,9 +106,9 @@ function placeNear(paths, lat, lon, reachM, counts) {
 // the distances at which a path passes a place in its direction
 const passing = (p, place) => passesOf(p, place.lat, place.lon, passM).filter((q) => sameWay(q, place)).map((q) => q.km);
 
-// the places selected (climbs, segments) that things were on, in their order, by number: { id, kind ("climbs"), name, label (its
-// name, and all that is said of it), gates (its start and its finish, each two points [lat, lon]), of (a Map from things to the
-// stretches of each, [from, to] in km) }, from what the program says of them
+// the places selected (climbs, segments) that things were on, in their order, by number: { id, kind ("climbs"), name,
+// label (its name, and all that is said of it), gates (its start and its finish, each two points [lat, lon]), of (a Map
+// from things to the stretches of each, [from, to] in km) }, from what the program says of them
 function sectorsOf(places, byId) {
   const sectors = new Map();
   for (const { id, kind, name, gates, on } of places) {
@@ -121,11 +122,12 @@ function sectorsOf(places, byId) {
   }
   return sectors;
 }
-// the stretch of a thing on a sector that a distance is in (a little outside too, as a gate is crossed beside its middle)
+// the stretch of a thing on a sector that a distance is in (a little outside too, as a gate is crossed beside its
+// middle)
 const stretchAt = (sector, thing, km) => (sector.of.get(thing) || []).find(([from, to]) => km > from - 0.03 && km < to + 0.03);
 
-// the sectors at a place, each with a pass of it that is on the sector (so, the way it is ridden): `first`, if it is there, then
-// those that the most things were on
+// the sectors at a place, each with a pass of it that is on the sector (so, the way it is ridden): `first`, if it is
+// there, then those that the most things were on
 function sectorsAt(sectors, paths, place, first) {
   const all = [...paths].flatMap(([thing, p]) => passesOf(p, place.lat, place.lon, passM).map((pass) => ({ thing, pass })));
   return [...sectors.values()].flatMap((sector) => {
@@ -134,8 +136,8 @@ function sectorsAt(sectors, paths, place, first) {
   }).sort((a, b) => (b.sector === first) - (a.sector === first) || b.sector.of.size - a.sector.of.size);
 }
 const metresApart = (a, b) => Math.hypot((a.lat - b.lat) * metresADegree, (a.lon - b.lon) * metresADegree * Math.cos(a.lat * Math.PI / 180));
-// the start or the finish of a sector nearest to where the map was clicked, within `reachM`: { sector, lat, lon }, or null; of
-// those as near, that of the sector most things were on
+// the start or the finish of a sector nearest to where the map was clicked, within `reachM`: { sector, lat, lon }, or
+// null; of those as near, that of the sector most things were on
 function endNear(sectors, paths, at, reachM) {
   let best = null, off = reachM;
   const byMost = [...sectors.values()].sort((a, b) => b.of.size - a.of.size);
@@ -145,8 +147,8 @@ function endNear(sectors, paths, at, reachM) {
   }
   return best;
 }
-// how much each corner of a path matters: how far, in metres, the line would be from it without it, and without all that matter
-// less (Infinity for the ends of a piece, NaN at a break); worked out once
+// how much each corner of a path matters: how far, in metres, the line would be from it without it, and without all
+// that matter less (Infinity for the ends of a piece, NaN at a break); worked out once
 const weights = new WeakMap();
 function weightsOf(p) {
   if (weights.has(p)) return weights.get(p);
@@ -174,8 +176,8 @@ function weightsOf(p) {
   weights.set(p, all);
   return all;
 }
-// a path from a distance to another (all of it, if not given), in as many pieces as its breaks leave: { points (of each its
-// latitude, its longitude and how much it matters), south, west, north, east }
+// a path from a distance to another (all of it, if not given), in as many pieces as its breaks leave: { points (of each
+// its latitude, its longitude and how much it matters), south, west, north, east }
 function piecesOf(p, from = -Infinity, to = Infinity) {
   const weight = weightsOf(p), pieces = [[]], end = (q) => { if (q) pieces[pieces.length - 1].push([q.lat, q.lon, Infinity]); };
   end(pointAt(p, from));
@@ -190,8 +192,8 @@ function piecesOf(p, from = -Infinity, to = Infinity) {
     return { points, south, west, north, east };
   });
 }
-// what is seen of some pieces where only `box` ({ south, west, north, east }) is in sight, and what is off by less than `metres`
-// is not: lines of points [lat, lon]
+// what is seen of some pieces where only `box` ({ south, west, north, east }) is in sight, and what is off by less than
+// `metres` is not: lines of points [lat, lon]
 function seenOf(pieces, metres, box) {
   const lines = [];
   for (const piece of pieces) {

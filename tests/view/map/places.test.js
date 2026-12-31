@@ -1,4 +1,5 @@
-// Where the things of the map are along their paths, and where they pass a place (`places.js`), on roads made of points.
+// Where the things of the map are along their paths, and where they pass a place (`places.js`), on roads made of
+// points.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const file = path.join(__dirname, '../../../src/nimchoo/pkg/view/map/places.js');
 const names = 'pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, endNear, piecesOf, seenOf';
