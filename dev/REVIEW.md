@@ -30,11 +30,9 @@ the tests of what is gone (10).
 
 Left:
 
-* `1-nim.md`: 1, 7, 9, 10 and 4 are done, and of 3 the climbs and segments, of 8 its first step (the second, the
-  matching, is not to be done: its speed matters).  Begun: 2 and 5 (what packages give the map: `MapValue`, `MapRides`
-  and `MapPlaces` in place of `MapLine`; `web/view` makes every file of a view, `ViewFile`), in `git stash` ("WIP item
-  7"), not compiling yet: `altitude/maplines.nim` and the tests are to be finished.  Left of 3: the shades of `ff`.
-* `6-words.md`: `makeData` compares strings (5); the places on the map do not declare all the tables they read (8); the
+* `1-nim.md`: done but for the shades of `ff` (3), which still have a wrapper each; the second step of 8 (the matching) is
+  not to be done, as its speed matters.
+* `6-words.md`: the places on the map do not declare all the tables they read (8); the
   server taking the place of an older one has no test (9); lines of `README.md` and `CLAUDE.md` (11); `BUGS.md` (12).
 
 ## The map is slow with every ride selected

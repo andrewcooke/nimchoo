@@ -452,6 +452,11 @@ uses to ask for its data (`--worker`, `--data`, `--things`) stay in the help, wh
 was refused.  The numbers of `--things` have commas, left as they are in an address: they were dots because an encoded comma is
 three characters, but it need not be encoded.
 
+The altitude is blended in one way (2026-12-31).  The plot of the map had its own, read back at each position; it takes
+the ride's profile now, on even steps, as the climbs do.  On every ride the median difference is 0.1 m and 99% are within
+0.6 m; the worst (12 to 14 m) are where the device's altitude jumped, mostly while the rider stood still, and neither is more
+right there.  It is no faster or slower: 20 s for every ride.
+
 Applying the climbs on the map with every ride took 0.65 s, nearly all of it the plots drawn again with nothing on them
 changed (2026-12-31).  What the plots show (the things, where each passes the place, the parts of the climbs there) is now worked out
 apart from which climbs are applied, and stays the same object while it is the same: 0.02 to 0.06 s.
