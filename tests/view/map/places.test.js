@@ -1,15 +1,16 @@
-import test from 'node:test'; import assert from 'node:assert/strict';
-import fs from 'node:fs'; import vm from 'node:vm';
-const defined = (file, names) => vm.compileFunction(fs.readFileSync(file, 'utf8') + '\nreturn { ' + names + ' };', [], { filename: file })();
-const M = import.meta.dirname + '/../../../src/nimchoo/pkg/view/map';
-const { pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, pieceOf, endNear } =
-  defined(M + '/places.js', 'pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, pieceOf, endNear');
+// Where the things of the map are along their paths, and where they pass a place (`places.js`), on roads made of points.
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
+const file = path.join(__dirname, '../../../src/nimchoo/pkg/view/map/places.js');
+const names = 'pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, endNear';
+const { pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, endNear } =
+  vm.compileFunction(fs.readFileSync(file, 'utf8') + '\nreturn { ' + names + ' };', [], { filename: file })();
 const near = (a, b, by = 1e-3) => assert.ok(Math.abs(a - b) <= by, a + ' is not ' + b);
 
 // a path through points [east, north] in metres, at the equator, a corner every 10 m
 const deg = 1 / 111195;
 function road(...at) {
-  const km = [], lat = [], lon = []; let far = 0;
+  const km = [], lat = [], lon = [];
+  let far = 0;
   at.forEach(([e, n], i) => {
     if (!i) { km.push(0); lat.push(n * deg); lon.push(e * deg); return; }
     const [e0, n0] = at[i - 1], long = Math.hypot(e - e0, n - n0), steps = Math.ceil(long / 10);
@@ -29,37 +30,49 @@ test('the paths of a file: threes of numbers, NaN at a break; one of no thing he
 });
 test('a point between two corners; none outside or in a break', () => {
   const p = pathsOf('1,0,0,0,1,0,1,,,,2,0,2,3,0,3', byId).get(a);
-  near(pointAt(p, 0.5).lon, 0.5); near(pointAt(p, 2.25).lon, 2.25);
+  near(pointAt(p, 0.5).lon, 0.5);
+  near(pointAt(p, 2.25).lon, 2.25);
   for (const km of [-0.1, 1.5, 3.1]) assert.equal(pointAt(p, km), null);
-  assert.equal(pointAt(p, 2).lon, 2); assert.equal(pointAt(p, 3).lon, 3);
+  assert.equal(pointAt(p, 2).lon, 2);
+  assert.equal(pointAt(p, 3).lon, 3);
 });
 test('there and back is two passes, one each way', () => {
   const p = road([0, 0], [2000, 0], [0, 0]), q = passesOf(p, 0, 1000 * deg, 50);
   assert.equal(q.length, 2);
-  near(q[0].km, 1); near(q[1].km, 3); near(q[0].east, 1); near(q[1].east, -1);
-  assert.ok(!sameWay(q[0], q[1])); assert.ok(sameWay(q[0], reversed(q[1])));
+  near(q[0].km, 1);
+  near(q[1].km, 3);
+  near(q[0].east, 1);
+  near(q[1].east, -1);
+  assert.ok(!sameWay(q[0], q[1]));
+  assert.ok(sameWay(q[0], reversed(q[1])));
 });
 test('at a hairpin only the nearest leg passes, and up is not down', () => {
   const up = road([0, 0], [600, 0], [600, 30], [0, 30]), down = road([0, 30], [600, 30], [600, 0], [0, 0]);
   for (const n of [0, 30]) {
     const [q, ...more] = passesOf(up, n * deg, 590 * deg, 50), [r] = passesOf(down, n * deg, 590 * deg, 50);
-    assert.equal(more.length, 0); near(q.lat / deg, n, 0.1);
-    assert.ok(!sameWay(q, r)); assert.ok(sameWay(q, reversed(r)));
+    assert.equal(more.length, 0);
+    near(q.lat / deg, n, 0.1);
+    assert.ok(!sameWay(q, r));
+    assert.ok(sameWay(q, reversed(r)));
   }
 });
 test('a hairpin recorded 20 m beside itself: near its tip the way down is not the way up, though both go east there', () => {
   const up = road([0, -150], [600, 0], [0, 150]), down = road([0, 130], [600, -20], [0, -170]);
   const [q] = passesOf(up, -10 * deg, 560 * deg, 50), [r] = passesOf(down, -10 * deg, 560 * deg, 50);
-  near(q.east, 1, 0.3); near(r.east, 1, 0.3); assert.ok(!sameWay(q, r));
+  near(q.east, 1, 0.3);
+  near(r.east, 1, 0.3);
+  assert.ok(!sameWay(q, r));
 });
 test('a click is on the nearest route that counts, the way that most go there', () => {
   const east = road([0, 0], [2000, 0]), west = road([2000, 10], [0, 10]);
   const paths = new Map([[a, west], [b, east], [c, east]]);
   const at = placeNear(paths, 9 * deg, 1000 * deg, 50, () => true);
-  near(at.lat / deg, 10, 0.1); near(at.east, 1);
+  near(at.lat / deg, 10, 0.1);
+  near(at.east, 1);
   near(placeNear(paths, 9 * deg, 1000 * deg, 50, (t) => t !== a).lat, 0);
   assert.equal(placeNear(paths, 500 * deg, 1000 * deg, 50, () => true), null);
-  assert.equal(passing(west, at).length, 0); assert.equal(passing(west, reversed(at)).length, 1);
+  assert.equal(passing(west, at).length, 0);
+  assert.equal(passing(west, reversed(at)).length, 1);
 });
 const said = [{ id: '7', kind: 'climbs', name: 'Up', gates: [[[1, 2], [3, 4]]], on: [[1, 0.5, 1.5], [1, 3, 3.5], [2, 0.5, 1.5]] },
               { id: '8', kind: 'segments', name: 'Flat', gates: [], on: [[1, 1, 2]] }, { id: '9', kind: 'climbs', name: 'none', gates: [], on: [[99, 0, 1]] }];
@@ -69,7 +82,8 @@ test('the sectors that things were on, each with its stretches; gates turned to 
   assert.deepEqual(s.get('7').gates, [[[2, 1], [4, 3]]]);
   assert.deepEqual(s.get('7').of.get(a), [[0.5, 1.5], [3, 3.5]]);
   assert.match(s.get('7').label, /ridden by 2 of them/);
-  assert.deepEqual(stretchAt(s.get('7'), a, 1.52), [0.5, 1.5]); assert.equal(stretchAt(s.get('7'), a, 1.6), undefined);
+  assert.deepEqual(stretchAt(s.get('7'), a, 1.52), [0.5, 1.5]);
+  assert.equal(stretchAt(s.get('7'), a, 1.6), undefined);
 });
 test('the parts of the paths on sectors: those that overlap are one, from end to end', () => {
   const s = sectorsOf(said, byId), paths = new Map([[a, road([0, 0], [5000, 0])]]);

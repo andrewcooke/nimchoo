@@ -54,7 +54,7 @@
     }
     return {
       // a box for each of the things of a kind ({ name, label, shown }: its name, and all there is to say of it), in place of
-      // those listed before; how many are ticked is the panel's first line.  One with a `colour` has
+      // those listed before; how many are ticked is the panel's first line (the name of the only one, if ticked, but not with `apply`: what kind it is would not be said).  One with a `colour` has
       // it beside its box.  A click on a name is one on its box.  `over(thing)`: the mouse is over it (null:
       // over none).  With three or more, a box in the title's row is for all of them (a dash: some are ticked).
       // `wholeEnd` is how much of the end of a name is always seen.  With an `apply` ({ on, changed }) a box beside that says whether what is ticked is used: `changed(on)`
@@ -72,7 +72,7 @@
             every.checked = n === things.length;
             every.indeterminate = n > 0 && n < things.length;
           }
-          title = things.length === 1 && n === 1 ? things[0].name : n + ' of ' + things.length + ' ' + name;
+          title = things.length === 1 && n === 1 && !apply ? things[0].name : n + ' of ' + things.length + ' ' + name;
           show();
         };
         const tick = (on) => {

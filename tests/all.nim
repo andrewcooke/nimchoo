@@ -170,7 +170,8 @@ import ./tools/[test_dot, test_importorder, test_testrun, test_unused]
 import ./view/calendar/test_calendar
 import ./view/calendar/test_command as calendarCommandTests
 import ./view/calendar/test_frames as calendarFrames
-import ./view/map/[test_command, test_lines, test_page, test_params, test_web]
+import
+  ./view/map/[test_command, test_lines, test_page, test_params, test_script, test_web]
 import ./view/summary/[test_blocks, test_layout]
 import ./view/summary/test_command as summaryCommand
 {.pop.}

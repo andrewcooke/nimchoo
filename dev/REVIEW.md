@@ -28,8 +28,8 @@ Not checked yet, but for what is marked so.
 For the author to decide:
 
 1. The two fixes for the slow map, below.
-2. Tests of the JavaScript with node inside `nimble test` (0.75 s; node is then needed), and a tool that runs a few
-   scenes in Firefox before a review (4).  Against writing it in Nim: 125 KB in place of 10, and up to 17 times slower.
+2. (Agreed, and done: tests of the JavaScript with node inside `nimble test`, 2026-12-31.)  A tool that runs a few scenes
+   in Firefox before a review (4).
 3. Rules for the JavaScript in `CLAUDE.md` (6), and the state of the map's page in one place (3).
 4. (Done: `nch plot` is gone, 2026-12-31, so the frames' machinery of `subject/views` is too.)
 5. Delete the two broken tools, or mend `gatetruth` (2).

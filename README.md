@@ -75,6 +75,21 @@ if i had to choose one thing that makes nimchoo stand out it's the cli
 user interface.  you would not believe the time i have spent obsessing
 over command parameters.
 
+## testing
+
+    nimble test
+
+builds the program and runs all the tests (about a minute, most of it
+the build).  besides what the program itself needs, the tests want:
+
+* **node** (`nodejs`, 20 or later), which runs the tests of the web
+  page's javascript.  no packages are needed (nothing from npm), and
+  the program itself doesn't use it.
+
+* the fit files that come with
+  [choochoo](https://github.com/andrewcooke/choochoo), in `choochoo`
+  beside this directory (they are read from `../choochoo/data/test`).
+
 ## eye candy
 
 i'll try get some screenshots here soon.
