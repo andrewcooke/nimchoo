@@ -452,6 +452,10 @@ uses to ask for its data (`--worker`, `--data`, `--things`) stay in the help, wh
 was refused.  The numbers of `--things` have commas, left as they are in an address: they were dots because an encoded comma is
 three characters, but it need not be encoded.
 
+Applying the climbs on the map with every ride took 0.65 s, nearly all of it the plots drawn again with nothing on them
+changed (2026-12-31).  What the plots show (the things, where each passes the place, the parts of the climbs there) is now worked out
+apart from which climbs are applied, and stays the same object while it is the same: 0.02 to 0.06 s.
+
 `nimble pages` (2026-12-31): the page of the map in a real Firefox, driven by WebDriver BiDi from node with no packages, with
 the small world of the tests.  It is apart from `nimble test`, which has the same page with a stand-in for the browser in
 about a second; it is for what that cannot see: where the panels are, the mouse, the server telling a page of another

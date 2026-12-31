@@ -24,6 +24,16 @@ Decided by the author and done, 2026-12-31: the two fixes for the slow map; test
 `nch plot`, `--file`, `map-style.json`, `gatecheck` and `gatetruth` are gone (2); the options that pass ids between a page
 and the program say "internal use only" (6).
 
+Done too, 2026-12-31: `2-slimming.md` (but for a test that the tools compile, and the credits, the fields and the CSS, which
+went another way than it says), and of `6-words.md` the words (2, 6), the tests that find such (7: `core/test_comments`) and
+the tests of what is gone (10).
+
+Left:
+
+* `1-nim.md`, all of it: what is written twice, and the abstractions that are missing.
+* `6-words.md`: `makeData` compares strings (5); the places on the map do not declare all the tables they read (8); the
+  server taking the place of an older one has no test (9); lines of `README.md` and `CLAUDE.md` (11); `BUGS.md` (12).
+
 ## The map is slow with every ride selected
 
 Done, 2026-12-31 (HISTORY, "The map gives Leaflet only what is seen", "The plots keep the picture of their lines").  The
