@@ -13,7 +13,8 @@ bugs of the page and its server; the map made fast.
 The page's javascript is organised again (HISTORY, "All that is set on
 the page of the map is in one object").
 
-Next: the other questions at the top of `dev/REVIEW.md`.
+Next: the rest of `dev/REVIEW.md` (its questions for the author are all
+answered).
 
 Offered, not decided: more values to plot (the impulse so far first;
 heart rate zone, metres climbed so far, time ahead of one chosen ride);

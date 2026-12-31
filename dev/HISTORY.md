@@ -446,6 +446,17 @@ have to know of it; watching the file by the system's means, which differ betwee
 The activities in the lists of the pages are short (2026-12-30, the author): when each started, and where, cut at the end.
 Cut in the middle, rides to one place all ended alike.  Pointing at one says all of it.
 
+Three small decisions about the page of the map (2026-12-31, the author).  `map-style.json` is gone: its colours had moved to
+the theme, and six widths and opacities did not need a file to edit, with its reader and its errors.  The options that a page
+uses to ask for its data (`--worker`, `--data`, `--things`) stay in the help, where they say "internal use only"; hiding them
+was refused.  The numbers of `--things` have commas, left as they are in an address: they were dots because an encoded comma is
+three characters, but it need not be encoded.
+
+`nimble pages` (2026-12-31): the page of the map in a real Firefox, driven by WebDriver BiDi from node with no packages, with
+the small world of the tests.  It is apart from `nimble test`, which has the same page with a stand-in for the browser in
+about a second; it is for what that cannot see: where the panels are, the mouse, the server telling a page of another
+selection.  Pixels are not compared.
+
 All that is set on the page of the map is in one object (2026-12-31, the author chose it from three): what is ticked, the
 place, what the mouse is on, the zoom, the values.  One function changes it, functions of what they are given work out
 what is compared because of it (`state.js`), and the map and the plots draw that, each part only when what it is made of is

@@ -8,7 +8,7 @@ say has not been checked by a second reader: check a finding against the code be
 * `1-nim.md`: duplicates and missing abstractions
 * `2-slimming.md`: what no longer earns its place
 * `3-javascript.md`: how the JavaScript is organised, with bugs
-* `4-testing.md`: how to test the web pages (with drafts that ran, in `webtest-drafts/`)
+* `4-testing.md`: how to test the web pages
 * `5-bugs.md`: bugs in the new parts
 * `6-words.md`: whether the rules, docs and tests match the program
 
@@ -18,20 +18,11 @@ Not checked yet, but for what is marked so.
 
 * (Fixed, 2026-12-31: the bugs of the page of the map, and of its server, that 3 and 5 found; what is left of them is in
   `BUGS.md`.)
-* `Pick.start` is read by no page (2, 3, 4 and 6).
-* **Checked**: `tools/gatecheck.nim` and `tools/gatetruth.nim` (931 lines) import a module that is gone, so they do not
-  compile.
 
-For the author to decide:
-
-1. (Done: the two fixes for the slow map, 2026-12-31.)
-2. (Agreed, and done: tests of the JavaScript with node inside `nimble test`, 2026-12-31.)  A tool that runs a few scenes
-   in Firefox before a review (4).
-3. Rules for the JavaScript in `CLAUDE.md` (6).  (Done: the state of the map's page is in one place, 2026-12-31.)
-4. (Done: `nch plot` is gone, 2026-12-31, so the frames' machinery of `subject/views` is too.)
-5. Delete the two broken tools, or mend `gatetruth` (2).
-6. Whether `map-style.json` is used (2).  (`--file` was not, and is gone, 2026-12-31.)
-7. "No ids anywhere": hide the options meant for programs from the help, or reword the rule (6).
+Decided by the author and done, 2026-12-31: the two fixes for the slow map; tests of the JavaScript with node, and
+`nimble pages` in Firefox (4); the state of the map's page in one place, and rules for the JavaScript in `CLAUDE.md` (6);
+`nch plot`, `--file`, `map-style.json`, `gatecheck` and `gatetruth` are gone (2); the options that pass ids between a page
+and the program say "internal use only" (6).
 
 ## The map is slow with every ride selected
 

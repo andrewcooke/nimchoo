@@ -279,7 +279,9 @@ every command follows:
   nothing formats the scripts.
 
 * `nimble test` runs their tests in node, with a stand-in for the
-  browser (`tests/view/map/browser.js`).
+  browser (`tests/view/map/browser.js`).  `nimble pages` runs the page in
+  a real firefox, scene by scene: when a page has changed, and before a
+  review.  `nimble pages times` is how long it takes with every ride.
 
 ### style
 

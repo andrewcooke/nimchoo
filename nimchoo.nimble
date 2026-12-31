@@ -122,6 +122,14 @@ task fuzz,
       seen = true
   exec "nim c -r --hints:off -o:tools/fuzz tools/fuzz.nim " & args.join(" ")
 
+task pages,
+  "Run the page of the map in Firefox, scene by scene (tools/pages.nim): nimble pages, or how long it takes with every ride: nimble pages times; not part of nimble test":
+  exec "nimble registry"
+  # (the program and the tool at the same time)
+  exec "nim c -d:release -d:ssl --checks:on --hints:off -o:build/nch-test src/nch.nim & first=$!; " &
+    "nim c -d:release -d:ssl --hints:off -o:build/pages-run tools/pages.nim && wait $first"
+  exec "build/pages-run" & (if paramStr(paramCount()) == "times": " times" else: "")
+
 task csvreport, "Compare our CSV output with the SDK CSVs (differences by group)":
   exec "nim c -r -d:release --hints:off -o:tests/csvreport tests/csvreport.nim"
 

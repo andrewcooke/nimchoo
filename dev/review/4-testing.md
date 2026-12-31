@@ -2,7 +2,7 @@
 
 Test the JavaScript as it is, with node and no packages, from one Nim test inside `nimble test`. That covers `places.js` directly, and the whole page, unchanged, in a 62-line stand-in for the browser and Leaflet. I built this and it passes: 14 JavaScript tests, 0.75 s including making the data. Add a small tool for real Firefox, run when a page changes and before a review: 7 scenes, 4.8 s once a delay on this machine is avoided. Do not port the logic to Nim.
 
-Drafts are in `webtest-drafts/` beside this file (the Nim files as `.nim.txt`).  They are working experiments and need formatting and tidying. My copy of the tree is deleted, and the repository is unchanged.
+The drafts are now `tests/view/map/*.js` and `tools/pages`. My copy of the tree is deleted, and the repository is unchanged.
 
 ## (a) against (b), `places.js`
 

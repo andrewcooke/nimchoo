@@ -90,6 +90,11 @@ the build).  besides what the program itself needs, the tests want:
   [choochoo](https://github.com/andrewcooke/choochoo), in `choochoo`
   beside this directory (they are read from `../choochoo/data/test`).
 
+`nimble pages` runs the map in a real browser, which `nimble test`
+doesn't.  it needs **firefox** and node, and the network the first time.
+`nimble pages times` says how fast the map is with all your rides (on a
+copy of the database, for which it needs **sqlite3**).
+
 ## eye candy
 
 i'll try get some screenshots here soon.
