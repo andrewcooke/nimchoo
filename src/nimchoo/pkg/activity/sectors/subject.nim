@@ -10,10 +10,12 @@ import ../../resource/db/[sqltext, statement]
 import ../../spine/importer/after
 import ../../spine/user/session
 import ../../registry/subject/[sort, subjects, values]
+import ../../view/map/lines
 import ../../view/summary/sections
 import
   ./[
-    attemptsection, chosen, imported, kinds, listing, mapinset, profilesection, sorting
+    attemptsection, chosen, imported, kinds, listing, mapinset, mapplaces,
+    profilesection, sorting,
   ]
 
 {.push raises: [].}
@@ -99,12 +101,14 @@ func sectorSubject(k: SectorKind): Subject =
 
 proc sectorContributions*(k: SectorKind, rodeNone: string): seq[Contribution] =
   ## What a kind offers as every kind does: itself, its sectors as a subject, the sections and the small map of its
-  ## summary, and its selection after an import (`rodeNone`: `imported.selectNew`).
+  ## summary, its places on the map of the activities, and its selection after an import (`rodeNone`:
+  ## `imported.selectNew`).
   @[
     contribute(sectorKindPoint, k),
     contribute(subjectPoint, sectorSubject(k)),
     contribute(summarySectionPoint, sectorProfileSection(k)),
     contribute(summarySectionPoint, attemptSection(k)),
     contribute(summaryInsetPoint, sectorMapInset(k)),
+    contribute(mapPlacesPoint, mapPlaces(k)),
     contribute(afterImportPoint, selectNew(k, rodeNone)),
   ]

@@ -7,7 +7,6 @@ import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[access, statement]
 import nimchoo/pkg/spine/series/stored
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/activity/sectors/kinds
 import nimchoo/pkg/activity/tags/tag
 import nimchoo/pkg/view/map/[command, lines]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
@@ -104,12 +103,10 @@ suite "activities: the lines of the map's plots":
         discard rides.distance(s, 1)
         discard rides.path(s, 1),
     )
-    # (what is said of a sector is read by its kind, which declares it)
-    let kinds = s.extensions.get(sectorKindPoint).mapIt(it.tables).concat
     for p in extensions.get(mapPlacesPoint):
       declares(
         "places",
-        p.tables & kinds,
+        p.tables,
         proc() =
           discard p.places(s, @[1'i64]),
       )

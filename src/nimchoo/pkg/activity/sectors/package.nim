@@ -27,7 +27,8 @@
 ## package that makes sectors calls `make.nim` (only this package writes its tables) and adds its own row in the same
 ## transaction, and contributes what `subject.nim` makes of its kind (`sectorContributions`): the kind itself, to the
 ## point `sectors/kinds` (`kinds.nim`: how its sectors are described), its sectors as a subject, the sections and the
-## small map of their summary, and its selection after an import (`imported.nim`: those that the new activities rode).
+## small map of their summary, its places on the map, and its selection after an import (`imported.nim`: those that
+## the new activities rode).
 ##
 ## **The efforts of a ride are a section of the summary of an activity** (`summarysection.nim`, to `summary/sections`):
 ## a table for each kind, each effort with its time and its places among the rider's efforts on the sector by period,
@@ -53,11 +54,10 @@
 
 import ../../../core/[extension, manifest]
 import ../../registry/upkeep/upkeep
-import ./[efforts, kinds, mapplaces, summarysection]
+import ./[efforts, kinds, summarysection]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
-  @[contribute(upkeepPoint, effortsTask), summarysection.contribution()] &
-    mapplaces.contributions()
+  @[contribute(upkeepPoint, effortsTask), summarysection.contribution()]
 
 const package* = Package(
   depends: @[
