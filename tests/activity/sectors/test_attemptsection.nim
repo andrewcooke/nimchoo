@@ -3,8 +3,10 @@ import nimchoo/core/[extension, ids, line, tabular]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[sort, subjects, values]
-import nimchoo/pkg/activity/climbs/[climbvalues, sectorkind]
-import nimchoo/pkg/activity/sectors/[attemptsection, chosen, kinds, listing, sorting]
+import nimchoo/pkg/activity/climbs/sectorkind
+import
+  nimchoo/pkg/activity/sectors/
+    [attemptsection, chosen, kinds, listing, sorting, subject]
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[climbrows, pieces, userdata]
@@ -75,7 +77,8 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
     let (s, _) = world("ranked")
     defer:
       s.close()
-    let gain = sortingOf(keysOf(climbValues(extensions.get(valuePoint))), @["gain"]).get
+    let gain =
+      sortingOf(keysOf(valuesOf(extensions.get(valuePoint), "climbs")), @["gain"]).get
     check rankSectors(s, climbKind, @[2'i64, 1], gain) == @[1'i64, 2]
     check rankSectors(s, climbKind, @[1'i64, 2], gain.reversed) == @[2'i64, 1]
   test "a kind's headings that sort are its own, each by a key of its subject; the ride by one of the activities":

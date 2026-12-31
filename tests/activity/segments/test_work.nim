@@ -14,8 +14,8 @@ import nimchoo/pkg/reference/roads/roads
 import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/registry/upkeep/step
 import nimchoo/pkg/activity/climbs/sectorkind as climbsKind
-import nimchoo/pkg/activity/sectors/[chosen, edit, efforts]
-import nimchoo/pkg/activity/segments/[detect, imported, naming, sectorkind, work]
+import nimchoo/pkg/activity/sectors/[chosen, edit, efforts, imported]
+import nimchoo/pkg/activity/segments/[detect, naming, sectorkind, work]
 from nimchoo/registry import extensions
 import ../../support/[climbdata, climbrows, env, shims, tilemake, userdata]
 from ../../support/namesdata import envOf, mapBuild, Net
@@ -426,7 +426,9 @@ suite "segments: naming them":
     check s.db.scalar(string, "select name from sector") == "Reserva del Río"
 
 suite "segments: the selection, the subject and after an import":
-  let ctx = quietContext(Globals(offline: true))
+  let
+    ctx = quietContext(Globals(offline: true))
+    selectNewSegments = selectNew(segmentKind, "rode none")
 
   test "the points have the contributions":
     check extensions.get(afterImportPoint).anyIt(it.failed == selectNewSegments.failed)

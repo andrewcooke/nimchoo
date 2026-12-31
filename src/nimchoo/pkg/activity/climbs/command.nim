@@ -115,7 +115,6 @@ proc deleteClimbs(
 
 let climbCommand* = SectorCommand[ClimbOwn](
   kind: climbKind,
-  valuesOf: climbValues,
   defaultOrder: defaultClimbOrder,
   riddenHelp:
     ~"the climbs that the selected activities went up (see `nch activities --select`)",

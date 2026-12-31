@@ -20,7 +20,7 @@ import ./[byname, chosen, display, edit, found, keep, kinds, listing, params, sh
 
 proc valuesIn[E](c: SectorCommand[E], g: Globals): seq[Value] =
   ## The kind's values, of those the packages offer.
-  c.valuesOf(g.extensions.get(valuePoint))
+  valuesOf(g.extensions.get(valuePoint), c.kind.name)
 
 proc argsOf*[E](c: SectorCommand[E], g: Globals): ArgsDoc =
   ## The arguments of the kind's command, described (for tab completion).

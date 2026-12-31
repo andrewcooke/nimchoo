@@ -2,7 +2,7 @@
 ## first.
 
 import std/[options, sets, tables]
-import ../../../core/[errors, extension]
+import ../../../core/errors
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
 import ../sectors/[chosen, display, kinds, shown]
@@ -44,7 +44,3 @@ const climbKind* = SectorKind(
   ],
   describe: describeClimbs,
 ) ## the climbs, a kind of sector
-
-proc contribution*(): Contribution =
-  ## The climbs, a kind of sector.
-  contribute(sectorKindPoint, climbKind)

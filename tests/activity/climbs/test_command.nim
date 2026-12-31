@@ -1,10 +1,10 @@
 import std/[sequtils, strutils, times, unittest]
-import nimchoo/core/[errors, globals, ids, line, tabular]
+import nimchoo/core/[errors, extension, globals, ids, line, tabular]
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/values
-import nimchoo/pkg/activity/climbs/[climbvalues, sectorkind]
+import nimchoo/pkg/activity/climbs/sectorkind
 import nimchoo/pkg/activity/climbs/command as climbsCommand
 import nimchoo/pkg/activity/sectors/[found, listing, params]
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
@@ -143,7 +143,7 @@ suite "nch climbs: the values":
       openSession(path, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
-    let values = climbValues(st)
+    let values = valuesOf(st.extensions.get(valuePoint), "climbs")
     proc search(args: varargs[string]): Found =
       let p = climbCommand.parseArgs(@args, values)
       doAssert p.kind == pkOk, p.why.plainText
@@ -174,7 +174,7 @@ suite "nch climbs: the values":
       openSession(path, allFragments, access = allAccess, extensions = extensions)
     defer:
       st.close()
-    let values = climbValues(st)
+    let values = valuesOf(st.extensions.get(valuePoint), "climbs")
     let columns = columnsOf(values, newSeq[string]())
     let extra = climbKind.besideOf(columns)
     check extra.mapIt(it.name) == @["efforts"]

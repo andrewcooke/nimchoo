@@ -9,11 +9,11 @@ import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/[sort, values]
 import nimchoo/pkg/activity/climbs/sectorkind
 import nimchoo/pkg/activity/sectors/[found, kindcommand, listing, params, sorting]
-import nimchoo/pkg/activity/segments/[command, sectorkind, segmentvalues]
+import nimchoo/pkg/activity/segments/[command, sectorkind]
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[climbdata, climbrows, testglobals]
 
-let segmentsValues = segmentValues(extensions.get(valuePoint))
+let segmentsValues = valuesOf(extensions.get(valuePoint), "segments")
   ## (as the command has them)
 
 proc parse(args: varargs[string]): Parsed[Params[NoOwn]] =

@@ -15,7 +15,7 @@ import ./[sort, values]
 {.push raises: [].}
 
 type
-  SelectedThings* = proc(st: Session): seq[int64] {.nimcall, raises: [StoreError].}
+  SelectedThings* = proc(st: Session): seq[int64] {.closure, raises: [StoreError].}
     ## The things (their numbers) that the user's selection of the subject holds, in its order.
 
   Pick* = object
@@ -27,14 +27,14 @@ type
     facts*: string
       ## what else there is to say of it, if anything: "HC, 14.5km, +1,052m, 7.2%"
 
-  PickList* = proc(st: Session): seq[Pick] {.nimcall, raises: [StoreError].}
+  PickList* = proc(st: Session): seq[Pick] {.closure, raises: [StoreError].}
     ## Some of the subject's things, in their own order.
 
-  SortKeys* = proc(all: seq[Value]): seq[SortKey] {.nimcall, noSideEffect, raises: [].}
+  SortKeys* = proc(all: seq[Value]): seq[SortKey] {.closure, noSideEffect, raises: [].}
     ## The keys the subject's things are sorted by (its command's `--sort`), of the values of every subject.
 
   Ranking* = proc(st: Session, ids: seq[int64], order: Sorting): seq[int64] {.
-    nimcall, raises: [StoreError]
+    closure, raises: [StoreError]
   .} ## The things `ids` (each once) in the order, its keys resolved here.
 
   Sorts* = object ## how a subject's things are put in another order than their own
@@ -52,7 +52,7 @@ type
     selection*: PickList ## the user's selection (in its own order)
     all*: PickList
       ## every one but the retired (in the subject's own order, as its command lists them)
-    table*: proc(st: Session): Listed {.nimcall, raises: [StoreError].}
+    table*: proc(st: Session): Listed {.closure, raises: [StoreError].}
       ## those of `all`, in its order, for the page of the subjects
     sorts*: Sorts
 

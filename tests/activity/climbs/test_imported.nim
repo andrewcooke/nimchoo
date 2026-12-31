@@ -1,4 +1,5 @@
-## What `climbs` does after an import (climbs/imported.nim): the climbs of the new activities are the climbs selection.
+## What is done with the climbs after an import (sectors/imported.nim): the climbs of the new activities are the
+## climbs selection.
 
 import std/[sequtils, unittest]
 import nimchoo/core/[extension, globals, ids, markup]
@@ -7,12 +8,14 @@ import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/importer/after
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/upkeep/step
-import nimchoo/pkg/activity/climbs/[imported, sectorkind]
-import nimchoo/pkg/activity/sectors/chosen
+import nimchoo/pkg/activity/climbs/sectorkind
+import nimchoo/pkg/activity/sectors/[chosen, imported]
 from nimchoo/registry import extensions
 import ../../support/[climbdata, env, shims]
 
-let ctx = quietContext(Globals(offline: true))
+let
+  ctx = quietContext(Globals(offline: true))
+  selectNewClimbs = selectNew(climbKind, "went up none")
 
 useTestCache() # (the places are looked for in the test cache, never the real one)
 

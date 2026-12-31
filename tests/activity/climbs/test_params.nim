@@ -5,11 +5,12 @@ import nimchoo/pkg/library/near/near
 import nimchoo/pkg/library/ui/units
 import nimchoo/pkg/registry/subject/[steps, values]
 import nimchoo/pkg/activity/altitude/rules
-import nimchoo/pkg/activity/climbs/[climbvalues, command, params]
+import nimchoo/pkg/activity/climbs/[command, params]
 import nimchoo/pkg/activity/sectors/[found, params]
 from nimchoo/registry import extensions
 
-let climbsValues = climbValues(extensions.get(valuePoint)) ## (as the command has them)
+let climbsValues = valuesOf(extensions.get(valuePoint), "climbs")
+  ## (as the command has them)
 
 proc parseArgs(args: seq[string]): Parsed[Params[ClimbOwn]] =
   climbCommand.parseArgs(args, climbsValues)

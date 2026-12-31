@@ -25,30 +25,26 @@
 ## is summed on the last line.
 ##
 ## Offers `--climbs TEXT...` to `nch activities` (the point `activities/criteria`): the activities that have an effort
-## on a climb whose name holds the text.  Offers the activities the value `climb-time` (`climbtime.nim`), of one climb:
-## `nch activities --climb-time farellones₂ ..1h50m`, `--sort climb-time:farellones₂` (the fastest first), and a column
-## of the times of each ride's efforts on it.
-## Keeps the climbs and their names up to date (`kept.nim`, the tasks `climbs` and `climb-names` of `upkeep/tasks`: an
-## import runs them, and `nch climbs` and the value `climb-time` ask for them first).  Contributes to `importer/after`
-## (`imported.nim`): the climbs of the new activities are the climbs selection; and to `names/landmarks`: a landmark
-## made or deleted forgets the names of the climbs that top out in it.
+## on a climb whose name holds the text.  Offers the activities the value `climb-time` (`climbtime.nim`), of one
+## climb: `nch activities --climb-time farellones₂ ..1h50m`, `--sort climb-time:farellones₂` (the fastest first), and
+## a column of the times of each ride's efforts on it. Keeps the climbs and their names up to date (`kept.nim`, the
+## tasks `climbs` and `climb-names` of `upkeep/tasks`: an import runs them, and `nch climbs` and the value
+## `climb-time` ask for them first).  Contributes to `importer/after` (`sectors/imported.nim`): the climbs of the new
+## activities are the climbs selection; and to `names/landmarks`: a landmark made or deleted forgets the names of the
+## climbs that top out in it.
 ##
-## **The climbs are a subject** (`subject.nim`): each user has a climbs selection (their rows of `sectors/chosen`),
-## which `nch climbs` lists and the views show (`nch calendar climbs`: `calendarframe.nim`; `nch map`, as what picks out
-## parts of the routes: `sectors/mapplaces.nim`; the summary: each climb and your efforts on it,
-## `sectors/attemptsection.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the efforts
-## section of the summary (`sectors`) describes them, the biggest first.
+## **The climbs are a subject** (`sectors/subject.nim`): each user has a climbs selection (their rows of
+## `sectors/chosen`), which `nch climbs` lists and the views show (`nch calendar climbs`: `calendarframe.nim`; `nch
+## map`, as what picks out parts of the routes: `sectors/mapplaces.nim`; the summary: each climb and your efforts on
+## it, `sectors/attemptsection.nim`).  The climbs are a kind of sector (`sectorkind.nim`, to `sectors/kinds`): the
+## efforts section of the summary (`sectors`) describes them, the biggest first.
 
 import ../../../core/[extension, manifest]
-import ../../spine/importer/after
 import ../../reference/names/changes
 import ../../registry/upkeep/upkeep
 import ../activities/criterion
-import
-  ./[
-    calendarframe, climbtime, climbvalues, command, criterion, imported, kept,
-    sectorkind, subject,
-  ]
+import ../sectors/subject
+import ./[calendarframe, climbtime, climbvalues, command, criterion, kept, sectorkind]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
   @[
@@ -56,17 +52,15 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     contribute(upkeepPoint, climbsTask),
     contribute(upkeepPoint, climbNamesTask),
     contribute(landmarkChangePoint, climbNamesChange),
-    contribute(afterImportPoint, selectNewClimbs),
-    sectorkind.contribution(),
     calendarframe.contribution(),
     climbtime.contribution(),
-  ] & subject.contributions() & climbvalues.contributions()
+  ] & sectorContributions(climbKind, "went up none") & climbvalues.contributions()
 
 const package* = Package(
   depends: @[
     "activities", "altitude", "args", "calendar", "db", "geo", "groups", "importer",
-    "names", "profiling", "roads", "sectors", "series", "subject", "summary", "time",
-    "ui", "upkeep", "user",
+    "names", "profiling", "roads", "sectors", "series", "subject", "time", "ui",
+    "upkeep", "user",
   ],
   fragments: @[
     fragment("001-schema.sql") # climb (what makes a sector a climb), climbs_done

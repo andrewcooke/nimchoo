@@ -64,7 +64,3 @@ proc contributions*(): seq[Contribution] =
   ]
 
 const defaultSegmentOrder* = @[SortBy(key: ridesValue().key)] ## the most ridden first
-
-func segmentValues*(all: seq[Value]): seq[Value] =
-  ## The values of the segments, of those of every subject (`valuePoint`).
-  valuesOf(all, "segments")

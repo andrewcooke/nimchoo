@@ -16,7 +16,7 @@ import ../../registry/upkeep/step
 
 type AfterImport* = object
   run*: proc(st: Session, ids: seq[ActivityId], ctx: StepContext): seq[StepReport] {.
-    nimcall, raises: [StoreError, DownloadError]
+    closure, raises: [StoreError, DownloadError]
   .}
     ## do it, showing how far it has got; what it has to say, a line each (none: nothing)
   failed*: string ## said when it raised: "the new activities could not be selected"

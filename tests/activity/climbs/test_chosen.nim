@@ -2,7 +2,7 @@ import std/[options, unittest]
 import nimchoo/core/extension
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/registry/subject/[sort, subjects]
+import nimchoo/pkg/registry/subject/[sort, subjects, values]
 import nimchoo/pkg/activity/climbs/[climbvalues, sectorkind]
 import nimchoo/pkg/activity/sectors/[chosen, sorting]
 import nimchoo/registry
@@ -68,8 +68,11 @@ suite "climbs selection":
     check chosenOf(s, climbKind) == @[all[1], all[2], all[0]] # (as given)
     check chosenOf(s, climbKind, some(defaultClimbOrder)) ==
       @[all[2], all[0], all[1]] # (the biggest first)
-    check chosenOf(s, climbKind, sortingOf(keysOf(climbValues(s)), @["name"])) ==
-      @[all[1], all[0], all[2]] # (alphabetically, the one not yet named last)
+    check chosenOf(
+      s,
+      climbKind,
+      sortingOf(keysOf(valuesOf(s.extensions.get(valuePoint), "climbs")), @["name"]),
+    ) == @[all[1], all[0], all[2]] # (alphabetically, the one not yet named last)
     s.replaceSelection(climbKind, @[all[0], all[0], all[2]])
     check chosenOf(s, climbKind) ==
       @[all[0], all[2]] # (given twice: once, at its first place)

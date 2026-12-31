@@ -2,7 +2,7 @@
 ## first.
 
 import std/[sets, tables]
-import ../../../core/[errors, extension, line]
+import ../../../core/[errors, line]
 import ../../library/ui/units
 import ../../resource/db/[sqltext, statement]
 import ../../spine/user/session
@@ -43,7 +43,3 @@ const segmentKind* = SectorKind(
   sortedBy: @[("segment", "name"), ("length", "length")],
   describe: describeSegments,
 ) ## the segments, a kind of sector
-
-proc contribution*(): Contribution =
-  ## The segments, a kind of sector.
-  contribute(sectorKindPoint, segmentKind)

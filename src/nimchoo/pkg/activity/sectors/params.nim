@@ -55,8 +55,6 @@ type
   SectorCommand*[E] = object
     ## What a kind's command (`nch climbs`) has of its own: the rest is every kind's (`sectors/kindcommand`).
     kind*: SectorKind
-    valuesOf*: proc(all: seq[Value]): seq[Value] {.nimcall, noSideEffect, raises: [].}
-      ## its values, of all the subjects' (`subject/values`)
     defaultOrder*: Sorting ## the order of a search with no `--sort`
     riddenHelp*: Line ## of `--ridden`: what the selected rides did on them
     about*: Line ## the end of the usage's introduction: where they come from
