@@ -16,9 +16,8 @@ type
     ckDownloads = "downloads"
       ## fetched from the net (the GeoNames country files, terrain tiles): `data/`
     ckSystem = "system" ## unpacked from the program (the profile, templates): `system/`
-    ckGeojson = "geojson"
-      ## made by commands: `user/*.geojson`, and so on: one for each `UserFile`, in its order
     ckCsv = "csv"
+      ## made by commands: `user/*.csv`, and so on: one for each `UserFile`, in its order
     ckJson = "json"
     ckHtml = "html"
 
@@ -35,11 +34,11 @@ type
 
 func kindOf(f: UserFile): Kind =
   ## The kind of the files of a `UserFile`.
-  Kind(ord(f) + ord(ckGeojson))
+  Kind(ord(f) + ord(ckCsv))
 
 static:
   # (the kinds of the user part are the `UserFile`s, in the same order: a new one is added to both, or this fails)
-  doAssert Kind.high.ord - ckGeojson.ord == UserFile.high.ord
+  doAssert Kind.high.ord - ckCsv.ord == UserFile.high.ord
   for f in UserFile:
     doAssert $kindOf(f) == $f
 
@@ -50,8 +49,8 @@ func kindHelp*(k: Kind): string =
     "files fetched from the net (the GeoNames country files, terrain tiles); fetched again when they are needed"
   of ckSystem:
     "files unpacked from the program (the profile, the licence notice, page templates, themes); unpacked again.  Your own (changed or added) are kept"
-  of ckGeojson, ckCsv, ckJson, ckHtml:
-    userFiles[UserFile(ord(k) - ord(ckGeojson))].help
+  of ckCsv, ckJson, ckHtml:
+    userFiles[UserFile(ord(k) - ord(ckCsv))].help
 
 func kindWords*(): seq[string] =
   ## The names of the kinds, and `all`: what `--delete` takes.
@@ -60,7 +59,7 @@ func kindWords*(): seq[string] =
   result.add "all"
 
 func kindNames*(): string =
-  ## "downloads, system, geojson, csv, json, html"
+  ## "downloads, system, csv, json, html"
   for k in Kind:
     if result.len > 0:
       result.add ", "
@@ -98,7 +97,7 @@ proc filesOf(dir: string, kind: Kind): seq[string] =
     walkFiles(dataDir(dir))
   of ckSystem:
     walkFiles(systemDir(dir))
-  of ckGeojson, ckCsv, ckJson, ckHtml:
+  of ckCsv, ckJson, ckHtml:
     walkFiles(userDir(dir), $kind)
 
 func tracked*(kind: Kind): bool =
@@ -188,5 +187,5 @@ proc deleteKind*(dir: string, kind: Kind, everything: bool): Use =
     removeEmptyDirs dataDir(dir)
   of ckSystem:
     removeEmptyDirs systemDir(dir)
-  of ckGeojson, ckCsv, ckJson, ckHtml:
+  of ckCsv, ckJson, ckHtml:
     discard

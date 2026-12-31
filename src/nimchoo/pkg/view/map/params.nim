@@ -12,7 +12,7 @@ import ../../registry/subject/subjects
 
 type
   Params* = object
-    web*: WebMode ## `--file`, `--worker` and the options of serving
+    web*: WebMode ## `--worker` and the options of serving
     data*: Option[string]
       ## for the page: make this data of it, not the page (`?data=path`)
     things*: Option[seq[int64]]
@@ -47,7 +47,7 @@ func isThings(value: string): bool =
 func mapSpec*(): Spec[Raw] =
   ## The options of `nch map`, with the web options, and its modes (those of every view).
   Spec[Raw](
-    modes: webModes("", file = "", worker = "[--data NAME [--things N.N...]]"),
+    modes: webModes("", worker = "[--data NAME [--things N.N...]]"),
     opts:
       @[
         custom(
@@ -66,8 +66,7 @@ func mapSpec*(): Spec[Raw] =
           valid = check(isThings, "the numbers of things, like 12.15"),
           body = (p.things = thingsOf(value); fine),
         ),
-      ] & webOptions(Raw, web, "the map", "a GeoJSON file of the routes") &
-      @[helpFlag(Raw)],
+      ] & webOptions(Raw, web, "the map") & @[helpFlag(Raw)],
   )
 
 func finish(mode: WebKind, raw: Raw): Parsed[Params] =

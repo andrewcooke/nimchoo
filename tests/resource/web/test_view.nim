@@ -1,9 +1,8 @@
-## What every view does with its frames (`web/view.makeFrameFiles`): each frame's `prepare` first (it may write), then
-## the frame in a transaction that only reads, its file written, what it says collected; a failure is reported.
+## What every view does with its web options (`web/view`): a file is prepared for first (which may write), then made in
+## a transaction that only reads, and written; a failure is reported.
 
 import std/[options, os, unittest]
 import nimchoo/core/[errors, globals, line]
-import nimchoo/pkg/resource/cache/cache
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/web/[view, webopts]
 import nimchoo/pkg/spine/user/session
@@ -16,82 +15,69 @@ proc fresh(name: string): Globals =
   createDir(dir / name)
   testGlobals(dir / name / "x.db")
 
-suite "a view's frames":
-  test "each is prepared, then made and written; what they say is kept, in order":
+proc unprepared(st: Session): seq[Line] {.raises: [StoreError].} =
+  discard
+
+suite "a view's file":
+  test "it is prepared, then made and written, and what is to be said of it kept":
     let g = fresh("made")
     var order: seq[string]
-    let made = makeFrameFiles(
+    let made = makeFile(
       g,
       "map",
-      dir / "made",
-      @["a", "b"],
-      proc(st: Session, f: string): seq[Line] {.closure, raises: [StoreError].} =
-        order.add "prepare " & f
-        @[plain("prepared " & f)],
-      proc(st: Session, f: string): Written {.closure, raises: [StoreError].} =
-        order.add "make " & f
+      dir / "made" / "map-x.csv",
+      proc(st: Session): seq[Line] {.closure, raises: [StoreError].} =
+        order.add "prepare"
+        @[plain("a warning")],
+      proc(st: Session): string {.closure, raises: [StoreError].} =
+        order.add "make"
         discard st.db.scalar(int, "select count(*) from user")
-        Written(
-          stem: "map-x-" & f,
-          kind: ufGeojson,
-          text: "{}",
-          notes: @[plain("note " & f)],
-          warnings: @[plain("warning " & f)],
-        ),
+        "1,2",
     )
-    check made.status == exitOk
-    check order == @["prepare a", "make a", "prepare b", "make b"]
-    check made.paths ==
-      @[dir / "made" / "map-x-a.geojson", dir / "made" / "map-x-b.geojson"]
-    check readFile(made.paths[0]) == "{}"
-    check made.warnings.texts == @["prepared a", "warning a", "prepared b", "warning b"]
-    check made.notes.texts == @["note a", "note b"]
-  test "a frame that writes is refused (only its prepare may), and the failure is reported":
+    check made.status == exitOk and order == @["prepare", "make"]
+    check made.path == dir / "made" / "map-x.csv" and readFile(made.path) == "1,2"
+    check made.warnings.texts == @["a warning"]
+  test "one that writes to the database is refused (only what prepares it may), and the failure reported":
     let g = fresh("writes")
-    let made = makeFrameFiles(
+    let made = makeFile(
       g,
       "map",
-      dir / "writes",
-      @["a"],
-      proc(st: Session, f: string): seq[Line] {.closure, raises: [StoreError].} =
-        @[],
-      proc(st: Session, f: string): Written {.closure, raises: [StoreError].} =
-        st.db.execute("insert into user(name) values ('x')")
-        Written(stem: "map-x-a", kind: ufGeojson),
+      dir / "writes" / "map-x.csv",
+      unprepared,
+      proc(st: Session): string {.closure, raises: [StoreError].} =
+        st.db.execute("insert into user(name) values ('x')"),
     )
-    check made.status == exitFailure and made.paths.len == 0
+    check made.status == exitFailure and not fileExists(dir / "writes" / "map-x.csv")
+  test "a place that cannot be written to is a failure":
+    let g = fresh("nowhere")
+    writeFile(dir / "nowhere" / "file", "")
+    let made = makeFile(
+      g,
+      "map",
+      dir / "nowhere" / "file" / "map-x.csv",
+      unprepared,
+      proc(st: Session): string {.closure, raises: [StoreError].} =
+        "1",
+    )
+    check made.status == exitFailure
 
 suite "a view, as its web options ask":
-  proc viewOf(called: ref seq[string], stop = false): View =
-    View(
+  test "the worker makes the page, or the data asked for":
+    let g = fresh("run")
+    var called: seq[string]
+    var v = View(
       command: "map",
       nothing: proc(): Option[int] {.closure, raises: [].} =
-        called[].add "nothing"
-        (if stop: some(exitOk) else: none(int)),
+        called.add "nothing"
+        none(int),
       page: proc(d: string): Made {.closure, raises: [].} =
-        called[].add "page"
+        called.add "page"
         Made(),
       data: proc(name, d: string): Made {.closure, raises: [].} =
-        called[].add "data " & name
-        Made(),
-      files: proc(d: string): Made {.closure, raises: [].} =
-        called[].add "files"
+        called.add "data " & name
         Made(),
     )
-
-  test "--file makes the files, unless there is nothing to show; the worker makes the page or the data asked for":
-    let g = fresh("run")
-    var called = new(seq[string])
-    check runView(g, WebMode(kind: wkFile), viewOf(called)) == exitOk
-    check called[] == @["nothing", "files"]
-    called[] = @[]
-    check runView(g, WebMode(kind: wkFile), viewOf(called, stop = true)) == exitOk
-    check called[] == @["nothing"] # (an empty selection: said, and no files)
-    called[] = @[]
-    check runView(g, WebMode(kind: wkWorker), viewOf(called)) == exitOk
-    check called[] == @["page"]
-    called[] = @[]
-    var v = viewOf(called)
+    check runView(g, WebMode(kind: wkWorker), v) == exitOk
     v.asked = some("heat")
     check runView(g, WebMode(kind: wkWorker), v) == exitOk
-    check called[] == @["data heat"]
+    check called == @["page", "data heat"]

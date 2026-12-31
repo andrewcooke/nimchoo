@@ -446,6 +446,10 @@ have to know of it; watching the file by the system's means, which differ betwee
 The activities in the lists of the pages are short (2026-12-30, the author): when each started, and where, cut at the end.
 Cut in the middle, rides to one place all ended alike.  Pointing at one says all of it.
 
+`nch map --file` is gone (2026-12-31, the author): it wrote the routes as GeoJSON for other programs, which nobody did.
+A page and its data were one way for the program to give a map, and a file another, with a kind of file, a point, warnings
+and notes of its own; now there is only the page.  It is in 1c3b3579 (`activities/maproutes.nim`, `routefeatures.nim`).
+
 `nch plot` is gone (2026-12-31, the author).  With the values of a ride on the map, what was left of it was the
 fitness, fatigue and form of the models and the impulse, by day.  These have no place on the map, which is along a ride,
 but the page was not much use for them either; something new for the measures of fitness over time, that also helps to

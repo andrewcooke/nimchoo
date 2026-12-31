@@ -24,7 +24,7 @@
 ## * **A subject** (`subject.nim`): contributes the activities to `subject/subjects`, as the default, with how many the
 ##   user's selection holds.
 ## * **What the map draws** (offered to `map/lines`): the readings of each selected activity, and the time since its
-##   start, along its distance, and its positions (`maplines.nim`); and the routes as GeoJSON (`maproutes.nim`).
+##   start, along its distance, and its positions (`maplines.nim`).
 ## * **A calendar frame** (`calendarframe.nim`): the days of the selected activities and the line that sums them up,
 ##   offered to `calendar/frames`.
 ##   Other packages present what they know of activities themselves: `altitude` the altitude, on the map; `ff` the
@@ -55,7 +55,7 @@ import ../../spine/importer/after
 import
   ./[
     activityvalues, calendarframe, command, criterion, imported, landmarkrides,
-    mapinset, maplines, maproutes, subject, summarysection, tagsection,
+    mapinset, maplines, subject, summarysection, tagsection,
   ]
 
 proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
@@ -68,8 +68,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
     landmarkrides.contribution(),
     mapinset.contribution(),
     contribute(afterImportPoint, selectNewActivities),
-  ] & maproutes.contributions() & maplines.contributions() &
-    activityvalues.contributions()
+  ] & maplines.contributions() & activityvalues.contributions()
 
 const package* = Package(
   depends: @[

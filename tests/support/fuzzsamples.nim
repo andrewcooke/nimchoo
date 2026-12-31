@@ -131,6 +131,6 @@ func smallProfileFile*(): seq[byte] =
 
 const requestAddresses* = [
   "/map?data=path&token=T0kEn", "/map?data=heartrate&things=12.345", "/map?data=places",
-  "/map?data=selection", "/files/map-routes.geojson", "/files/map-page.html", "/",
-  "/map", "/files/a%2Eb", "/x?a=1&b=%20c&d",
+  "/map?data=selection", "/files/map-routes.json", "/files/map-page.html", "/", "/map",
+  "/files/a%2Eb", "/x?a=1&b=%20c&d",
 ]

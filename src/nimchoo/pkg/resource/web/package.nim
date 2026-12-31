@@ -9,7 +9,7 @@
 ## value, made from the options of its worker's mode) with only their options, each once, together as the command's
 ## modes allow; values of the kind a cache file name can hold.  The command runs as `nch COMMAND --worker ARGS` in a
 ## child process, which makes the files again from the data as they are (a view is live: nothing is pinned in an
-## address) and says which the page is.  The commands serve their pages by default; `--file` makes the files only.
+## address) and says which the page is.
 ## Every page is served by one server, in the background (`launch.nim`): the first view (`nch map`) starts
 ## it, and a later one finds it (`/status`, which answers only to the token in an `X-Nch-Token` header, never to a
 ## page's cookie); each opens its page there and returns.  `--start` makes sure of the server

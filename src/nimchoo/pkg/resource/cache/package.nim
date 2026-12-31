@@ -1,7 +1,7 @@
 ## The cache directory: the files commands make, the files built into the program, and their names.
 ##
 ## A command with a graphical result makes its file here (the page of the map and its data),
-## named by the command and its options spelt out (`map-routes.geojson`) and made again on every request: a
+## named by the command and its options spelt out (`map-path.csv`) and made again on every request: a
 ## file is never "current", it is what the last request made.  The server (`web`) serves these files.  `nch cache` says
 ## what is there, by kind, and how big; `nch cache KIND...` lists the files; `nch cache --delete KIND...` deletes what
 ## can be made again (it asks first, as every delete does), and the author's own files too with `--everything`.

@@ -1,7 +1,7 @@
-## The options every command with web pages takes (`--file`, `--worker`, `--stop`, and `--port`, `--start` and
-## `--new-token` for serving, which is what the command does when it is not told otherwise: one server for every page,
-## see launch.nim): parsed and described in one place, with the modes they make (`webModes`: serve, `--file`, the
-## worker, `--stop`), so that the commands cannot differ.  Pure.
+## The options every command with web pages takes (`--worker`, `--stop`, and `--port`, `--start` and `--new-token` for
+## serving, which is what the command does when it is not told otherwise: one server for every page, see launch.nim):
+## parsed and described in one place, with the modes they make (`webModes`: serve, the worker, `--stop`), so that the
+## commands cannot differ.  Pure.
 
 import std/options
 import ../../library/args/args
@@ -13,17 +13,14 @@ type
   WebArgs* = object
     ## The web options as they are read (a builder: `webParams` turns them into a `WebMode`, in the mode found).
     worker*: bool ## for programs: make the files, print the page's path, then the data's
-    file*: bool ## `--file`: make the file and print its path, serve nothing
     start*: bool ## serving, but do not open the browser
     stop*: bool ## `--stop`: stop the server
     newToken*: bool ## serving, with a new secret token (the old bookmarks stop working)
     port*: Option[int]
-      ## `--port`: serving on this port (0: any free one); none: it was not given, which is not the default port, so
-      ## that `--file --port 8000` is refused whatever the number
+      ## `--port`: serving on this port (0: any free one); none: it was not given, which is not the default port
 
   WebKind* = enum
     wkServe ## the default: show the page in the browser, served on localhost
-    wkFile ## `--file`: make the file and print its path
     wkWorker ## for programs: also make the page, and print the paths
     wkStop ## `--stop`: stop the server on the port
 
@@ -35,7 +32,7 @@ type
       port*: int
     of wkStop:
       stopPort*: int
-    of wkFile, wkWorker:
+    of wkWorker:
       discard
 
 proc takePort(name, value: string, port: var Option[int]): Problem =
@@ -46,18 +43,13 @@ proc takePort(name, value: string, port: var Option[int]): Problem =
   port = some(n)
   fine
 
-func fileHelp(page, data: string): Line =
-  ~"make {data} in the cache directory and print where, instead of showing {page} in the browser"
-
 func portHelp(page: string): Line =
   ~"the port to serve {page} on (default {defaultPort}, the keypad digits of \"mchoo\"; 0: any free one)"
 
-template webOptions*(P: typedesc, field: untyped, page, data: string): seq[Opt[P]] =
+template webOptions*(P: typedesc, field: untyped, page: string): seq[Opt[P]] =
   ## The web options as options of a command whose `P` holds them in `field` (a `WebArgs`): `page` is what is shown
-  ## ("the map"), `data` what it is drawn from, as a phrase ("a GeoJSON file for each frame", "the CSV file").  Without
-  ## `--file` or `--worker` the command serves the page and opens it.
+  ## ("the map").  Without `--worker` the command serves the page and opens it.
   @[
-    customFlag(P, ["--file"], fileHelp(page, data), body = (p.field.file = true; fine)),
     customFlag(
       P,
       ["--worker"],
@@ -87,15 +79,14 @@ template webOptions*(P: typedesc, field: untyped, page, data: string): seq[Opt[P
     ),
   ]
 
-func webModes*(view, file, worker: string): seq[Mode] =
+func webModes*(view, worker: string): seq[Mode] =
   ## The modes of a view, one for each `WebKind`: `view` is the part every mode but `--stop` takes (what the
-  ## page is of), `file` what `--file` takes besides, `worker` what the worker takes
+  ## page is of), `worker` what the worker takes
   ## besides (the options of the page's address: `[--data NAME]`).  A line a page's address makes fits the worker's
   ## mode, as `view` is the same.
   @[
     wkServe:
       mode(view & " [--start] [--port N] [--new-token]", ~"show it in the browser"),
-    wkFile: mode(view & " --file " & file, ~"make its files and print where"),
     wkWorker: mode(view & " --worker " & worker, ~"for the server", hidden = true),
     wkStop: mode("--stop [--port N]", ~"stop the server"),
   ]
@@ -110,8 +101,6 @@ func webParams*(kind: WebKind, w: WebArgs): Parsed[WebMode] =
         ~"`--stop` needs the port of a server: 0 means any free port, only when serving"
       )
     parsedOk(WebMode(kind: wkStop, stopPort: w.port.get(defaultPort)))
-  of wkFile:
-    parsedOk(WebMode(kind: wkFile))
   of wkWorker:
     parsedOk(WebMode(kind: wkWorker))
   of wkServe:

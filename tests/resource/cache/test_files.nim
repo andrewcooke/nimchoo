@@ -11,10 +11,10 @@ proc put(path, text: string) =
 suite "cache files: kinds":
   test "names, case folded":
     var k: Kind
-    check parseKind("GeoJSON", k) and k == ckGeojson
+    check parseKind("JSON", k) and k == ckJson
     check parseKind("downloads", k) and k == ckDownloads
     check not parseKind("data", k)
-    check kindNames() == "downloads, system, geojson, csv, json, html"
+    check kindNames() == "downloads, system, csv, json, html"
   test "what is said of a use":
     check describe(Use()) == "no files"
     check describe(Use(count: 1, bytes: 12_345)) == "1 file (12kB)"
@@ -24,7 +24,7 @@ suite "cache files: kinds":
 suite "cache files: counting and deleting":
   setup:
     removeDir(dir)
-    put(dir / "user" / "a.geojson", "12345")
+    put(dir / "user" / "a.json", "12345")
     put(dir / "user" / "b.csv", "123")
     put(dir / "user" / "c.html", "<p>")
     put(dir / "system" / "d.txt", "x")
@@ -32,7 +32,7 @@ suite "cache files: counting and deleting":
     put(dir / "server-token", "secret")
     writeFile(dir / manifestName, formatManifest({"d.txt": sha256Hex("x")}.toTable))
   test "each kind is counted on its own":
-    check useOf(dir, ckGeojson) == Use(count: 1, bytes: 5)
+    check useOf(dir, ckJson) == Use(count: 1, bytes: 5)
     check useOf(dir, ckCsv) == Use(count: 1, bytes: 3)
     check useOf(dir, ckHtml) == Use(count: 1, bytes: 3)
     check useOf(dir, ckSystem) == Use(count: 1, bytes: 1)
@@ -40,7 +40,7 @@ suite "cache files: counting and deleting":
   test "deleting a kind leaves the others, and the token":
     check deleteKind(dir, ckCsv, everything = false) == Use(count: 1, bytes: 3)
     check not fileExists(dir / "user" / "b.csv")
-    check fileExists(dir / "user" / "a.geojson") and fileExists(dir / "user" / "c.html")
+    check fileExists(dir / "user" / "a.json") and fileExists(dir / "user" / "c.html")
     check deleteKind(dir, ckDownloads, everything = false).count == 1
     check not dirExists(dir / "data")
     check deleteKind(dir, ckSystem, everything = false).count == 1

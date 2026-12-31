@@ -1,8 +1,8 @@
 ## The map: a view of the selected activities, with plots of their values along the way.
 ##
-## `nch map` serves the page (`web`; `--file` makes a GeoJSON file of the routes instead, and prints its path).  The map
+## `nch map` serves the page (`web`).  The map
 ## knows nothing of where its data come from: the point `map/lines` (`lines.nim`) says what it needs (the values along
-## the distance, the positions, the climbs and segments that are selected, the routes as GeoJSON) and the packages that
+## the distance, the positions, the climbs and segments that are selected) and the packages that
 ## know them give it, so a new value to plot is a contribution, and nothing here changes.  The page (`/map`) lists the
 ## activities, all ticked at first, and fetches the data once (`?data=path`), but for the values it plots, which are
 ## asked for when they are chosen, for those ticked (`&things=12.15`).  Everything is made again from the data as they

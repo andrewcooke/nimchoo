@@ -1,14 +1,13 @@
 ## A small world to draw maps of, with the real registry: two activities with routes and one without, all selected; a
 ## climb ridden by the first; the positions of that ride.
 
-import std/[json, os, strutils]
+import std/[os, strutils]
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
-import nimchoo/pkg/view/map/command as mapCommand
 from nimchoo/registry import allAccess, allFragments, extensions
-import ./[arrays, climbrows, testglobals]
+import ./[arrays, climbrows]
 
 proc wkt(points: int, lon0, lat0: float): string =
   ## A straight line of many points (so simplifying has something to remove).
@@ -57,23 +56,6 @@ proc world*(top, name: string): tuple[db, cache: string] =
       userId = s.userId,
       activityId = a,
     )
-
-proc map*(db: string): int =
-  ## `nch map --file`, with the real registry (without `--file` the command would serve the page until stopped).
-  mapCommand.run(testGlobals(db), @["--file"])
-
-proc files*(cache: string): seq[string] =
-  if dirExists(cache):
-    for f in walkFiles(cache / "*"):
-      result.add f.extractFilename
-
-proc routesFile*(cache: string): string =
-  ## The file of the routes (the path).
-  cache / "map-routes.geojson"
-
-proc kinds*(j: JsonNode): seq[string] =
-  for f in j["features"]:
-    result.add f["properties"]["kind"].getStr
 
 proc withClimb*(db: string) =
   ## A climb ridden by activity 1.

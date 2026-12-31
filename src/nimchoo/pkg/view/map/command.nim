@@ -4,8 +4,6 @@
 ## It is live: the page (`/map`, `map.html`) lists the activities selected when it is loaded, and fetches what it draws
 ## from the same address with `?data=NAME` (the worker with `--data`; `map-NAME.csv`), made from the data as they are.
 ## The page finds out by itself that something else has been selected, and loads itself again.
-##
-## `--file` makes the routes, as GeoJSON, for other programs (`map-routes.geojson`).
 
 import std/[json, math, options, sequtils, sets, strutils, tables]
 import ../../../core/[errors, extension, globals, line, markup]
@@ -33,7 +31,7 @@ proc args*(g: Globals): ArgsDoc {.nimcall, raises: [].} =
 
 const
   intro = @[
-    ~"Show the selected activities on a map (see `nch activities --select`), with plots of their values along the way, compared at any place you click; `?` on the page lists what it does.  The climbs and segments that are selected can pick out the parts of the routes that are on them.  It serves the page on localhost and opens it in a browser (one server serves every page, and keeps running after the command returns: `--stop` stops it); with `--file` it makes a GeoJSON file of the routes in the cache directory instead, and prints where."
+    ~"Show the selected activities on a map (see `nch activities --select`), with plots of their values along the way, compared at any place you click; `?` on the page lists what it does.  The climbs and segments that are selected can pick out the parts of the routes that are on them.  It serves the page on localhost and opens it in a browser (one server serves every page, and keeps running after the command returns: `--stop` stops it)."
   ]
   notes = @[
     ~"The page follows the selection: select other activities, climbs or segments, and it shows them, keeping what you have set on it where that still means something."
@@ -79,45 +77,24 @@ proc theLine(g: Globals, kind: LineKind): MapLine =
   doAssert all.len == 1, "one package gives the map its " & $kind
   all[0]
 
-proc makeFile(
+proc makeOf(
     g: Globals,
     dir, name: string,
     kind: UserFile,
     tables: seq[string],
     ticked: Option[seq[int64]],
     make:
-      proc(st: Session, things: seq[int64]): FileText {.closure, raises: [StoreError].},
+      proc(st: Session, things: seq[int64]): string {.closure, raises: [StoreError].},
 ): Made =
-  ## Make a file of the activities (`makeFrameFiles`): `make` gives its text.
-  makeFrameFiles(
-    g,
-    commandName,
-    dir,
-    @[name],
-    proc(st: Session, name: string): seq[Line] {.raises: [StoreError].} =
-      upkept(g, st, commandName, tables),
-    proc(st: Session, name: string): Written {.raises: [StoreError].} =
-      let made = make(st, thingsOf(st, mapped(g), ticked))
-      Written(
-        stem: fileStem(name, ticked),
-        kind: kind,
-        text: made.text,
-        warnings: made.warnings,
-      ),
-  )
-
-proc makeRoutes(g: Globals, dir: string): Made =
-  ## `--file`: the routes.
-  let routes = theLine(g, lnRoutes)
+  ## Make a file of the activities (`makeFile`): `make` gives its text.
   makeFile(
     g,
-    dir,
-    routes.name,
-    ufGeojson,
-    routes.tables,
-    none(seq[int64]),
-    proc(st: Session, things: seq[int64]): FileText {.raises: [StoreError].} =
-      routes.routes(st, things),
+    commandName,
+    cacheFile(dir, fileStem(name, ticked), kind),
+    proc(st: Session): seq[Line] {.raises: [StoreError].} =
+      upkept(g, st, commandName, tables),
+    proc(st: Session): string {.raises: [StoreError].} =
+      make(st, thingsOf(st, mapped(g), ticked)),
   )
 
 proc selectionMark(g: Globals, st: Session): string {.raises: [StoreError].} =
@@ -136,66 +113,66 @@ proc makeData(g: Globals, name: string, ticked: Option[seq[int64]], dir: string)
   let distance = theLine(g, lnDistance)
   if name == pathName:
     let path = theLine(g, lnPath)
-    return makeFile(
+    return makeOf(
       g,
       dir,
       name,
       ufCsv,
       path.tables & distance.tables,
       ticked,
-      proc(st: Session, things: seq[int64]): FileText {.raises: [StoreError].} =
+      proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
         for id in things:
           let row = corners(distance.along(st, id), path.path(st, id))
           if row.len > 0:
-            result.text.add($id & "," & row & "\n")
+            result.add($id & "," & row & "\n")
       ,
     )
   if name == placesName:
     let known = theLine(g, lnPlaces)
-    return makeFile(
+    return makeOf(
       g,
       dir,
       name,
       ufJson,
       known.tables & distance.tables,
       ticked,
-      proc(st: Session, things: seq[int64]): FileText {.raises: [StoreError].} =
+      proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
         let places = known.places(st, things)
         var along: Table[int64, seq[LinePoint]]
         for p in places:
           for s in p.stretches:
             if s.thing notin along:
               along[s.thing] = distance.along(st, s.thing)
-        result.text = placesJson(places, along),
+        result = placesJson(places, along),
     )
   if name == selectionName:
-    return makeFile(
+    return makeOf(
       g,
       dir,
       name,
       ufJson,
       @[],
       ticked,
-      proc(st: Session, things: seq[int64]): FileText {.raises: [StoreError].} =
-        FileText(text: escapeJson(selectionMark(g, st))),
+      proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
+        escapeJson(selectionMark(g, st)),
     )
   for l in linesOf(g, lnValue):
     if l.name == name:
       let line = l
-      return makeFile(
+      return makeOf(
         g,
         dir,
         name,
         ufCsv,
         line.tables & distance.tables,
         ticked,
-        proc(st: Session, things: seq[int64]): FileText {.raises: [StoreError].} =
+        proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
           var made: seq[(int64, seq[float])]
           for id in things:
             let sample = sampled(distance.along(st, id), line.make(st, id))
             if sample.anyIt(not it.isNaN):
               made.add (id, sample)
-          result.text = linesCsv(made),
+          result = linesCsv(made),
       )
   Made(status: failure(g, "nch map", ~"the map has no data called '{name}'"))
 
@@ -225,7 +202,7 @@ proc makePage(g: Globals, dir: string): Made =
         st.close()
     let path = cacheFile(dir, fileStem("page"), ufHtml)
     writeAtomic(path, pageHtml(valuesHad(g), g.selectedPicks(mapped(g)), g.theme, mark))
-    result = Made(paths: @[path])
+    result = Made(path: path)
   except IOError, OSError:
     result = Made(status: cannotWrite(g, "nch map", dir))
   except TemplateError as e:
@@ -259,8 +236,6 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         makePage(g, dir),
       data: proc(name, dir: string): Made =
         makeData(g, name, p.things, dir),
-      files: proc(dir: string): Made =
-        makeRoutes(g, dir),
       asked: p.data,
     ),
   )

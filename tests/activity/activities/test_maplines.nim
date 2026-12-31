@@ -92,8 +92,6 @@ suite "activities: the lines of the map's plots":
         discard l.path(s, 1)
       of lnPlaces:
         discard l.places(s, @[1'i64])
-      of lnRoutes:
-        discard l.routes(s, @[1'i64])
       let read = stopRecording()
       check read.len > 0
       # (what is said of a sector is read by its kind, which declares it)

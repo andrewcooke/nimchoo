@@ -1,7 +1,7 @@
 ## `nch map` with data that belong to no package: the map needs nothing of the packages above it.  What the real ones
 ## give is tested with them.
 
-import std/[json, os, strutils, unittest]
+import std/[os, strutils, unittest]
 import nimchoo/core/[errors, extension, globals, line, markup]
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/resource/cache/cache
@@ -77,11 +77,6 @@ proc noPlaces(
 ): seq[Place] {.nimcall, raises: [StoreError].} =
   discard
 
-proc routes(
-    st: Session, things: seq[int64]
-): FileText {.nimcall, raises: [StoreError].} =
-  FileText(text: $(%things), warnings: @[~"a warning"])
-
 proc testExtensions(withBroken = false): Extensions =
   result.add contribute(
     subjectPoint,
@@ -96,7 +91,6 @@ proc testExtensions(withBroken = false): Extensions =
     MapLine(name: "distance", kind: lnDistance, along: distance),
     MapLine(name: pathName, kind: lnPath, path: path),
     MapLine(name: placesName, kind: lnPlaces, places: noPlaces),
-    MapLine(name: "routes", kind: lnRoutes, routes: routes),
     MapLine(name: "speed", title: "speed", kind: lnValue, make: speed),
     MapLine(name: "power", title: "power", kind: lnValue, make: nothing),
   ]:
@@ -107,7 +101,7 @@ proc testExtensions(withBroken = false): Extensions =
     )
 
 proc run(db: string, args: varargs[string]): int =
-  ## `nch map ARGS` as given (the command serves the page unless told `--file` or `--worker`).
+  ## `nch map ARGS` as given (the command serves the page unless told `--worker`).
   mapCommand.run(testGlobals(db, extensions = testExtensions()), @args)
 
 proc files(cache: string): seq[string] =
@@ -116,19 +110,8 @@ proc files(cache: string): seq[string] =
       result.add f.extractFilename
 
 suite "map: the command, with data of its own":
-  test "--file makes the routes of the selection, from the data as they are":
-    let w = world("basic")
-    check run(w.db, "--file") == exitOk
-    check files(w.cache) == @["map-routes.geojson"]
-    check readFile(w.cache / "map-routes.geojson") == "[1,2]"
-    let s = openSession(w.db, allFragments, access = allAccess, extensions = extensions)
-    s.db.execute("delete from activity_selection where activity_id = 1")
-    s.close()
-    check run(w.db, "--file") == exitOk
-    check readFile(w.cache / "map-routes.geojson") == "[2]"
-  test "an empty selection is said before anything is made (and before serving), and is no failure":
+  test "an empty selection is said before serving, and is no failure":
     let w = world("empty", selected = 0)
-    check run(w.db, "--file") == exitOk
     check run(w.db) == exitOk # (serving: not started)
     check files(w.cache).len == 0
     # a page already served is made from the data as they are, empty or not
@@ -166,8 +149,8 @@ suite "map: the command, with data of its own":
     check run(w.db, "--worker", "--data", "speed", "--things", "99") == exitFailure
   test "the options go together as they should":
     let w = world("usage")
-    check run(w.db, "--file", "--worker") == exitUsage
-    check run(w.db, "--file", "--port", "0") == exitUsage
+    check run(w.db, "--file") == exitUsage
+    check run(w.db, "--worker", "--port", "0") == exitUsage
     check run(w.db, "climbs") == exitUsage
     check run(w.db, "--help") == exitOk
     check files(w.cache).len == 0
@@ -175,5 +158,5 @@ suite "map: the command, with data of its own":
     let w = world("blocked")
     writeFile(dir / "blocked" / "file", "")
     putEnv("NCH_CACHE", dir / "blocked" / "file" / "cache")
-    check run(w.db, "--file") == exitFailure
+    check run(w.db, "--worker") == exitFailure
     useTestCache()

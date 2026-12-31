@@ -26,9 +26,7 @@ proc setup(
   removeDir(dir / name)
   createDir(cache)
   writeFile(cache / (stem & ".html"), "<html>the page</html>")
-  writeFile(
-    cache / (stem & ".geojson"), "{\"type\":\"FeatureCollection\",\"features\":[]}"
-  )
+  writeFile(cache / (stem & ".json"), "{\"places\":[]}")
   let fake = Fake(result: WorkerResult(stdout: cache / (stem & ".html") & "\n"))
   var cfg = ServerConfig(
     token: token,
@@ -163,20 +161,18 @@ suite "serve handler: pages":
     ]:
       s.fake.result = WorkerResult(stdout: named)
       check handle(s, port, get("/map?data=heat")).code == 500
-  test "a frame's data: the worker names a GeoJSON file of the cache, and it is sent as GeoJSON":
+  test "a frame's data: the worker names a file of the cache, and it is sent as its kind":
     let s = setup("frame")
-    writeFile(
-      s.cache / "map-heat.geojson", "{\"type\":\"FeatureCollection\",\"features\":[]}"
-    )
-    s.fake.result = WorkerResult(stdout: s.cache / "map-heat.geojson\n")
+    writeFile(s.cache / "map-heat.json", "{\"places\":[]}")
+    s.fake.result = WorkerResult(stdout: s.cache / "map-heat.json\n")
     let r = handle(s, port, get("/map?data=heat"))
-    check r.code == 200 and r.body.contains("FeatureCollection")
-    check r.header("Content-Type") == "application/geo+json"
+    check r.code == 200 and r.body.contains("places")
+    check r.header("Content-Type") == "application/json"
   test "what the worker said of the data (the lines after the path) goes with it, in a header the page reads":
     let s = setup("warned")
     s.fake.result = WorkerResult(
       stdout:
-        s.cache / (stem & ".geojson") &
+        s.cache / (stem & ".json") &
         "\nnone of the 3 activities has a route (no positions in the files)\nrun `nch climbs` — ñ\n"
     )
     let r = handle(s, port, get("/map?data=heat"))
@@ -188,9 +184,9 @@ suite "serve handler: pages":
         "none of the 3 activities has a route (no positions in the files)",
         "run `nch climbs` — ñ",
       ]
-    s.fake.result = WorkerResult(stdout: s.cache / (stem & ".geojson") & "\n")
+    s.fake.result = WorkerResult(stdout: s.cache / (stem & ".json") & "\n")
     check handle(s, port, get("/map?data=heat")).header(warningsHeader) == ""
-    var many = s.cache / (stem & ".geojson") & "\n"
+    var many = s.cache / (stem & ".json") & "\n"
     for k in 1 .. 50:
       many.add fmt"warning {k}" & "\n"
     s.fake.result = WorkerResult(stdout: many)
@@ -202,7 +198,7 @@ suite "serve handler: pages":
       )
       .to(seq[string])
     check capped.len == 20 and capped[18] == "warning 19" and
-      capped[19] == "... and 31 more (`nch map --file` says them all)"
+      capped[19] == "... and 31 more"
   test "a page that is not there is not found":
     let s = setup("gone")
     removeFile(s.cache / (stem & ".html"))
@@ -220,24 +216,24 @@ suite "serve handler: pages":
 suite "serve handler: files":
   test "a file of the cache, with its type":
     let s = setup("files")
-    let g = handle(s, port, get("/files/" & stem & ".geojson"))
-    check g.code == 200 and g.header("Content-Type") == "application/geo+json"
-    check g.body.contains("FeatureCollection")
+    let g = handle(s, port, get("/files/" & stem & ".json"))
+    check g.code == 200 and g.header("Content-Type") == "application/json"
+    check g.body.contains("places")
     let h = handle(s, port, get("/files/" & stem & ".html"))
     check h.code == 200 and h.header("Content-Type") == "text/html; charset=utf-8"
     check s.fake.calls.len == 0
   test "not there, or not a cache name: not found":
     let s = setup("nofile")
-    writeFile(s.cache.parentDir / "secret.geojson", "secret")
+    writeFile(s.cache.parentDir / "secret.json", "secret")
     for bad in [
-      "/files/missing.geojson",
-      "/files/../secret.geojson",
-      "/files/%2e%2e%2fsecret.geojson",
-      "/files/%2e%2e/secret.geojson",
+      "/files/missing.json",
+      "/files/../secret.json",
+      "/files/%2e%2e%2fsecret.json",
+      "/files/%2e%2e/secret.json",
       "/files/x.txt",
       "/files/",
-      "/files/a/b.geojson",
-      "/files/" & stem & ".geojson?x=1",
+      "/files/a/b.json",
+      "/files/" & stem & ".json?x=1",
     ]:
       let r = handle(s, port, get(bad))
       check r.code == 404
@@ -255,7 +251,7 @@ suite "serve handler: every reply":
       get("/map?data=heat"),
       get("/map", cookie = ""),
       get("/nope"),
-      get("/files/" & stem & ".geojson"),
+      get("/files/" & stem & ".json"),
       get("/a b"),
       get("/map", host = "evil"),
     ]:

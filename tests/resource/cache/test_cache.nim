@@ -16,8 +16,8 @@ suite "cache: the directory":
 
 suite "cache: files":
   test "the path, with the kind's extension; a name read back gives its kind":
-    check cacheFile("/c/nch", "heatmap-lusab-babad", ufGeojson) ==
-      "/c/nch/heatmap-lusab-babad.geojson"
+    check cacheFile("/c/nch", "heatmap-lusab-babad", ufJson) ==
+      "/c/nch/heatmap-lusab-babad.json"
     for k in UserFile:
       check userFileOf(extractFilename(cacheFile("/c/nch", "map-x", k))) == some(k)
     check userFileOf("map-x.exe").isNone and userFileOf("map-x.").isNone
@@ -29,9 +29,9 @@ suite "cache: files":
       check isCacheFileName(ok)
   test "and nothing else":
     for bad in [
-      "", ".geojson", "heatmap", "heatmap.exe", "heatmap.geojson.exe",
-      "../../heatmap.geojson", "a/heatmap.geojson", "/etc/passwd.html", "heatmap.html",
-      "heatmap--check-ab12cd--style-lines.geojson", "heatmap--.geojson", "Heatmap.html",
+      "", ".json", "heatmap", "heatmap.exe", "heatmap.json.exe", "../../heatmap.json",
+      "a/heatmap.json", "/etc/passwd.html", "heatmap.html",
+      "heatmap--check-ab12cd--style-lines.json", "heatmap--.json", "Heatmap.html",
       "heat map.html", "heatmap%2e%2e.html", "..", ".", "a\\b.html",
     ]:
       check not isCacheFileName(bad)
@@ -42,8 +42,8 @@ suite "cache: the user and system parts":
     check userDir("/c/nch") == "/c/nch/user"
     check systemDir("/c/nch") == "/c/nch/system"
   test "files made by commands are named in the user part":
-    check cacheFile(userDir("/c/nch"), "heatmap-lusab-babad", ufGeojson) ==
-      "/c/nch/user/heatmap-lusab-babad.geojson"
+    check cacheFile(userDir("/c/nch"), "heatmap-lusab-babad", ufJson) ==
+      "/c/nch/user/heatmap-lusab-babad.json"
 
 suite "cache: names made from the options":
   test "a name is the command, a hyphen and the options spelt out":
@@ -58,5 +58,5 @@ suite "cache: names made from the options":
       "map--routes", "map-a/b", "map-ro utes", "ff-x%2e", "",
     ]:
       check not isFileStem(bad)
-    check not isCacheFileName("../../view/map-routes.geojson") and
-      not isCacheFileName("map-routes-.geojson")
+    check not isCacheFileName("../../view/map-routes.json") and
+      not isCacheFileName("map-routes-.json")

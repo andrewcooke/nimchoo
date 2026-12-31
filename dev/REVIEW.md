@@ -33,7 +33,7 @@ For the author to decide:
 3. Rules for the JavaScript in `CLAUDE.md` (6), and the state of the map's page in one place (3).
 4. (Done: `nch plot` is gone, 2026-12-31, so the frames' machinery of `subject/views` is too.)
 5. Delete the two broken tools, or mend `gatetruth` (2).
-6. Whether these are used: `nch map --file`, `nch plot --file --frames`, `map-style.json` (2).
+6. Whether `map-style.json` is used (2).  (`--file` was not, and is gone, 2026-12-31.)
 7. "No ids anywhere": hide the options meant for programs from the help, or reword the rule (6).
 
 ## The map is slow with every ride selected

@@ -11,8 +11,7 @@ import
 import
   ./activity/activities/[
     test_activityvalues, test_calendarframe, test_command, test_criteria, test_delete,
-    test_landmarkrides, test_maplines, test_maproutes, test_retire, test_routefeatures,
-    test_table, test_temperature,
+    test_landmarkrides, test_maplines, test_retire, test_table, test_temperature,
   ]
 import ./activity/activities/test_completion as sportCompletion
 import ./activity/activities/test_imported as activitiesImported

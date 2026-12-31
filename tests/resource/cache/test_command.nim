@@ -20,7 +20,7 @@ proc fresh(name: string): string =
   createDir(result / "cache" / "user")
   createDir(result / "cache" / "system")
   createDir(result / "cache" / "data" / "geonames")
-  writeFile(result / "cache" / "user" / "heatmap--check-ab.geojson", "{}")
+  writeFile(result / "cache" / "user" / "heatmap--check-ab.json", "{}")
   writeFile(result / "cache" / "user" / "ff--check-cd.csv", "time\n")
   writeFile(result / "cache" / "system" / "libraries.cdn", "x")
   writeFile(result / "cache" / "data" / "geonames" / "CL.zip", "zip")
@@ -51,13 +51,13 @@ suite "nch cache":
     let d = fresh("one")
     check run("-y", "--delete", "csv") == exitOk
     check not fileExists(d / "cache" / "user" / "ff--check-cd.csv")
-    check fileExists(d / "cache" / "user" / "heatmap--check-ab.geojson") and
+    check fileExists(d / "cache" / "user" / "heatmap--check-ab.json") and
       fileExists(d / "cache" / "system" / "libraries.cdn")
     check run("--delete", "csv") == exitOk # nothing left: nothing asked
   test "several kinds, and all":
     let d = fresh("several")
-    check run("-y", "--delete", "geojson", "downloads") == exitOk
-    check not fileExists(d / "cache" / "user" / "heatmap--check-ab.geojson") and
+    check run("-y", "--delete", "json", "downloads") == exitOk
+    check not fileExists(d / "cache" / "user" / "heatmap--check-ab.json") and
       not dirExists(d / "cache" / "data")
     check fileExists(d / "cache" / "system" / "libraries.cdn")
     check run("-y", "--delete", "all") == exitOk

@@ -110,7 +110,7 @@ converter toStep(r: Reply): Step =
   Step(kind: skReply, reply: r)
 
 proc page(cfg: ServerConfig, route: Route, r: WorkerResult): Reply =
-  ## What the worker made and named first: a page, or the data a page asked for (a map's frame: GeoJSON), from the
+  ## What the worker made and named first: a page, or the data a page asked for (the routes), from the
   ## cache.
   if r.code != 0:
     let said = r.stderr.strip
@@ -137,10 +137,10 @@ proc page(cfg: ServerConfig, route: Route, r: WorkerResult): Reply =
   if lines.len > 1:
     var said = lines[1 .. ^1]
     if said.len > maxWarnings:
-      # (a header has a limit: the rest are for `--file`, which says them all)
+      # (a header has a limit)
       let more = said.len - maxWarnings + 1
       said.setLen(maxWarnings - 1)
-      said.add fmt"... and {more} more (`nch {route.command} --file` says them all)"
+      said.add fmt"... and {more} more"
     result.headers.add (warningsHeader, encodeUrl($(%said), usePlus = false))
 
 proc answer(cfg: ServerConfig, port: int, req: Incoming): Step =

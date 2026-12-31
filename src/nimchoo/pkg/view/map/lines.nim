@@ -46,20 +46,11 @@ type
     proc(st: Session, things: seq[int64]): seq[Place] {.nimcall, raises: [StoreError].}
     ## The places selected that any of the things was on.
 
-  FileText* = object ## All of a file, and what is said of it.
-    text*: string
-    warnings*: seq[Line] ## said to the user, a line each ("1 of the 3 has no route")
-
-  MakeRoutes* =
-    proc(st: Session, things: seq[int64]): FileText {.nimcall, raises: [StoreError].}
-    ## The routes for other programs: a GeoJSON FeatureCollection.
-
   LineKind* = enum
     lnValue ## a value, to plot
     lnDistance ## the distance in km, which the values are plotted along
     lnPath ## the positions
     lnPlaces ## the places selected, and where they were on them
-    lnRoutes ## the routes, for `--file`
 
   MapLine* = object
     tables*: seq[string]
@@ -80,8 +71,6 @@ type
       path*: MakePath
     of lnPlaces:
       places*: MakePlaces
-    of lnRoutes:
-      routes*: MakeRoutes
 
 const mapLinePoint* = extensionPoint(MapLine, "map/lines")
   ## What the packages that know the activities offer the map.

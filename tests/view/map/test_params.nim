@@ -12,7 +12,7 @@ suite "map: the command line":
     check p.params.data.isNone and p.params.things.isNone
   test "it takes no word: there is one map":
     check parseArgs(@["climbs"]).problem.len > 0
-    check parseArgs(@["--file", "--frames", "routes"]).problem.contains("unexpected")
+    check parseArgs(@["--file"]).problem.contains("unexpected")
   test "--data, for the page, with --worker only":
     check parseArgs(@["--worker", "--data", "path"]).params.data == some("path")
     check parseArgs(@["--data", "path"]).problem ==
@@ -25,10 +25,8 @@ suite "map: the command line":
       @["--layers", "heat"],
     ]:
       check parseArgs(old).problem.contains("unexpected")
-  test "--file and --worker":
-    check parseArgs(@["--file"]).params.web.kind == wkFile
+  test "--worker":
     check parseArgs(@["--worker"]).params.web.kind == wkWorker
-    check parseArgs(@["--file", "--worker"]).problem.contains("cannot be used together")
   test "serving and its options":
     let p = parseArgs(@["--start", "--port", "0", "--new-token"])
     check p.problem == "" and p.params.web.kind == wkServe
@@ -36,10 +34,9 @@ suite "map: the command line":
     check parseArgs(@["--port", "8080"]).params.web.port == 8080
   test "serving problems":
     for opt in [@["--start"], @["--new-token"], @["--port", "8080"]]:
-      for mode in ["--file", "--worker"]:
-        check parseArgs(@[mode] & opt).problem.contains(
-          "does not go with `" & mode & "`"
-        )
+      check parseArgs(@["--worker"] & opt).problem.contains(
+        "does not go with `--worker`"
+      )
     check parseArgs(@["--port", ""]).problem == "`--port` cannot take an empty value"
     for bad in ["x", "-1", "65536", "1.5"]:
       check parseArgs(@["--port", bad]).problem.contains("port number")

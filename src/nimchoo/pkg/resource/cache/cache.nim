@@ -1,6 +1,6 @@
-## The cache directory, where commands that make files (maps, exports) put
+## The cache directory, where commands that make files (web pages and their data) put
 ## them, and what such files are called.  A file is named by the command and its options, spelt out
-## (`map-routes.geojson`), and is made again on every request: a view shows
+## (`map-path.csv`), and is made again on every request: a view shows
 ## the data as they are now, so a name says what the file is for and nothing about the data.
 ##
 ## A name is always a plain file name that can be put in a URL.  The cache directory has two parts, `user/` (made by
@@ -15,14 +15,12 @@ import ../../../core/logfile
 type UserFile* = enum
   ## The kinds of file commands make in the cache's user part: what may be written there, and served.  A kind is added
   ## here, with its media type and help (`userFiles`), and nowhere else.
-  ufGeojson = "geojson"
   ufCsv = "csv"
   ufJson = "json"
   ufHtml = "html"
 
 const
   userFiles*: array[UserFile, tuple[mediaType, help: string]] = [
-    ("application/geo+json", "maps made by commands"),
     ("text/csv; charset=utf-8", "tables made by commands"),
     ("application/json", "what the pages of commands read"),
     ("text/html; charset=utf-8", "web pages made by commands"),
@@ -63,7 +61,7 @@ func systemDir*(dir: string): string =
 
 func dataDir*(dir: string): string =
   ## Where what is downloaded goes (the country files for names): the third part of the cache directory. Not made by a
-  ## command and not unpacked from the program, so `cache --delete geojson` (and csv, json, html) leave it; `cache
+  ## command and not unpacked from the program, so `cache --delete csv` (and json, html) leave it; `cache
   ## --delete downloads` deletes it.
   dir / "data"
 

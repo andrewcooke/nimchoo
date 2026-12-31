@@ -17,7 +17,7 @@ suite "serve request: the target":
     let t = target("/heatmap?check=ab12&style=lines&x=a%20b")
     check t.path == "/heatmap"
     check t.query == @[("check", "ab12"), ("style", "lines"), ("x", "a b")]
-    check target("/files/x.geojson").query.len == 0
+    check target("/files/x.json").query.len == 0
     check target("/heatmap?flag&check=a").query == @[("flag", ""), ("check", "a")]
   test "percent-encoding in the path is decoded":
     check target("/files/a%2Eb").path == "/files/a.b"
@@ -100,13 +100,13 @@ suite "serve request: who is asking":
 
 suite "serve request: what is asked for":
   test "a file of the cache":
-    let r = route(target("/files/map-routes-climbs.geojson")).get
-    check r.isFile and r.fileName == "map-routes-climbs.geojson"
+    let r = route(target("/files/map-routes-climbs.json")).get
+    check r.isFile and r.fileName == "map-routes-climbs.json"
   test "files: only plain cache names, no query":
     for bad in [
-      "/files/", "/files", "/files/x", "/files/x.exe", "/files/../x.geojson",
-      "/files/%2e%2e%2fx.geojson", "/files/a%2Fb.geojson", "/files/x.geojson?a=b",
-      "/files/a/b.geojson", "/filesx/y.geojson", "/other/x.geojson",
+      "/files/", "/files", "/files/x", "/files/x.exe", "/files/../x.json",
+      "/files/%2e%2e%2fx.json", "/files/a%2Fb.json", "/files/x.json?a=b",
+      "/files/a/b.json", "/filesx/y.json", "/other/x.json",
     ]:
       check route(target(bad)).isNone
   test "the command on the list, with its options, each once":
