@@ -16,18 +16,15 @@ say has not been checked by a second reader: check a finding against the code be
 
 Not checked yet, but for what is marked so.
 
-* **Found by two, apart, so likely**: a reload can lose the zoom of the plots, and can leave the map on the whole world
-  (3 and 5); the frames' machinery of `subject/views` serves only the plot, and should move there (1 and 2);
-  `Pick.start` is read by no page (2, 3, 4 and 6).
-* **Bugs reproduced by 5**: with very many rides, the time compared at a place is wrong; a page loaded during an import
-  stays an error; a relative `--db` can open the map of another database; `--theme` is ignored by the map; a tab with an
-  old cookie fills the log.
+* (Fixed, 2026-12-31: the bugs of the page of the map, and of its server, that 3 and 5 found; what is left of them is in
+  `BUGS.md`.)
+* `Pick.start` is read by no page (2, 3, 4 and 6).
 * **Checked**: `tools/gatecheck.nim` and `tools/gatetruth.nim` (931 lines) import a module that is gone, so they do not
   compile.
 
 For the author to decide:
 
-1. The two fixes for the slow map, below.
+1. (Done: the two fixes for the slow map, 2026-12-31.)
 2. (Agreed, and done: tests of the JavaScript with node inside `nimble test`, 2026-12-31.)  A tool that runs a few scenes
    in Firefox before a review (4).
 3. Rules for the JavaScript in `CLAUDE.md` (6), and the state of the map's page in one place (3).
@@ -38,27 +35,7 @@ For the author to decide:
 
 ## The map is slow with every ride selected
 
-Seen by the author, and measured in Firefox on a copy of the database: 1,122 routes, from the action to the picture.
-The machine was busy with the reviewers (load 13 on 4 cores), so compare the times, do not take them as they are, and
-measure again on a quiet one.
-
-| action | time |
-|---|---|
-| zoom the map | 2.8 to 3.1 s (0.8 s with no smoothing) |
-| drag the map | 0.3 to 0.5 s (0.16 s with no smoothing) |
-| tick a ride, or apply a filter | 2.3 s |
-| point at a ride in the list | 1.9 to 2.2 s, of which the map 0.05 s |
-| zoom the plots | 1.1 s |
-| click a route | 0.3 s |
-| mouse over a plot | 0.09 s |
-
-To load: heart rates 19 s, routes 11 s (16 MB), elapsed time, climbs and segments 5 s each.
-
-("Ticking takes 43 ms", in HISTORY, was wrong: it left out the drawing.)
-
-* **The map**: the routes have 608,000 corners, and `smoothPath` makes 2.4 million points of them, which Leaflet works
-  out again at each zoom.  Proposed: draw at each zoom only the detail that shows, and smooth only when zoomed in.
-* **Pointing at a ride**: the plots draw every line again to pick out one.  Proposed: keep the picture, fade it, and draw
-  the one line on top.
-* **Ticking, and zooming the plots**: every line is worked out again.  Measure after the other two.
-* **Loading**: measure on a quiet machine first.
+Done, 2026-12-31 (HISTORY, "The map gives Leaflet only what is seen", "The plots keep the picture of their lines").  The
+times that were here were of a busy machine.  On a quiet one, with 1,122 routes: zoom the map 42 ms (it was 750), point at a
+ride in the list 18 ms (670), move the map 35 ms; loaded in 6.7 s.  Left as they are: zooming the plots, 0.3 to 0.5 s, and
+ticking a ride, 0.3 s, both of them the plots' lines worked out again.

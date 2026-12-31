@@ -321,6 +321,21 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `readFile` inside its one async loop (`web/handler.nim:88-97,
   116-134`).
 
+* **P3. The map: too many rides not ticked make an address that is
+  refused** (`map/page.html`, `request`; `web/request.nim`,
+  `maxTarget`): the values are asked for by the numbers of those
+  ticked, so from about 1,600 rides with a few of them unticked the
+  plots say that they could not load it.
+
+* **P3. The map: a device that records less than every 100m plots
+  nothing** (`map/lines.nim`, `sampled`): readings further apart are a
+  gap.
+
+* **P3. The map: a turn back on a perfectly straight road is not on
+  the path** (`simplified`, used by `map/lines.nim`, `corners`): its
+  corner is on the line, so it is dropped.  Real positions are never
+  so straight.
+
 ## Commands and core
 
 * **P3. The same `case parsed.kind of pkHelp/pkProblem/pkUnit/pkOk`

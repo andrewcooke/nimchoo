@@ -446,6 +446,10 @@ have to know of it; watching the file by the system's means, which differ betwee
 The activities in the lists of the pages are short (2026-12-30, the author): when each started, and where, cut at the end.
 Cut in the middle, rides to one place all ended alike.  Pointing at one says all of it.
 
+The plots keep the picture of their lines (2026-12-31).  As the mouse goes down the list only the one it is on changes, so the
+others are that picture, faded, with it on top: 18 ms with 1,126 activities, where all were drawn again in 670.  It looks
+better too: each line used to be faded by itself, and a thousand faint lines are as dark as before and hide the one.
+
 The map gives Leaflet only what is seen of the routes (2026-12-31).  Leaflet works on every point of every line each time the
 map moves, and with all 1,122 routes those were 2.4M points, after the corners were cut.  How much each corner matters is
 worked out once (as Douglas and Peucker do); a line then has the corners that show at the zoom, within what is in sight,

@@ -143,7 +143,7 @@
       const cursor = make('div', box, { className: 'cursor', hidden: true });
       const levels = [0, 1].map(() => make('div', box, { className: 'level', hidden: true }));
       const apart = make('div', box, { className: 'apart', hidden: true });
-      p = { box, canvas, said, cursor, levels, apart, names, showHead, folded: closed[k] === true, guest: null, drawn: [], line: asked || usual[k] || usual[0], data: null, y: null };
+      p = { box, canvas, said, cursor, levels, apart, names, showHead, folded: closed[k] === true, guest: null, drawn: [], lines: document.createElement('canvas'), paint() {}, line: asked || usual[k] || usual[0], data: null, y: null };
       names();
       choice.setAttribute('aria-label', 'what plot ' + (k + 1) + ' shows');
       choice.addEventListener('change', () => { p.line = named(choice.value); showHead(); load(p); });
@@ -202,13 +202,17 @@
     }
     // where a sector starts and where it finishes along x, for each time it was ridden: [starts, finishes]
     const endsOf = (s) => ['from', 'to'].map((end) => s.on.map((o) => alongAt(o.thing, o[end]) - alongAt(o.thing, o.at)).filter((v) => !Number.isNaN(v)));
+    // a plot is drawn in two steps: what is slow, its lines, into a picture (when the lines, or what is in sight, are others), and
+    // that on the canvas, faded under the one picked out (`p.paint`: as the mouse goes down the list)
     function draw(p) {
+      p.paint = () => {};
       const w = p.canvas.clientWidth, h = p.canvas.clientHeight, dense = window.devicePixelRatio || 1;
       if (!w || !h) return;
       p.canvas.width = Math.round(w * dense);
       p.canvas.height = Math.round(h * dense);
-      const c = p.canvas.getContext('2d');
-      c.scale(dense, dense);
+      const c = p.canvas.getContext('2d'), lines = p.lines.getContext('2d');
+      Object.assign(p.lines, { width: p.canvas.width, height: p.canvas.height });
+      for (const each of [c, lines]) each.scale(dense, dense);
       p.y = null;
       p.drawn = [];
       const rows = rowsOf(p);
@@ -260,38 +264,54 @@
         c.fillRect(from, h - bottom - 3 - 4 * k, to - from, 2);
       });
       if (passes && a <= 0 && b >= 0) { c.strokeStyle = '#888'; rule(x(0), top, x(0), h - bottom); }
-      c.save();
-      c.beginPath(); c.rect(left, top, w - left - right, h - top - bottom); c.clip();
-      c.lineJoin = 'round';
-      const mine = picked && paths.some((q) => q.thing === picked);
-      const stroke = (q) => {
-        c.strokeStyle = q.thing.colour;
-        c.beginPath();
-        let on = false;
+      const under = Object.assign(document.createElement('canvas'), { width: p.canvas.width, height: p.canvas.height }); // (the axes, as drawn so far)
+      under.getContext('2d').drawImage(p.canvas, 0, 0);
+      const whole = (picture, alpha) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = alpha; c.drawImage(picture, 0, 0); c.restore(); };
+      const alpha = Math.max(0.25, Math.min(0.9, 20 / paths.length));
+      const stroke = (on, q) => {
+        on.strokeStyle = q.thing.colour;
+        on.beginPath();
+        let drawing = false;
         for (const [px, v] of q.path) {
-          if (Number.isNaN(v)) { on = false; continue; }
-          if (on) c.lineTo(x(px), y(v)); else c.moveTo(x(px), y(v));
-          on = true;
+          if (Number.isNaN(v)) { drawing = false; continue; }
+          if (drawing) on.lineTo(x(px), y(v)); else on.moveTo(x(px), y(v));
+          drawing = true;
         }
-        c.stroke();
+        on.stroke();
       };
-      c.lineWidth = 1.3;
-      c.globalAlpha = mine ? 0.15 : Math.max(0.25, Math.min(0.9, 20 / paths.length));
-      for (const q of paths) if (!(mine && q.thing === picked)) stroke(q);
-      if (mine) { c.globalAlpha = 1; c.lineWidth = 2.5; paths.filter((q) => q.thing === picked).forEach(stroke); }
-      if (inTime) for (const s of parts) for (const o of s.on) for (const q of paths) if (q.thing === o.thing && q.from === o.at) {
-        c.globalAlpha = mine && q.thing !== picked ? 0.15 : 1;
-        c.fillStyle = q.thing.colour;
-        for (const km of [o.from, o.to]) {
-          const at = alongAt(o.thing, km) - alongAt(o.thing, o.at), v = heightAt(q, at);
-          if (!Number.isNaN(v)) { c.beginPath(); c.arc(x(at), y(v), 3.5, 0, 2 * Math.PI); c.fill(); }
+      Object.assign(lines, { lineJoin: 'round', lineWidth: 1.3, globalAlpha: alpha });
+      for (const q of paths) stroke(lines, q);
+      p.paint = () => {
+        const mine = picked && paths.some((q) => q.thing === picked);
+        c.clearRect(0, 0, w, h);
+        whole(under, 1);
+        c.save();
+        c.beginPath(); c.rect(left, top, w - left - right, h - top - bottom); c.clip();
+        c.lineJoin = 'round';
+        whole(p.lines, mine ? 0.15 / alpha : 1);
+        if (mine) { c.lineWidth = 2.5; for (const q of paths) if (q.thing === picked) stroke(c, q); }
+        if (inTime) for (const s of parts) for (const o of s.on) for (const q of paths) if (q.thing === o.thing && q.from === o.at) {
+          c.globalAlpha = mine && q.thing !== picked ? 0.15 : 1;
+          c.fillStyle = q.thing.colour;
+          for (const km of [o.from, o.to]) {
+            const at = alongAt(o.thing, km) - alongAt(o.thing, o.at), v = heightAt(q, at);
+            if (!Number.isNaN(v)) { c.beginPath(); c.arc(x(at), y(v), 3.5, 0, 2 * Math.PI); c.fill(); }
+          }
         }
-      }
-      c.restore();
+        c.restore();
+      };
+      p.paint();
     }
-    // (once a frame, however often it is asked for)
-    function redraw() {
-      if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; all.forEach(draw); showCursor(); });
+    // (once a frame, however often it is asked for; `lines`: they are others)
+    let stale = false;
+    function redraw(lines = true) {
+      stale ||= lines;
+      if (!waiting) waiting = requestAnimationFrame(() => {
+        waiting = 0;
+        for (const p of all) if (stale) draw(p); else p.paint();
+        stale = false;
+        showCursor();
+      });
     }
 
     const mouse = (p, e) => {                                        // the x under the mouse
@@ -376,7 +396,7 @@
         p.said.textContent = best ? (inTime ? seconds(m.x) : m.x.toFixed(1) + 'km') + '  ' + written(best.v, unitOf(p.drawnLine)) + '  ' + best.thing.label : '';
       });
       p.canvas.addEventListener('pointerleave', () => { pointer(null); if (p.data && p.data.rows.length) p.said.textContent = ''; });
-      new ResizeObserver(redraw).observe(p.canvas);
+      new ResizeObserver(() => redraw()).observe(p.canvas);
     }
     return {
       // the things ticked are others: what is drawn stays until their lines are there
@@ -418,7 +438,7 @@
           pointer(null);
         }, (e) => { for (const p of all) p.said.textContent = 'could not load the time: ' + e; });
       },
-      pick(t) { if (t !== picked || guest) { picked = t; guest = null; redraw(); } },
+      pick(t) { if (t !== picked || guest) { const other = !!guest; picked = t; guest = null; redraw(other); } },
       state: () => ({ values: all.map((p) => p.line.name), zoom, inTime })
     };
   }
