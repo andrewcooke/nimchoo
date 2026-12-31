@@ -20,7 +20,7 @@
 
 import std/[algorithm, math, options, sequtils, strutils]
 import ../../../core/errors
-import ../../library/geo/[box, geo]
+import ../../library/geo/[box, geo, position]
 import ../../library/profiling/profiling
 import ../roads/roads
 import ./[climbpick, codes, countries, landmarks, lookup, passroad, shape]
@@ -175,7 +175,7 @@ proc around(
     if d <= radiusM:
       result.add (f, d)
 
-func pointOfReturn*(parts: openArray[Part]): Option[tuple[lon, lat: float]] =
+func pointOfReturn*(parts: openArray[Part]): Option[Position] =
   ## Where a ride with this route turned round: the point furthest from its start (`shape`), whatever its shape; none
   ## for one that never got far from its start (local), or has no positions.
   var lons, lats: seq[float]
@@ -200,7 +200,7 @@ func terrainOf(found: openArray[(Found, float)]): Option[string] =
   )
 
 proc passRoadAt(
-    n: Names, r: Roads, at: LonLat
+    n: Names, r: Roads, at: Position
 ): Option[string] {.raises: [StoreError, DownloadError].} =
   ## The road at the position that is named after a pass, if one is.
   r.ensureRoads(widened([at.lon], [at.lat], turnedOnM))
@@ -209,7 +209,7 @@ proc passRoadAt(
       return some(name)
 
 proc destinationOf(
-    n: Names, r: Roads, turn: LonLat, farM: float, gpsErrors: var int
+    n: Names, r: Roads, turn: Position, farM: float, gpsErrors: var int
 ): string {.raises: [StoreError, DownloadError].} =
   ## What a ride that turned round (or ended) there, `farM` from its start, went to; "" if there is nothing to say.
   let own = landmarkAt(n.st, turn.lon, turn.lat)

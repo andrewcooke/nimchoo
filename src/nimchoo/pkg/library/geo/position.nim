@@ -1,6 +1,6 @@
-## A position as the user writes it: `LAT,LON` in degrees, latitude first (the order of every position the program takes
-## or shows: `--near`, `--at`).  One reader and one writer for every command, and a type with named fields, so that the
-## order of latitude and longitude cannot be mixed up after it is read.  Pure.
+## A position on the ground, and how the user writes it: `LAT,LON` in degrees, latitude first (the order of every
+## position the program takes or shows: `--near`, `--at`).  One reader and one writer for every command, and a type
+## with named fields, so that the order of latitude and longitude cannot be mixed up after it is read.  Pure.
 
 import std/[math, options, strformat, strutils]
 

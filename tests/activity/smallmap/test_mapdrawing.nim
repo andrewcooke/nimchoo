@@ -1,11 +1,12 @@
 import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/line
+import nimchoo/pkg/library/geo/position
 import nimchoo/pkg/library/ui/laidout
 import nimchoo/pkg/activity/smallmap/drawing
 
 const (columns, rows) = (40, 10)
 
-func at(x, y: float): Point =
+func at(x, y: float): Position =
   ## A position near the equator, `x` and `y` in hundredths of a degree (about 1.1km).
   (lon: x / 100, lat: y / 100)
 

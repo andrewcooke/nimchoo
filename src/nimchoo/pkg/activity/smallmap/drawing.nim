@@ -8,7 +8,7 @@
 
 import std/[algorithm, math, options, sequtils, tables]
 import ../../../core/[line, markup]
-import ../../library/geo/[box, geo]
+import ../../library/geo/[box, geo, position]
 import ../../library/ui/[braille, laidout]
 
 {.push raises: [].}
@@ -21,9 +21,7 @@ const
   disc = "●"
 
 type
-  Point* = tuple[lon, lat: float] ## degrees
-
-  Way* = seq[Point] ## a line on the ground
+  Way* = seq[Position] ## a line on the ground
 
   Area* = object ## what a map shows, and how large
     columns*, rows*: int ## characters
@@ -38,9 +36,9 @@ type
 
   Name* = object ## a place to name
     name*: string
-    at*: Point
+    at*: Position
 
-  Timed* = seq[tuple[at: Point, t: float]]
+  Timed* = seq[tuple[at: Position, t: float]]
     ## a stretch of a ride: where it was, and when (Unix seconds), in order
 
   Bright* = object ## what stands out
@@ -96,7 +94,7 @@ func box*(a: Area): Box =
 func canvas(a: Area): Braille =
   braille(a.columns * cellDots.across, a.rows * cellDots.down)
 
-func dotOf(a: Area, p: Point): XY =
+func dotOf(a: Area, p: Position): XY =
   ## Where the point is on the map, in dots from its top left.
   let at = a.flat.project(p.lon, p.lat)
   XY(
@@ -166,7 +164,7 @@ func drawn(a: Area, ways: seq[Way]): Braille =
     for d in a.dots(w):
       result.dot(d.x, d.y)
 
-func cellOf(a: Area, p: Point): Option[tuple[row, column: int]] =
+func cellOf(a: Area, p: Position): Option[tuple[row, column: int]] =
   ## The character the point is in; none: it is off the map.
   let at = a.dotOf(p)
   let row = int(floor(at.y / float(cellDots.down)))
@@ -256,7 +254,7 @@ func mapOf*(b: Backdrop, shown: Bright, ride: seq[Way] = @[]): Pictured =
   result.marked = ride.len > 0
   let whole = a.drawn(ride)
   var discs: Table[tuple[row, column: int], Line]
-  func mark(p: Point, l: Line) =
+  func mark(p: Position, l: Line) =
     let cell = a.cellOf(p)
     if cell.isSome:
       discs[cell.get] = l

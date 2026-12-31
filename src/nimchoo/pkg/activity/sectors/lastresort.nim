@@ -17,7 +17,7 @@ import ./match
 
 const parkM = 10_000.0 ## a park this near the middle of a sector is what it is near
 
-func middleOf(p: Path): LonLat =
+func middleOf(p: Path): Position =
   (p.lon[p.len div 2], p.lat[p.len div 2])
 
 proc lastResortName*(

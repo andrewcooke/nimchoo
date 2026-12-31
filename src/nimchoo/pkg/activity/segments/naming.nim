@@ -11,7 +11,7 @@
 ## failed): the others are named all the same.
 import std/[algorithm, options, sequtils, strformat]
 import ../../../core/errors
-import ../../library/geo/[box, geo]
+import ../../library/geo/[box, geo, position]
 import ../../resource/db/[statement, store]
 import ../../reference/names/countries
 import ../../reference/roads/roads
@@ -37,7 +37,7 @@ type Named* = object
   damaged*: seq[int64]
     ## segments whose route cannot be read: left unnamed, to be tried again
 
-func points(p: Path): seq[LonLat] =
+func points(p: Path): seq[Position] =
   for i in 0 ..< p.len:
     result.add (p.lon[i], p.lat[i])
 
@@ -54,7 +54,7 @@ func nameOf*(road: string, start, finish: Option[string]): string =
 
 proc leadOf(
     st: Store, id: int64, column: string
-): seq[LonLat] {.raises: [StoreError].} =
+): seq[Position] {.raises: [StoreError].} =
   let lead = parseLineString(
     st.db.scalar(
       Option[string],
@@ -65,14 +65,14 @@ proc leadOf(
   if lead.isSome:
     result = lead.get.points
 
-func near(points: openArray[LonLat], at: LonLat, m: float): seq[LonLat] =
+func near(points: openArray[Position], at: Position, m: float): seq[Position] =
   ## The points from the first, as long as they are within `m` of `at`.
   for p in points:
     if haversine(p.lon, p.lat, at.lon, at.lat) > m:
       break
     result.add p
 
-func around(before, after: seq[LonLat], gate: LonLat): seq[LonLat] =
+func around(before, after: seq[Position], gate: Position): seq[Position] =
   ## The ride near a gate: the end of `before` and the start of `after`, within `junctionM` of it.
   result = near(before.reversed, gate, junctionM).reversed
   result.add near(after, gate, junctionM)

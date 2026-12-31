@@ -5,12 +5,14 @@
 
 import std/[options, strutils]
 
+import ../../library/geo/position
+
 {.push raises: [].}
 
 type Road* = object ## a named road's line, in a tile
   name*: string
   class*: string ## as the map gives it ("primary", "minor"), or "cycleway"
-  points*: seq[tuple[lon, lat: float]]
+  points*: seq[Position]
 
 func clean(s: string): string =
   ## (a tab or a line break in a name would break the line)

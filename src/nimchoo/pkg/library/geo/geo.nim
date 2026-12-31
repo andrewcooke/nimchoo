@@ -5,6 +5,8 @@
 
 import std/[math, options, tables]
 
+import ./position
+
 {.push raises: [].}
 
 const
@@ -33,7 +35,7 @@ func project*(p: Projection, lon, lat: float): XY =
   ## The position in metres from the projection's origin.
   XY(x: (lon - p.lon0) * p.kx, y: (lat - p.lat0) * p.ky)
 
-func unproject*(p: Projection, xy: XY): tuple[lon, lat: float] =
+func unproject*(p: Projection, xy: XY): Position =
   ## The longitude and latitude (degrees) of a position in metres.
   (p.lon0 + xy.x / p.kx, p.lat0 + xy.y / p.ky)
 

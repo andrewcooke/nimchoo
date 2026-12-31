@@ -11,7 +11,7 @@
 import std/[json, options, os, sequtils, strformat, strutils]
 import ../../../core/[errors, globals, line]
 import ../../library/atomic/atomic
-import ../../library/geo/[box, geo]
+import ../../library/geo/[box, geo, position]
 import ../../library/vectortile/vectortile
 import ../../resource/db/[sqltext, statement, store]
 import ../../resource/download/[fetch, handle, sources]
@@ -19,13 +19,10 @@ import ./[routesource, source, tilefile]
 
 {.push raises: [].}
 
-type
-  Roads* = object
-    st: Store
-    dl: Downloads
-    tiles: MapTiles
-
-  LonLat* = tuple[lon, lat: float]
+type Roads* = object
+  st: Store
+  dl: Downloads
+  tiles: MapTiles
 
 func newRoads*(st: Store, dl: Downloads): Roads =
   ## The roads for `st`, fetched through `dl`.
@@ -44,7 +41,7 @@ proc openRoads*(
     return none(Roads)
   some(newRoads(st, dl.get))
 
-func lineText(points: openArray[LonLat]): string =
+func lineText(points: openArray[Position]): string =
   ## "LINESTRING(lon lat, ...)".
   var parts: seq[string]
   for p in points:
@@ -177,7 +174,7 @@ proc ensureParks*(r: Roads, b: Box) {.raises: [StoreError, DownloadError].} =
   ## The parks of every tile the box meets are in the database, as `ensureRoads`.
   r.ensure(wsParks, b)
 
-proc boxOf(line: openArray[LonLat], marginM: float): Box =
+proc boxOf(line: openArray[Position], marginM: float): Box =
   var lons, lats: seq[float]
   for p in line:
     lons.add p.lon
@@ -187,7 +184,7 @@ proc boxOf(line: openArray[LonLat], marginM: float): Box =
 const pieceM = 500.0
   ## a line is searched for what lies along it a piece this long at a time (`piecesOf`)
 
-func piecesOf(line: openArray[LonLat], marginM: float): string =
+func piecesOf(line: openArray[Position], marginM: float): string =
   ## The boxes round the pieces of the line, each `pieceM` long or a step more (the last point of one the first of the
   ## next), widened by `marginM`: the JSON list `inBoxes` asks for.  (A line from end to end of a city, across it, has
   ## in its one box the roads of half the city; in its pieces' boxes, those beside it.)
@@ -271,7 +268,7 @@ const
     "group by r.name having d <= :radius order by min(rank), d, r.name limit 1"
 
 proc roadsAlong*(
-    st: Store, line: openArray[LonLat], withinM: float
+    st: Store, line: openArray[Position], withinM: float
 ): seq[tuple[name: string, metres: float]] {.raises: [StoreError].} =
   ## The roads that lie along the line (within `withinM` of it), with how much of the line each covers, the most first.
   ## The roads round it must be in the database (`ensureRoads`).
@@ -288,7 +285,7 @@ proc roadsAlong*(
   )
 
 proc routesAlong*(
-    st: Store, line: openArray[LonLat], withinM, least: float
+    st: Store, line: openArray[Position], withinM, least: float
 ): seq[string] {.raises: [StoreError].} =
   ## The cycle routes that lie along at least the share `least` of the line (within `withinM` of it), the most local
   ## first (`networks`), then the most along.  The routes round it must be in the database (`ensureRoutes`).
@@ -308,7 +305,7 @@ proc routesAlong*(
     .mapIt(it.name)
 
 proc nearestPark*(
-    st: Store, at: LonLat, withinM: float
+    st: Store, at: Position, withinM: float
 ): Option[tuple[name: string, metres: float]] {.raises: [StoreError].} =
   ## The park or reserve nearest the point, within `withinM`, and how far it is (0 if the point is in it); none if there
   ## is none so near.  The parks round it must be in the database (`ensureParks`).
@@ -329,7 +326,7 @@ proc nearestPark*(
     return some(found[0])
 
 proc roadsNear*(
-    st: Store, at: LonLat, withinM: float
+    st: Store, at: Position, withinM: float
 ): seq[string] {.raises: [StoreError].} =
   ## The roads within `withinM` of the point, the nearest first.  The roads round it must be in the database
   ## (`ensureRoads`).
@@ -351,8 +348,8 @@ proc roadsNear*(
 
 proc roadMeeting*(
     st: Store,
-    line: openArray[LonLat],
-    near: LonLat,
+    line: openArray[Position],
+    near: Position,
     withinM, touchM: float,
     but: openArray[string],
 ): Option[string] {.raises: [StoreError].} =

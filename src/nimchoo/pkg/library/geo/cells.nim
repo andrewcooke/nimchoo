@@ -10,7 +10,7 @@
 ## and cells either side of 180 degrees are not neighbours.  Pure.
 
 import std/[math, options]
-import ./geo
+import ./[geo, position]
 
 {.push raises: [].}
 
@@ -56,7 +56,7 @@ func coarsen*(c: Cell, bits: int): Cell =
   doAssert bits in 0 .. maxBits, "a level from 0 to " & $maxBits
   cell(c.ix shr bits, c.iy shr bits)
 
-func centre*(c: Cell, bits = 0): tuple[lon, lat: float] =
+func centre*(c: Cell, bits = 0): Position =
   ## The middle of a cell (or of a coarsened one, of `bits`), in degrees.
   let n = float(cellsPerDegree) / float(1 shl bits) # of these cells to a degree
   ((float(c.ix) + 0.5) / n - 180.0, (float(c.iy) + 0.5) / n - 90.0)

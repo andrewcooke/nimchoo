@@ -11,7 +11,7 @@
 
 import std/[json, math, options, strutils, tables]
 import ../../../core/[errors, extension, line]
-import ../../library/geo/geo
+import ../../library/geo/[geo, position]
 import ../../library/readings/readings
 import ../../library/ride/coord
 import ../../library/time/time
@@ -28,7 +28,7 @@ type
     proc(st: Session, thing: int64): seq[seq[Coord]] {.nimcall, raises: [StoreError].}
     ## The positions of one thing in time order, in pieces: from one to the next it was not recorded, or carried.
 
-  GateLine* = array[2, tuple[lon, lat: float]]
+  GateLine* = array[2, Position]
     ## a line across the road, at the start or the finish of a place
 
   Stretch* = object ## the part of a thing that was on a place

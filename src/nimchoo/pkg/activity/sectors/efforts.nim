@@ -15,7 +15,6 @@
 
 import std/[options, tables]
 import ../../../core/[errors, ids]
-import ../../library/geo/geo
 import ../../library/lookup/lookup
 import ../../library/profiling/profiling
 import ../../library/ride/coord
@@ -60,11 +59,6 @@ func pointCount(ride: seq[Path]): int =
   for p in ride:
     result += p.len
 
-func lengthOf(p: Path): float =
-  ## Metres along the path, over the ground.
-  for i in 1 ..< p.lon.len:
-    result += haversine(p.lon[i - 1], p.lat[i - 1], p.lon[i], p.lat[i])
-
 func overRide(sector: Path, ride: seq[Path]): seq[Effort] =
   ## The passes of a ride over a sector: those of each stretch (a pass lies within one), with how far along the ride
   ## each starts (the stretches before it, and the way along its own; not the gaps between stretches, which were not
@@ -75,7 +69,7 @@ func overRide(sector: Path, ride: seq[Path]): seq[Effort] =
       var e = e
       e.startDist += before
       result.add e
-    before += lengthOf(p)
+    before += lengthM(p)
 
 proc keep(rides: var Rides, id: ActivityId, ride: seq[Path]) =
   if rides.points + ride.pointCount > ridePointLimit:

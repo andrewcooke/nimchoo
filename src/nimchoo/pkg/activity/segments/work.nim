@@ -21,7 +21,7 @@
 
 import std/[algorithm, options, sequtils, sets, strutils, tables]
 import ../../../core/[errors, ids]
-import ../../library/geo/[cells, geo]
+import ../../library/geo/[cells, geo, position]
 import ../../library/profiling/profiling
 import ../../library/ride/coord
 import ../../resource/db/[statement, store]
@@ -60,7 +60,7 @@ type
 
   Cut = object
     route: Path
-    leadIn, leadOut: seq[tuple[lon, lat: float]]
+    leadIn, leadOut: seq[Position]
 
 type
   Points = seq[tuple[t: int64, lon, lat: float]]
@@ -140,11 +140,7 @@ func cutOf(track: Track, p: Pass, start, finish: int64): Option[Cut] =
       return some(cut)
   none(Cut)
 
-func lengthOf(p: Path): float =
-  for i in 1 ..< p.len:
-    result += haversine(p.lon[i - 1], p.lat[i - 1], p.lon[i], p.lat[i])
-
-func leadText(points: seq[tuple[lon, lat: float]]): Option[string] =
+func leadText(points: seq[Position]): Option[string] =
   ## A lead as a line ("LINESTRING(lon lat, ...)"); none if it has fewer than two points.
   if points.len < 2:
     return none(string)
@@ -199,7 +195,7 @@ proc makeSegment(
     if cut.isNone:
       continue
     let route = cut.get.route
-    let length = lengthOf(route)
+    let length = lengthM(route)
     if length < minLengthM:
       return some(unShort)
     var share: float

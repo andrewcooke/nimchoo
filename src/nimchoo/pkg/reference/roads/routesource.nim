@@ -11,6 +11,7 @@
 
 import std/[json, math, options, sequtils, strutils, tables]
 import ../../../core/errors
+import ../../library/geo/position
 import ../../resource/download/[fetch, handle, sources]
 import ./tilefile
 
@@ -25,11 +26,11 @@ const
 type
   Piece* = object ## a line of a tile, and the routes it is part of
     routes*: seq[int64]
-    points*: seq[tuple[lon, lat: float]]
+    points*: seq[Position]
 
   RouteName* = tuple[name, network: string] ## a route's name and network
 
-func degrees(x, y: float): tuple[lon, lat: float] =
+func degrees(x, y: float): Position =
   ## A point of web mercator (metres) in degrees.
   (radToDeg(x / earthRadiusM), radToDeg(2 * arctan(exp(y / earthRadiusM)) - PI / 2))
 
@@ -39,17 +40,17 @@ func number(n: JsonNode): Option[float] =
   else:
     none(float)
 
-func lineOf(n: JsonNode): Option[seq[tuple[lon, lat: float]]] =
+func lineOf(n: JsonNode): Option[seq[Position]] =
   ## The points of a line's coordinates; none if they are not pairs of numbers.
   if n == nil or n.kind != JArray:
-    return none(seq[tuple[lon, lat: float]])
-  var points: seq[tuple[lon, lat: float]]
+    return none(seq[Position])
+  var points: seq[Position]
   for p in n.elems:
     if p.kind != JArray or p.len < 2:
-      return none(seq[tuple[lon, lat: float]])
+      return none(seq[Position])
     let (x, y) = (number(p.elems[0]), number(p.elems[1]))
     if x.isNone or y.isNone:
-      return none(seq[tuple[lon, lat: float]])
+      return none(seq[Position])
     points.add degrees(x.get, y.get)
   some(points)
 

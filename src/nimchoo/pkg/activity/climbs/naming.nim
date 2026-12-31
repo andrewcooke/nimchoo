@@ -7,7 +7,7 @@
 
 import std/[options, strformat]
 import ../../../core/[errors, globals, line, logfile, markup]
-import ../../library/geo/[box, geo]
+import ../../library/geo/[box, position]
 import ../../library/ui/units
 import ../../resource/db/[statement, store]
 import ../../reference/names/[climb, countries, landmarks, open, passroad]
@@ -47,16 +47,12 @@ proc roadAlong(
     st: Store, r: Roads, route: Path
 ): Option[string] {.raises: [StoreError, DownloadError].} =
   ## The road along most of the climb, if it lies along `roadShare` of it or more.
-  var line: seq[LonLat]
-  var lengthM = 0.0
+  var line: seq[Position]
   for i in 0 ..< route.len:
     line.add (route.lon[i], route.lat[i])
-    if i > 0:
-      lengthM +=
-        haversine(route.lon[i - 1], route.lat[i - 1], route.lon[i], route.lat[i])
   r.ensureRoads(widened(route.lon, route.lat, marginM))
   let along = st.roadsAlong(line, alongM)
-  if along.len > 0 and along[0].metres >= roadShare * lengthM:
+  if along.len > 0 and along[0].metres >= roadShare * route.lengthM:
     return some(along[0].name)
 
 proc nameOne(

@@ -3,7 +3,7 @@
 
 import std/[math, options, os, sequtils, strutils, tables, unittest]
 import nimchoo/core/errors
-import nimchoo/pkg/library/geo/[box, geo]
+import nimchoo/pkg/library/geo/[box, geo, position]
 import nimchoo/pkg/library/vectortile/vectortile
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/resource/download/[fetch, handle, sources]
@@ -59,7 +59,7 @@ proc fresh(name: string): Session =
     top / name / "x.db", allFragments, access = allAccess, extensions = extensions
   )
 
-proc at(x, y: int): LonLat =
+proc at(x, y: int): Position =
   ## A point of the tile, in the units of its extent.
   lonLat(14, tx, ty, 4096, (int32(x), int32(y)))
 
@@ -346,13 +346,13 @@ suite "roads: along and across a line":
     check s.roadMeeting(turning, at(300, 495), 400.0, 1.0, ["Main"]).isNone
       # (nor passes within a metre of it)
 
-proc mercator(p: LonLat): string =
+proc mercator(p: Position): string =
   ## A point in web mercator, as the route tiles give it: "[x,y]".
   let x = p.lon * PI / 180 * 6378137.0
   let y = ln(tan(PI / 4 + p.lat * PI / 360)) * 6378137.0
   "[" & $x & "," & $y & "]"
 
-proc routeTileOf(pieces: seq[tuple[routes: seq[int], points: seq[LonLat]]]): string =
+proc routeTileOf(pieces: seq[tuple[routes: seq[int], points: seq[Position]]]): string =
   var features: seq[string]
   for p in pieces:
     features.add """{"type":"Feature","properties":{"top_relations":[""" &

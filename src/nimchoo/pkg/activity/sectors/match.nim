@@ -14,7 +14,7 @@
 ## asked of SpatiaLite (`overlap.nim`).  Pure.
 
 import std/[algorithm, math, options, strformat, strutils]
-import ../../library/geo/geo
+import ../../library/geo/[geo, position]
 
 {.push raises: [].}
 
@@ -41,6 +41,11 @@ type
     startT*, finishT*: float ## Unix seconds, at the gates
     startDist*: float
       ## metres along the path given, at the start gate (`overRide` makes it the ride's)
+
+func lengthM*(p: Path): float =
+  ## Metres along the path, over the ground.
+  for i in 1 ..< p.lon.len:
+    result += haversine(p.lon[i - 1], p.lat[i - 1], p.lon[i], p.lat[i])
 
 func elapsed*(e: Effort): float =
   ## Seconds from the start of the effort to its finish, to the millisecond: the positions are a second apart and the
@@ -148,9 +153,7 @@ func gates(route: openArray[XY]): Option[tuple[start, finish: Gate]] =
     )
   )
 
-func gateLines*(
-    sector: Path
-): Option[tuple[start, finish: array[2, tuple[lon, lat: float]]]] =
+func gateLines*(sector: Path): Option[tuple[start, finish: array[2, Position]]] =
   ## The two gates of a sector as the ends of two lines, in longitude and latitude, for drawing them: the same gates
   ## `overPaths` uses (`gates`).  None if the sector has no length.
   if sector.len < 2:
