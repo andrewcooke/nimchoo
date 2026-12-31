@@ -14,7 +14,10 @@ The page's javascript is organised again (HISTORY, "All that is set on
 the page of the map is in one object").
 
 Next: the rest of `dev/REVIEW.md` (it says what is
-left: mostly what is written twice in the Nim).
+left).  In the middle of what packages give the map: `git stash pop`,
+then make it compile, `nimble test`, `nimble pages`, and compare
+`nch map --worker --data NAME` with the program before.  `~/reboot.sh`
+has not been run since the altitude, readings and positions changed.
 
 Offered, not decided: more values to plot (the impulse so far first;
 heart rate zone, metres climbed so far, time ahead of one chosen ride);
