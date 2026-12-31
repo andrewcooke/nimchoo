@@ -57,6 +57,7 @@ html, body { height: 100%; margin: 0; }
 .plot .apart { position: absolute; transform: translateY(-50%); font-size: 11px; background: #ffffff; pointer-events: none; }
 .plot .said { position: absolute; right: 66px; top: 4px; padding: 0 4px; background: rgba(255, 255, 255, 0.85); pointer-events: none; }
 #map { height: 100%; outline: none; }
+#map .see-all { display: flex; align-items: center; justify-content: center; }
 #map .leaflet-bottom { bottom: calc(var(--under) - 10px); }
 /* the streets are the background: little colour, little contrast (what is drawn on them is not changed) */
 #map .leaflet-tile-pane { filter: grayscale(0.85) contrast(0.5) brightness(1.25); }

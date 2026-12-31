@@ -8,17 +8,18 @@
 ## ticked (`&things=12.15`).  Everything is made again from the data as they are whenever it is asked for.
 ##
 ## The map is all of the page: the lists and the plots are panels over it, each folded or opened by its title, and the
-## view is fitted to what they leave.  At the bottom are two **plots**, each of a value chosen on the page along the
-## distance of the activities ticked, a line each in its colour in the list (drawn by `plots.js`); those that nothing
-## selected has are not offered.  `x` is along the time instead, stops included.  `?` lists the keys, and what the
-## mouse does. `p` folds them, or opens them. With the mouse on a plot a disc on the map is where each is at that
-## distance, or time, and at the right of each plot is how far apart the highest line and the lowest are.  The mouse
-## on one in the list picks it out; one that is not ticked is drawn while it is there.  A click on a route compares
-## them at a **place** (`places.js`): the lines are then drawn from where each passes it, one for each time, the way
-## most go (a triangle), or the other (`r`); a click away from the routes is no place again.  Of the climbs and
-## segments that are selected (`map/places`), those that are there are marked on the plots, and with shift only the
-## attempts on one of them are compared, the way it is ridden, all of it in sight: first the one that most of the
-## activities were on, and again, the next.  A click near where one starts or finishes is exactly there.
+## view is fitted to what they leave (`z`, or the button under those of the zoom, fits it again).  At the bottom are
+## two **plots**, each of a value chosen on the page along the distance of the activities ticked, a line each in its
+## colour in the list (drawn by `plots.js`); those that nothing selected has are not offered.  `x` is along the time
+## instead, stops included.  `?` lists the keys, and what the mouse does. `p` folds them, or opens them. With the
+## mouse on a plot a disc on the map is where each is at that distance, or time, and at the right of each plot is how
+## far apart the highest line and the lowest are.  The mouse on one in the list picks it out; one that is not ticked
+## is drawn while it is there.  A click on a route compares them at a **place** (`places.js`): the lines are then
+## drawn from where each passes it, one for each time, the way most go (a triangle), or the other (`r`); a click away
+## from the routes is no place again.  Of the climbs and segments that are selected (`map/places`), those that are
+## there are marked on the plots, and with shift only the attempts on one of them are compared, the way it is ridden,
+## all of it in sight: first the one that most of the activities were on, and again, the next.  A click near where one
+## starts or finishes is exactly there.
 ##
 ## **The climbs and the segments are filters.**  Under the list of the activities is one of the climbs and one of the
 ## segments that are selected and that the activities were on, the most ridden first; one list is open at a time.  While

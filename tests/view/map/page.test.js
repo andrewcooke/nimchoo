@@ -111,6 +111,14 @@ test('left before it has drawn anything, it does not keep the whole world as the
   const third = await open(dir, { kept: again.reload() });
   assert.equal(third.js('map').fitted, 0);
 });
+test('z, or the button under those of the zoom, fits the map to the routes again, though they are in sight', async () => {
+  const p = await open(dir), map = p.js('map');
+  assert.equal(map.fitted, 1);
+  p.key('z');
+  assert.equal(map.fitted, 2);
+  map.zoomControl.getContainer().children[0].click();
+  assert.equal(map.fitted, 3);
+});
 test('the zoom of the plots is kept, whatever comes first of the paths and the values', async () => {
   const p = await open(dir);
   const store = p.reload();

@@ -262,18 +262,26 @@ function inSight(bounds) {
   const c = covered(), size = map.getSize();
   return L.latLngBounds(map.containerPointToLatLng([c.left, c.top]), map.containerPointToLatLng([size.x - c.right, size.y - c.bottom])).intersects(bounds);
 }
-// the map is moved to the routes, if none of them is in sight
-function see() {
+// the map is moved to the routes, if none of them is in sight, or `always`
+function see(always = false) {
   const bounds = L.latLngBounds([]), c = covered();
   for (const line of routes.values()) for (const p of line.pieces) { bounds.extend([p.south, p.west]); bounds.extend([p.north, p.east]); }
   if (!bounds.isValid()) return;
-  if (!(seen && inSight(bounds))) map.fitBounds(bounds, { paddingTopLeft: [c.left, c.top], paddingBottomRight: [c.right, c.bottom] });
+  if (always || !(seen && inSight(bounds))) map.fitBounds(bounds, { paddingTopLeft: [c.left, c.top], paddingBottomRight: [c.right, c.bottom] });
   seen = true;
 }
 const view = Array.isArray(before.view) && before.view.length === 3 && before.view.every(Number.isFinite) ? before.view : null;
 let seen = !!view;                                              // (what is there before anything is drawn is no view, and not kept)
 map.setView(...(view ? [[view[0], view[1]], view[2]] : [[0, 0], 2]));
 map.on('moveend', () => { sight = {}; draw(); });
+// a button under those of the zoom: all the routes again
+const seeAll = Object.assign(document.createElement('a'), { className: 'see-all', href: '#', title: 'all of the routes (z)',
+  innerHTML: '<svg viewBox="0 0 14 14" width="14" height="14"><path fill="none" stroke="currentColor" stroke-width="2" d="M1,5V1H5M9,1H13V5M13,9V13H9M5,13H1V9"/></svg>' });
+seeAll.setAttribute('role', 'button');
+seeAll.setAttribute('aria-label', seeAll.title);
+seeAll.addEventListener('click', (e) => { e.preventDefault(); see(true); });
+L.DomEvent.disableClickPropagation(seeAll);
+map.zoomControl.getContainer().append(seeAll);
 window.addEventListener('pagehide', () => {
   tickLater.now();
   const c = map.getCenter(), at = seen ? [c.lat, c.lng, map.getZoom()] : null;
@@ -329,6 +337,7 @@ const keys = [
     if (passes && others) change({ place: reversed(state.place), sector: null });
   } },
   { part: 'map', key: 'wheel, drag', does: 'zoom, move' },
+  { part: 'map', key: 'z', does: 'all of the routes that are ticked', run() { see(true); } },
   { part: 'plots', key: 'x', does: 'along the time, or the distance', run() { if (graphs) turn(); } },
   { part: 'plots', key: 'p', does: 'close them, or open them', run() { if (graphs) graphs.fold(); } },
   { part: 'plots', key: 'mouse over', does: 'where each is, on the map; how far apart, at the right' },
