@@ -114,12 +114,12 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 ## The cache, the templates, the web server
 
 * **P2. An edited template overrides the built-in one for good,
-  silently** (`cache/unpack.nim:126-128`, `faCustom`), though the
-  pages read the JSON the code makes (`plot/page.nim:57-85`): a change
-  to that JSON breaks an edited page without a word (only themes and
-  the FIT profile say they are the author's).  Files the program no
-  longer carries stay (`system/templates/ff.html`).
-  
+  silently** (`cache/unpack.nim`, `faCustom`), though the page needs
+  what the program puts in it: an edited `map.html` or `map.css`
+  breaks when the map changes, without a word (only themes and the FIT
+  profile say they are the author's).  Files the program no longer
+  carries stay (`system/templates/ff.html`, `plot.html`).
+
 * **P2. The server** (one user on a VM, so low): the token file is
   created before its mode is set (`web/token.nim:55-57`); the cookie
   goes to every port on localhost (`web/handler.nim:164`); the CSP
@@ -139,13 +139,10 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   terrain waits.  Seen with `~/reboot.sh` run twice at once.
 
 * **P2. A command waits silently while another `nch` writes**
-  (`db/store.nim:24`, `busyTimeoutMs`, taken at each write:
-  `store.nim:259`): a view brings its work up to date first
-  (`upkeep.upkept`), a write at a time, so beside an import (or
-  `~/reboot.sh`, the database deleted and filled again) each step
-  may wait up to 10 s for the lock, and the whole looks frozen: `nch`
-  showed its progress, then a blank line, and stayed so.  Nothing says
-  it is waiting for the database, nor for whom.
+  (`db/store.nim`, `busyTimeoutMs`, taken at each write): an import
+  says so (a command refuses, or waits with `--wait`), but beside any
+  other writer (a long naming, say) each step may wait up to 10 s
+  for the lock, and nothing says so, nor for whom.
 
 * **P3. A ride's time zone is set as a side effect of naming**
   (`names/naming.nim:130-171`, `importer/named.nim:12-30`: `name is
@@ -287,15 +284,11 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   Small (one query a ride); the alternative, `ranks` handing back SQL
   for each caller to join, would make every caller parse the places.
 
-* **P3. The split of `sectors` from `climbs` is mostly in name**:
-  now that there are two kinds (`climbs`, `segments`),
-  sectors' docs talk about climbs (`sectors/display.nim:1`,
-  `ordinal.nim:1`); `nch climbs` drives the sector features;
-  `sectors/mapframes.nim:20-26` (`kinded`) calls each kind's whole
-  `describe` (every sector's name, the selection, every cell) to keep
-  one cell as the name.  Move name, number, retiring and the resolver
-  fully into sectors.
-  
+* **P3. A sector's name costs its whole description**:
+  `sectors/mapplaces.nim` calls the kind's `describe` (the name, the
+  selection, every cell) to keep one cell as the name.  And sectors'
+  docs talk about climbs (`sectors/display.nim:1`, `ordinal.nim:1`).
+
 * **P3. Small**: `names/rides` (`names/rides.nim:32-54`) is built to
   combine several contributors and has one
   (`activities/landmarkrides.nim`); `shownName`
@@ -304,14 +297,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
 
 ## The views
 
-* **P3. The four views' point types repeat `subject`, `name`,
-  `summary`, `shown`, `readsSelection` and `tables`, and have
-  drifted** (`map/frames.nim:42-61`, `plot/frames.nim:83-109`,
-  `calendar/frames.nim:35-72`, `summary/sections.nim:24-30`):
-  `CalendarFrame` has no `name` or `shown`, `SummarySection` no
-  `shown` or `readsSelection`.  Nothing visible comes of it today;
-  each field is documented four times, and a new view copies one.
-  
 * **P3. The worker answers through its human-readable output** (first
   line a path, as markup, the rest warnings: `web/view.nim:120-137`)
   and a file in the cache, which the server reads with a blocking
@@ -343,17 +328,17 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   `log` command in the dispatcher (a `logged` field on `CommandDecl`).
   One constructor.
   
-* **P3. `core/` holds about 3,800 lines that are not below every
-  package**: the command line (`modes` 817, `complete`, `unitfix`,
-  `ask`, `keys`), the `nch packages` view (`inventory` 543, `wrap`), a
+* **P3. `core/` holds about 3,500 lines that are not below every
+  package**: the command line (`modes` 875, `complete`, `unitfix`,
+  `ask`, `keys`), the `nch packages` view (`inventory` 239, `wrap`), a
   table library (`tabular`, used by 17 package files), the theme
-  language (`theme` 991), and package errors (`FitError`,
+  language (`theme` 1,324), and package errors (`FitError`,
   `ProfileError`, `XlsxError`, `ZipError`, `TemplateError`,
   `TerrainError`, `ImportError`: `core/errors.nim:14-56`), so a package
   with a failure of its own edits core.
   
-* **P3. The parser** (`args/args.nim` 630, `args/usage.nim` 376,
-  `core/modes.nim` 817 lines, for 16 commands): forms expanded as a
+* **P3. The parser** (`args/args.nim` 658, `args/usage.nim` 376,
+  `core/modes.nim` 875 lines, for 16 commands): forms expanded as a
   product (`modes.nim:228`), a search for the fewest options to add
   (:379), the grammar rebuilt on every parse, request and completion
   (`args.nim:622`, `core/complete.nim:128`, `web/request.nim:54,223`);
@@ -364,8 +349,7 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   and `allCommands` (`head.nim:20`); the head's synopsis written by
   hand (`head.nim:98`), missing `--install-completion`, `--version`,
   `--config`; `core/inventory.nim:85` building an `Access` with
-  `newAccess` instead of `accessOf`; `isOption`
-  (`core/complete.nim:42`) and `isOptionWord` (`core/modes.nim:115`);
+  `newAccess` instead of `accessOf`;
   line-drawing detection twice (`core/line.nim:224`,
   `core/theme.nim:922-924`).
   
@@ -380,8 +364,6 @@ from `src/nimchoo/` (`core/`, `head.nim`).
   
 * **P3. Small**: `core/complete.nim:146`, the `grammar.isNone` branch, is reached only
   by tests.
-
-## Themes
 
 ## Drawing a line
 

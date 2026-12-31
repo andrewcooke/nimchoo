@@ -5,6 +5,22 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## The review after the map (2026-12-31)
+
+Six independent readers, after the map had changed for a week: what was written twice, what earned its place no longer,
+the javascript, how to test a web page, bugs, and whether the words matched the program.  What came of it is in the
+sections on the map and in the commits of 30 and 31 December.  Decided against:
+
+* **One type for the climb and segment matching** (its positions are lists of longitudes and latitudes): its speed
+  matters.  Everywhere else a position is `geo/position.Position` and a reading at an instant is `readings.Sample`.
+* **Hiding the options that pass ids between a page and the program**: the help says "internal use only".
+
+What packages give the map is three points, as a value, the ride itself and places are three things: as one variant, all
+who used it had to look for the kind they wanted, and check that it was there.  Each kind of sector gives its own places, so
+that it can say what tables they read.
+
+The review itself was `dev/REVIEW.md` and `dev/review/`, deleted when it was worked through: git has them.
+
 ## The design points of the review (2026-12-26)
 
 * **The window's keys are one table** (`ui/bindings`): the key, where it does something, what it does, its move.  What a key

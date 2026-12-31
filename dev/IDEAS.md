@@ -62,17 +62,19 @@
 * **Steps: drop the runs at exactly 120**: on the plot of steps,
   contiguous readings of exactly 120 with a gap on at least one side
   look false.  Beside the undoing of cadence doublings
-  (`activities/cadence.nim`, `undoubled`).  First look at examples
+  (`readings/believed.nim`, `undoubled`).  First look at examples
   together.
 
-* **The plot's wheel scrolls the page outside a chart**: the listener
-  is on the panels' container (`plot/page.html:381`); zoom only over a
-  chart, and keep a turn that started outside one a scroll.
-  
-* **Pace on the plot of an activity** (min/km, for runs and walks): a
-  frame of its own, or a second scale on the speed's panel; say how
-  standing still is drawn (a gap, or capped).
-  
+* **Pace in `nch map`** (min/km, for runs and walks): a value to plot,
+  beside the speed; say how standing still is drawn (a gap, or
+  capped).
+
+* **Fitness over time**: a view of its own for `ff` and other measures
+  of fitness (perhaps the bests, the heart rate on a climb, the distance or
+  the impulse per day), now that `nch plot` is gone.  One aim is to
+  adjust the parameters of `ff` so that the model fits the training
+  better.  To be discussed first.
+
 * **An animated route on the map**: a mark that moves along it, so
   that the direction, and a road ridden twice, can be seen.  The
   example is the segment "Autopista Vespucio Oriente₁" (48km): it is
@@ -199,9 +201,6 @@
   `exclude`, retiring many climbs; ranks among everyone's efforts in
   the summary.
   
-* The plot: daily series of the activities beyond the impulse
-  (distance per day).
-
 * Ordering: items by position (`[0]`, `[0:3]`), `--reverse`.
 
 * Rides: keep a gap that was meant (a recording is cut at any break
