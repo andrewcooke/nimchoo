@@ -50,7 +50,7 @@ suite "map: the command line":
     check parseArgs(@["--worker", "--data", "path", "--things", "12,15"]).params.things ==
       some(@[12'i64, 15])
     check parseArgs(@["--worker", "--data", "path"]).params.things.isNone
-    for bad in ["", "x", "1.2", "1..2", ".1", "1.", "-1", "1234567890123456789"]:
+    for bad in ["", "x", "1.2", "1,,2", ",1", "1,", "-1", "1234567890123456789"]:
       check parseArgs(@["--worker", "--data", "path", "--things", bad]).problem.len > 0
     check parseArgs(@["--worker", "--things", "12"]).problem.len > 0
     check parseArgs(@["--things", "12"]).problem.len > 0

@@ -1,10 +1,9 @@
 ## The page of the map: Leaflet (from a CDN, with the integrity hashes of the exact files, so a changed file is refused
 ## by the browser) and the scripts here.  The page is made of templates, each built in and kept in the cache's
-## `system/templates/` (see cache/unpack.nim), where the author can change them: `map.html` (the page),
-## `map.css` (its look) and `map-style.json` (the widths and opacities of what is drawn).  **The colours of what is
-## drawn are the theme's**, inside the style `map` (`map+route`; `mapColour`); the page is light in every theme, and its
-## panels and text have their colours in the CSS.  The page fetches its data from its own address, and says what it
-## could not load.
+## `system/templates/` (see cache/unpack.nim), where the author can change them: `map.html` (the page) and `map.css`
+## (its look).  **The colours of what is drawn on the map are the theme's**, inside the style `map` (`map+route`;
+## `mapColour`); the page is light in every theme, and its panels and text have their colours in the CSS.  The page
+## fetches its data from its own address, and says what it could not load.
 
 import std/[json, options, sequtils, strutils]
 import ../../../core/[line, theme]
@@ -31,36 +30,9 @@ const mapScript* = [
   ## what the page runs (`{{{script}}}`), which is the program's: not a file to edit
 const pageText* = "#222222"
   ## the text of the page (page.css), for a colour that the theme does not give
-const styleBundle* =
-  Bundle(name: "templates/map-style.json", data: staticRead("page-style.json"))
-  ## the widths and opacities of what is drawn
-
-const
-  styleKeys = [
-    "smooth_rounds", "route_weight", "picked_weight", "opacity", "others_opacity",
-    "gate_weight",
-  ] ## what `map-style.json` must have, which the page reads
-  pageColours* = ["route", "route+ctxt", "focus", "start", "finish"]
-    ## the styles of what is drawn, inside `map`: the routes, and where they are not what is picked out; the place
-    ## compared at; and the gates
-
-proc drawnStyle(): JsonNode {.raises: [TemplateError].} =
-  ## `map-style.json`, as JSON (its comments taken out); a TemplateError says what is wrong with it.
-  const name = "map-style.json"
-  var text: string
-  try:
-    text = render(resolve(styleBundle).data, context(newSeq[(string, Value)]()))
-  except TemplateError as e:
-    raiseTemplate(name & ": " & e.msg)
-  try:
-    result = parseJson(text)
-  except JsonParsingError, ValueError, IOError, OSError:
-    raiseTemplate(name & " is not valid JSON: " & getCurrentExceptionMsg())
-  if result.kind != JObject:
-    raiseTemplate(name & " is not a JSON object")
-  for key in styleKeys:
-    if result{key}.isNil:
-      raiseTemplate(name & " has no " & key)
+const pageColours* = ["route", "route+ctxt", "focus", "start", "finish"]
+  ## the styles of what is drawn, inside `map`: the routes, and where they are not what is picked out; the place
+  ## compared at; and the gates
 
 func hexOf(look: Look): string =
   ## The colour of text, `#rrggbb`; the page's own if the theme gives none that is exact (the terminal's own, or one of
@@ -88,13 +60,12 @@ func pageData*(
     picks: seq[Pick],
     colours: seq[string] = @[],
     values: seq[MapLine] = @[],
-    style = newJObject(),
     look: seq[(string, string)] = @[],
     selection = "",
     tiles = "",
 ): JsonNode =
   ## What the script of the page is given (`page` in it): `things`, the activities to tick, each with its colour (those
-  ## past the end of `colours` have none); `values`, those that can be plotted; `style` (`map-style.json`) and `look`,
+  ## past the end of `colours` have none); `values`, those that can be plotted; `look`,
   ## the colours of what is drawn (`pageColours`); `selection`, the mark of what is selected; `tiles`, the address of
   ## the background; `finest`, the finest step of the values; and `data`, the names that its data are asked for by.
   var things, plotted = newJArray()
@@ -118,7 +89,6 @@ func pageData*(
   %*{
     "things": things,
     "values": plotted,
-    "style": style,
     "look": colourOf,
     "selection": selection,
     "tiles": tiles,
@@ -172,7 +142,6 @@ proc pageHtml*(
       picks,
       rankColours(theme, picks.len),
       lines,
-      drawnStyle(),
       pageColours.mapIt((it, theme.mapColour(it))),
       selection,
       tiles[0][1],

@@ -31,7 +31,10 @@ function smoothPath(points, rounds) {
   return p;
 }
 
-const { style, look, things, selection } = page;                // (map-style.json; the colours; the activities, a box each; the mark)
+const { look, things, selection } = page;                       // (the colours; the activities, a box each; the mark)
+// how what is drawn on the map looks but for its colours: the widths are in pixels, of a route, of the one that the mouse is on in
+// the list (the others are then `faded`) and of the gates; `smooth` is how often corners are cut (0: not)
+const style = { smooth: 2, route: 3, picked: 5, gate: 4, opacity: 0.85, faded: 0.2 };
 const byId = new Map(things.map((t) => [t.id, t]));
 
 // --- the state (state.js) is changed here alone, and what is shown is then drawn again, each part of it if what it is made of is
@@ -71,7 +74,7 @@ function show(line) {
   line.sight = sight;
   const b = map.getBounds().pad(0.2), size = metresPerPixel(map.getZoom(), map.getCenter().lat), near = size < nearM;
   const lines = seenOf(line.pieces, near ? 0 : size / 2, { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() });
-  return line.setLatLngs(near ? lines.map((l) => smoothPath(l, style.smooth_rounds)) : lines);
+  return line.setLatLngs(near ? lines.map((l) => smoothPath(l, style.smooth)) : lines);
 }
 const lineOf = (pieces, how) => Object.assign(L.polyline([], how), { pieces });
 const routes = new Map(), made = new Map();                     // those ticked; and every one made so far, as making them is slow
@@ -88,8 +91,8 @@ const showRoutes = onChange((paths) => {
 const partsOf = onChange((paths, dark, over) => {
   const some = over ? [over] : dark;
   if (!some.length) return null;
-  const roads = partsOn(paths, some).map((piece) => lineOf([piece], { color: look.route, weight: style.route_weight, interactive: false }));
-  const gates = some.flatMap((s) => s.gates.map((g, i) => L.polyline(g, { color: i ? look.finish : look.start, weight: style.gate_weight, interactive: false })));
+  const roads = partsOn(paths, some).map((piece) => lineOf([piece], { color: look.route, weight: style.route, interactive: false }));
+  const gates = some.flatMap((s) => s.gates.map((g, i) => L.polyline(g, { color: i ? look.finish : look.start, weight: style.gate, interactive: false })));
   return L.featureGroup([...roads, ...gates]);
 });
 let shownParts = null;
@@ -106,13 +109,13 @@ const showParts = onChange((parts) => {
 const guestRoute = L.layerGroup().addTo(map);
 const showGuest = onChange((guest, { paths }) => {
   guestRoute.clearLayers();
-  if (guest && paths.has(guest)) guestRoute.addLayer(show(lineOf(piecesOf(paths.get(guest)), { color: guest.colour, weight: style.picked_weight, interactive: false })));
+  if (guest && paths.has(guest)) guestRoute.addLayer(show(lineOf(piecesOf(paths.get(guest)), { color: guest.colour, weight: style.picked, interactive: false })));
 });
 const lookOfRoutes = onChange((paths, parts, over) => {
   for (const [t, line] of routes) line.setStyle(
-    t === over ? { color: t.colour, weight: style.picked_weight, opacity: style.opacity }
-      : { color: parts ? look['route+ctxt'] : look.route, weight: style.route_weight, opacity: over ? style.others_opacity : style.opacity });
-  if (parts) { parts.setStyle({ opacity: over ? style.others_opacity : style.opacity }); parts.bringToFront(); }
+    t === over ? { color: t.colour, weight: style.picked, opacity: style.opacity }
+      : { color: parts ? look['route+ctxt'] : look.route, weight: style.route, opacity: over ? style.faded : style.opacity });
+  if (parts) { parts.setStyle({ opacity: over ? style.faded : style.opacity }); parts.bringToFront(); }
   if (routes.has(over)) routes.get(over).bringToFront();
 });
 

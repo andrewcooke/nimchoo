@@ -30,11 +30,10 @@ suite "map page: the text":
       "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     check libs["leaflet-css-hash"] ==
       "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-  test "the look comes from the css and the style":
+  test "the look comes from the css":
     let h = page()
     check h.contains("#map .leaflet-tile-pane { filter: ") # the css, in the page
     check h.contains("color: #222222;") # (the text, in map.css)
-    check h.contains("\"picked_weight\":5") and h.contains("\"smooth_rounds\":2")
     check not h.contains("{{!") # (comments are gone)
   test "what is drawn has the theme's colours, inside `map`":
     let theme = parseTheme(
@@ -143,46 +142,20 @@ suite "map page: the template and the libraries are files":
     check made.count("</script") == 1 and "<!--" notin made
     check made.contains("\\u003c/script>\\u003cb>") and made.endsWith("|1|a{}")
 
-suite "map page: the css and the style are files too":
+suite "map page: the css is a file too":
   teardown:
     useTestCache()
-  test "the author's css and style are used as they are, and never overwritten":
+  test "the author's css is used as it is, and never overwritten":
     let top = getTempDir() / "nch-test-map-look"
     removeDir top
     putEnv("NCH_CACHE", top)
     discard page()
     check readFile(systemDir(top) / "templates" / "map.css") == cssBundle.data
-    check readFile(systemDir(top) / "templates" / "map-style.json") == styleBundle.data
     writeFile(systemDir(top) / "templates" / "map.css", "body { color: #123456; }\n")
-    writeFile(
-      systemDir(top) / "templates" / "map-style.json",
-      styleBundle.data.replace("\"picked_weight\": 5", "\"picked_weight\": 9"),
-    )
     let h = page()
-    check h.contains("body { color: #123456; }") and h.contains("\"picked_weight\":9") and
-      not h.contains("height: 100%")
+    check h.contains("body { color: #123456; }") and not h.contains("height: 100%")
     check readFile(systemDir(top) / "templates" / "map.css") ==
       "body { color: #123456; }\n" # (still the author's)
-  test "a style that is not JSON, or lacks something the page reads, is an error that says which file":
-    let top = getTempDir() / "nch-test-map-badstyle"
-    removeDir top
-    putEnv("NCH_CACHE", top)
-    discard page()
-    let style = systemDir(top) / "templates" / "map-style.json"
-    for (text, wrong) in [
-      ("{ \"routes\": ", "map-style.json is not valid JSON"),
-      ("[1]", "map-style.json is not a JSON object"),
-      ("{}", "map-style.json has no smooth_rounds"),
-      ("{ \"smooth_rounds\": 2 }", "map-style.json has no route_weight"),
-      ("{{x", "map-style.json: "),
-    ]:
-      writeFile(style, text)
-      checkpoint text
-      try:
-        discard page()
-        check false
-      except TemplateError as e:
-        check e.msg.startsWith(wrong)
   test "a mistake in the css template says which file":
     let top = getTempDir() / "nch-test-map-badcss"
     removeDir top

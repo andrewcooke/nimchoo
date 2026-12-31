@@ -34,13 +34,12 @@
 ## not ticked, the place compared at, the zoom, the values plotted) is kept where it still means something.
 ##
 ## **The page is templates**, built in and unpacked to the cache's `system/templates/` where the author edits them
-## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page), `map.css` (its
-## look) and `map-style.json` (the widths and opacities of what is drawn).  The css has the colours of the page itself;
-## those of what is drawn are the theme's (`page.mapColour`).  The script is the program's, and is no template
-## (`page.mapScript`): all that is set on the page is one object (`state.js`), which only `map.js` changes; what is
-## compared because of it, the lines of the plots (`lines.js`) and the places along the paths (`places.js`) are worked
-## out by functions of what they are given; `map.js`, `plots.js` and the lists of `web` draw that and tell of the
-## mouse. Offers its page to the server (`web/pages`).
+## (never overwritten once changed; delete a file to get the system standard): `map.html` (the page) and `map.css` (its
+## look).  The css has the colours of the page itself; those of what is drawn are the theme's (`page.mapColour`).  The
+## script is the program's, and is no template (`page.mapScript`): all that is set on the page is one object
+## (`state.js`), which only `map.js` changes; what is compared because of it, the lines of the plots (`lines.js`) and
+## the places along the paths (`places.js`) are worked out by functions of what they are given; `map.js`, `plots.js`
+## and the lists of `web` draw that and tell of the mouse. Offers its page to the server (`web/pages`).
 
 import ../../../core/[extension, manifest]
 import ../../resource/web/request

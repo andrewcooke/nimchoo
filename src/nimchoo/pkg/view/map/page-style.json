@@ -1,8 +1,0 @@
-{{! How what the page of the map draws looks, as JSON (its colours are the theme's: `map+route`, ...).  smooth_rounds is the corner
-    cutting, 0 none, 1 or 2 smooth; the weights are widths in pixels: of a route, of the one that the mouse is on in the list, while
-    the others are faded to others_opacity, and of the gates of the climbs and segments. }}
-{
-  "smooth_rounds": 2,
-  "route_weight": 3, "picked_weight": 5, "gate_weight": 4,
-  "opacity": 0.85, "others_opacity": 0.2
-}
