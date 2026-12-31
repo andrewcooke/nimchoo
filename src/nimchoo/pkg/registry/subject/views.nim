@@ -1,6 +1,6 @@
 ## What the views (`map`, `calendar`) do with the subjects, written once: the SUBJECT of a command line (`subjectDoc`)
-## and choosing it, the frames a subject has on a view, the usage's table of them, the things of a selection for a page
-## to tick, and stopping, with a warning, when the selection a view is made from is empty.
+## and choosing it, the frames a subject has on a view, the usage's table of them, and stopping, with a warning, when
+## the selection a view is made from is empty.
 
 import std/[json, options, sequtils, strutils]
 import ../../../core/[errors, extension, globals, line, markup, tabular]
@@ -31,15 +31,6 @@ template subjectDoc*(point: untyped): PositionalDoc =
 func framesOf*[T](all: seq[T], subject: string): seq[T] =
   ## The frames of a subject, in the order they were contributed.
   all.filterIt(it.subject == subject)
-
-proc selectedPicks*(g: Globals, s: Subject): seq[Pick] {.raises: [StoreError].} =
-  ## The things of the user's selection of the subject, for a page to tick; none if it is not shown one by one.
-  if s.pick.isNone:
-    return
-  let st = openSession(g)
-  defer:
-    st.close()
-  s.pick.get.selection(st)
 
 proc chooseSubject*(
     all: seq[Subject], asked: Option[string], view, default: string
@@ -72,27 +63,23 @@ func frameTable*[T](
   result.add (~"the subject is {default} when none is given.").wrapped(room)
 
 proc stopIfEmpty*(
-    g: Globals, st: Session, subject: Subject, reads: bool
+    g: Globals, st: Session, subject: Subject
 ): Option[int] {.raises: [StoreError].} =
-  ## Whether to stop, and with what status, before a view is made: an empty selection (if what is shown reads it) is
+  ## Whether to stop, and with what status, before a view is made: an empty selection is
   ## said as a warning and stops with success, since nothing to show is no failure; none: go on.
-  if reads and subject.selected(st).len == 0:
+  if subject.selected(st).len == 0:
     g.warn emptyText(subject)
     return some(exitOk)
 
-proc stopIfEmpty*(
-    g: Globals, subject: Subject, reads: bool, command: string
-): Option[int] =
+proc stopIfEmpty*(g: Globals, subject: Subject, command: string): Option[int] =
   ## The same, in a session of its own (for a view that has none open yet); a failure of the database is reported.
-  if not reads:
-    return
   var st: Session
   try:
     st = openSession(g)
   except StoreError as e:
     return some(failure(g, command, e.msg))
   try:
-    stopIfEmpty(g, st, subject, reads)
+    stopIfEmpty(g, st, subject)
   except StoreError as e:
     some(failure(g, command, e.msg))
   finally:

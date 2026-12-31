@@ -62,7 +62,7 @@ suite "nch: the subjects and their things":
       selected = picking.selection(s)
       all = picking.all(s)
     check selected.len == 1
-    check all.len == 2 and all[0].start.get > all[1].start.get
+    check all.len == 2 and all[0].name > all[1].name # (each begins with its date)
   test "a table sorted by a key opens its things in that order, or the other way round":
     let s = world("sorted")
     defer:

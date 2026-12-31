@@ -2,8 +2,7 @@
 ## (https://mustache.github.io), enough for the pages and small enough to read in one sitting.
 ##
 ##     {{name}}            the value, with & < > " escaped for HTML
-##     {{{name}}}          the value as it is (also `{{&name}}`): for what is trusted, such as a
-##                         URL, a hash or `true`
+##     {{{name}}}          the value as it is: for what is trusted, such as a URL or a hash
 ##     {{! a comment }}    nothing
 ##
 ## A comment on a line of its own leaves no blank line.  Names are letters, digits, `_` and `-`.
@@ -20,25 +19,11 @@ export errors
 
 {.push raises: [].}
 
-type
-  Value* = object
-    text*: string
+type Context* = Table[string, string] ## the values of a page
 
-  Context* = ref object
-    values: Table[string, Value]
-
-func text*(s: string): Value =
-  ## A value that is text.
-  Value(text: s)
-func flag*(b: bool): Value =
-  ## A value that is yes or no, shown as `true` or `false` (for use in a script).
-  Value(text: if b: "true" else: "false")
-
-func context*(values: openArray[(string, Value)]): Context =
+func context*(values: openArray[(string, string)]): Context =
   ## The values of a page.
-  result = Context(values: initTable[string, Value]())
-  for (k, v) in values:
-    result.values[k] = v
+  values.toTable
 
 func htmlEscape*(s: string): string =
   ## `s` as text in a page: markup in it is shown, not obeyed.
@@ -98,16 +83,9 @@ proc tokenize(source: string): seq[Token] {.raises: [TemplateError].} =
       var name = body
       if triple:
         kind = kRaw
-      elif body.len > 0:
-        case body[0]
-        of '&':
-          kind = kRaw
-          name = body[1 .. ^1].strip
-        of '!':
-          kind = kComment
-          name = ""
-        else:
-          discard
+      elif body.startsWith("!"):
+        kind = kComment
+        name = ""
       if kind != kComment and (name.len == 0 or not name.allIt(isNameChar(it))):
         raiseTemplate("'" & body & "' is not a name", line)
       result.add Token(kind: kind, text: name, line: line)
@@ -170,9 +148,9 @@ proc render*(t: Template, values: Context): string {.raises: [TemplateError].} =
     of kText:
       result.add tok.text
     of kVar, kRaw:
-      if not values.values.hasKey(tok.text):
+      if not values.hasKey(tok.text):
         raiseTemplate("there is no value called '" & tok.text & "'", tok.line)
-      let s = values.values.getOrDefault(tok.text).text
+      let s = values.getOrDefault(tok.text)
       result.add (if tok.kind == kVar: htmlEscape(s) else: s)
     of kComment:
       discard

@@ -43,8 +43,7 @@ type
     of evStart:
       total*: int
     of evFileStart:
-      startIndex*: int ## 1-based
-      startPath*: string
+      discard
     of evFileDone:
       index*: int ## 1-based
       path*: string

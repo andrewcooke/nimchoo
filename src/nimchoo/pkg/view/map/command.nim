@@ -196,13 +196,13 @@ proc makePage(g: Globals, dir: string): Made =
   try:
     # (the mark first: a selection made meanwhile is then seen as another)
     let st = openSession(g)
-    let mark =
+    let (mark, picks) =
       try:
-        selectionMark(g, st)
+        (selectionMark(g, st), mapped(g).pick.get.selection(st))
       finally:
         st.close()
     let path = cacheFile(dir, fileStem("page"), ufHtml)
-    writeAtomic(path, pageHtml(valuesHad(g), g.selectedPicks(mapped(g)), g.theme, mark))
+    writeAtomic(path, pageHtml(valuesHad(g), picks, g.theme, mark))
     result = Made(path: path)
   except IOError, OSError:
     result = Made(status: cannotWrite(g, "nch map", dir))
@@ -232,7 +232,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
       command: commandName,
       # (the data are those of the selection when the page is asked for)
       nothing: proc(): Option[int] =
-        stopIfEmpty(g, mapped(g), true, "nch map"),
+        stopIfEmpty(g, mapped(g), "nch map"),
       page: proc(dir: string): Made =
         makePage(g, dir),
       data: proc(name, dir: string): Made =

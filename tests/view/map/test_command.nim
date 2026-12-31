@@ -1,7 +1,7 @@
 ## `nch map` with data that belong to no package: the map needs nothing of the packages above it.  What the real ones
 ## give is tested with them.
 
-import std/[os, strutils, unittest]
+import std/[options, os, strutils, unittest]
 import nimchoo/core/[errors, extension, globals, line, markup]
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/resource/cache/cache
@@ -46,6 +46,10 @@ proc selectedThings(st: Session): seq[int64] {.raises: [StoreError].} =
     userId = st.userId,
   )
 
+proc pickedThings(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
+  for id in selectedThings(st):
+    result.add Pick(id: id, name: $id)
+
 proc distance(
     st: Session, thing: int64
 ): seq[LinePoint] {.nimcall, raises: [StoreError].} =
@@ -85,6 +89,7 @@ proc testExtensions(withBroken = false): Extensions =
       summary: ~"the things",
       selected: selectedThings,
       emptyHint: ~"select some things",
+      pick: some(Picking(selection: pickedThings)),
     ),
   )
   for l in [

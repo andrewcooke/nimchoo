@@ -65,7 +65,7 @@ proc importFile*(
   let digest = sha256Hex(data)
   let known = knownFile(s, digest)
   if known.isSome:
-    return ImportResult(outcome: ioDuplicate, fileId: known.get)
+    return ImportResult(fileId: known.get) # (nothing is written)
   writeDecoded(
     s, name, digest, decodeFile(readersOf(p), fmFit, data, ws), steps, labels
   )

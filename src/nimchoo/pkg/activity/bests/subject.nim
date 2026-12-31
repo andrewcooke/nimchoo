@@ -42,9 +42,7 @@ proc targetsOf(st: Session, which: Sql): seq[Pick] {.raises: [StoreError].} =
   ## Those of `reached`, each said: "10km (12m51s@46.7kmh, 1,047 rides)".
   for (target, best, rides) in reached(st, which):
     let facts = target.timeShown(best) & plain(", " & counted(rides, "ride", "rides"))
-    result.add Pick(
-      id: target.thingId, start: none(int64), name: target.shown.text, facts: facts.text
-    )
+    result.add Pick(id: target.thingId, name: target.shown.text, facts: facts.text)
 
 proc selectedTargets(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
   ## The targets that the selected activities reached.

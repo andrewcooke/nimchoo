@@ -37,5 +37,5 @@ suite "libraries: the file of CDN libraries":
       other
     check "unpkg" notin other and "openstreetmap" notin other and "*" notin other
   test "they are values for a template":
-    let ctx = context(libraryValues("a-b = 1\nc = <&>\n"))
+    let ctx = context(parseLibraries("a-b = 1\nc = <&>\n"))
     check render("{{a-b}} {{c}} {{{c}}}", ctx) == "1 &lt;&amp;&gt; <&>"

@@ -1,6 +1,6 @@
-## Everything nch downloads, listed in one place: where from, what the file is, how big it may be.
-## (Data that must travel with the program, or be pinned, is not downloaded.)
-## A pattern's `{arg}` is replaced by the argument given when the source is fetched (a country code).
+## Everything nch downloads, listed in one place: where from, what the file is, how big it may be. (Data that must
+## travel with the program, or be pinned, is not downloaded.)  Who is to be credited for each is in NOTICE. A
+## pattern's `{arg}` is replaced by the argument given when the source is fetched (a country code).
 ##
 ## A source's file is kept in the cache as it came (`skKept`), or handed to the caller and not kept (`skNotKept`): what
 ## only says where the rest is (a map's TileJSON, whose address changes with each build of the map), or what the caller
@@ -34,7 +34,6 @@ type
     format*: Format
     maxBytes*: int64
       ## a bigger file is refused (before it is fetched, if the server says)
-    attribution*: string ## the licence and who to credit (also in NOTICE)
     why*: string
       ## what it is needed for, said before it is fetched (`{arg}` as in the others)
     label*: string
@@ -51,13 +50,6 @@ type
       discard
 
 const
-  geonamesCredit = "GeoNames (https://www.geonames.org), licensed under CC BY 4.0"
-  openFreeMapCredit =
-    "OpenFreeMap (https://openfreemap.org), OpenMapTiles (https://openmaptiles.org); data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), ODbL"
-
-  waymarkedTrailsCredit =
-    "Waymarked Trails (https://cycling.waymarkedtrails.org); data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), ODbL"
-
   geonamesCountry* = Source(
     name: "geonames",
     url: "https://download.geonames.org/export/dump/{arg}.zip",
@@ -65,7 +57,6 @@ const
     file: "{arg}.zip",
     format: Format(kind: fkZip, entry: "{arg}.txt"),
     maxBytes: 200 * 1024 * 1024,
-    attribution: geonamesCredit,
     why: "names of places and mountains in {arg} to name climbs and activities",
     label: "locations in {arg}",
   )
@@ -79,7 +70,6 @@ const
     file: "ne_50m_admin_0_countries.zip",
     format: Format(kind: fkZip, entry: "ne_50m_admin_0_countries.shp"),
     maxBytes: 20 * 1024 * 1024,
-    attribution: "Natural Earth (https://www.naturalearthdata.com), public domain",
     why: "country shapes, to infer country from position",
     label: "country outlines",
   )
@@ -93,7 +83,6 @@ const
     file: "countryInfo.txt",
     format: Format(kind: fkPlain),
     maxBytes: 5 * 1024 * 1024,
-    attribution: geonamesCredit,
     why: "the list of countries, for their names and codes",
     label: "countries",
   ) ## The countries: ISO code, name, GeoNames id (32 KB).
@@ -105,8 +94,6 @@ const
     file: "{arg}.hgt.gz",
     format: Format(kind: fkGzip),
     maxBytes: 40 * 1024 * 1024,
-    attribution:
-      "Terrain Tiles (https://registry.opendata.aws/terrain-tiles/): Mapzen; SRTM and the other models listed in NOTICE",
     why: "the height of the ground in {arg}, for the altitude of rides",
     label: "terrain {arg}",
   )
@@ -119,7 +106,6 @@ const
     url: "https://tiles.openfreemap.org/planet",
     format: Format(kind: fkPlain),
     maxBytes: 1024 * 1024,
-    attribution: openFreeMapCredit,
     why: "where the current map's tiles are, for the names of roads",
     label: "the map's tiles",
     keeping: skNotKept,
@@ -132,7 +118,6 @@ const
     url: "https://tiles.openfreemap.org/planet/{arg}.pbf",
     format: Format(kind: fkPlain),
     maxBytes: 8 * 1024 * 1024,
-    attribution: openFreeMapCredit,
     why: "the names of the roads in tile {arg}",
     label: "roads {arg}",
     emptyMark: some((header: "x-ofm-debug", value: "empty tile")),
@@ -148,7 +133,6 @@ const
     url: "https://cycling.waymarkedtrails.org/api/v1/tiles/12/{arg}.json",
     format: Format(kind: fkPlain),
     maxBytes: 16 * 1024 * 1024,
-    attribution: waymarkedTrailsCredit,
     why: "the cycle routes in tile {arg}",
     label: "cycle routes {arg}",
     keeping: skNotKept,
@@ -162,7 +146,6 @@ const
     url: "https://cycling.waymarkedtrails.org/api/v1/list/by_ids?relations={arg}",
     format: Format(kind: fkPlain),
     maxBytes: 4 * 1024 * 1024,
-    attribution: waymarkedTrailsCredit,
     why: "the names of the cycle routes {arg}",
     label: "cycle route names",
     keeping: skNotKept,

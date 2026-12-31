@@ -40,7 +40,6 @@ suite "bests: the targets as a subject":
     let all = picking.all(s)
     check all.mapIt(it.label) ==
       @["10km (13m53s@43.2kmh, 3 rides)", "+160m·3C (50m00s, 1 ride)"]
-    check all.allIt(it.start.isNone)
     check picking.selection(s).mapIt(it.id) == @[tg10km.thingId]
 
   test "another user's rides are not among them":

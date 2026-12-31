@@ -4,7 +4,6 @@
 ## Every name in it can be used in a page template.
 
 import std/[sequtils, strutils]
-import ../../library/templating/templating
 import ../cache/unpack
 
 {.push raises: [].}
@@ -65,12 +64,3 @@ func contentPolicy*(libs: seq[(string, string)]): string =
     "; style-src " & sources(styles, "'unsafe-inline'") & "; img-src " &
     sources(images, "data:") &
     "; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-
-func libraryValues*(content: string): seq[(string, Value)] =
-  ## ... as the values of a template.
-  for (k, v) in parseLibraries(content):
-    result.add (k, text(v))
-
-proc libraryValues*(): seq[(string, Value)] =
-  ## The values of the libraries file in use (see above).
-  libraryValues(resolve(librariesBundle).data)

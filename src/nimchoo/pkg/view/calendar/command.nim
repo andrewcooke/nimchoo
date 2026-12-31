@@ -211,7 +211,7 @@ proc run*(g: Globals, args: seq[string]): int {.raises: [].} =
         "nch calendar",
         ~"the theme {g.theme.name} has no scale for a shade: give it a line `{name}+$ bg=scale(#rrggbb, #rrggbb)`, or `$ bg=...` for every shade (`nch --config` says where the theme is)",
       )
-    let stop = stopIfEmpty(g, st, c.subject, c.frame.readsSelection)
+    let stop = stopIfEmpty(g, st, c.subject)
     if stop.isSome:
       return stop.get
     # (what the frame, the days and the shade read, brought up to date first; then the calendar, in a transaction that

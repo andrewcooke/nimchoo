@@ -138,7 +138,7 @@ suite "map page: the template and the libraries are files":
   test "a closing script tag or a comment in what the script is given cannot end the script of the page":
     let made = renderPage(
       "<script>const page = {{{page}}};</script>|{{x}}|{{{css}}}",
-      @[("x", text("1"))],
+      @[("x", "1")],
       "a{}",
       %*{"k": "</script><b><!--"},
     )

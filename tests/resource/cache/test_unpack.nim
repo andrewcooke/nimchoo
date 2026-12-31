@@ -115,7 +115,7 @@ suite "cache, the files built in: resolving a file":
     check parseManifest(readFile(top / manifestName)).len == 3 # (and the notice)
   test "no cache directory, or one that cannot be used: the program's copy":
     check resolve(none(string), bundle("v1")) ==
-      Resolved(data: "v1", source: soBundled, path: none(string), hash: sha256Hex("v1"))
+      Resolved(data: "v1", source: soBundled, path: none(string))
     let top = fresh("unusable")
     writeFile(top / "system", "a file where the directory should be")
     let r = resolve(some(top), bundle("v1"))

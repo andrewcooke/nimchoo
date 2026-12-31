@@ -21,8 +21,6 @@ type
   Pick* = object
     ## One thing of a selection, for a view that shows them one by one (the map).
     id*: int64 ## the thing's number (an activity's)
-    start*: Option[int64]
-      ## when it began, Unix seconds; none for a thing with no time of its own (a climb)
     name*: string ## what tells it from the others, whole: "Farellones₃"
     short*: Option[string]
       ## what a page lists it as, in place of `name`, if that is too long (it is cut to the width of the list)

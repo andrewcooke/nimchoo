@@ -60,8 +60,6 @@ suite "import events: a run":
     check evs.mapIt(it.kind) ==
       @[evStart, evFileStart, evFileDone, evFileStart, evFileDone, evFinish]
     check evs[0].total == 2
-    check evs[1].startIndex == 1
-    check evs[1].startPath == d / "a.fit"
     check evs[2].index == 1
     check evs[2].outcome == oImported
     check evs[2].counts == Counts(activities: 1, stretches: 1, coords: 1)

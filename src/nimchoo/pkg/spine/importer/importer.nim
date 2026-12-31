@@ -13,17 +13,11 @@ import ./[readers, route, steps, visits]
 
 {.push raises: [].}
 
-type
-  ImportOutcome* = enum
-    ioImported
-    ioDuplicate
-
-  ImportResult* = object
-    outcome*: ImportOutcome
-    fileId*: FileId ## the `file` row: the new one, or the one it duplicates
-    activities*, stretches*, coords*: int ## written (0 if already imported)
-    extras*: seq[ExtraCount] ## what the import steps wrote, in the order of the steps
-    warnings*: seq[Warning] ## what the import steps noticed
+type ImportResult* = object
+  fileId*: FileId ## the `file` row
+  activities*, stretches*, coords*: int ## written
+  extras*: seq[ExtraCount] ## what the import steps wrote, in the order of the steps
+  warnings*: seq[Warning] ## what the import steps noticed
 
 proc insertActivity(
     st: Stmt, fileId: FileId, a: ActivityData
@@ -137,7 +131,6 @@ proc writeDecoded*(
     let startStmt = prepareStmt(
       s.db, "update activity_all set start_point = MakePoint(?, ?, 4326) where id = ?"
     )
-    result.outcome = ioImported
     for step in steps:
       result.extras.add ExtraCount(one: step.label, many: step.labels)
     for i, a in d.activities:

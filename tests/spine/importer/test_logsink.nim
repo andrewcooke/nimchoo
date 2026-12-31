@@ -78,8 +78,7 @@ suite "import log: entries":
   test "unchanged files and known failures are not":
     check logEntries(done(oUnchanged)).len == 0
     check logEntries(done(oKnownFailure)).len == 0
-    check logEntries(ImportEvent(kind: evFileStart, startIndex: 1, startPath: "p")).len ==
-      0
+    check logEntries(ImportEvent(kind: evFileStart)).len == 0
   test "every advisory is logged in full":
     var ev = done(oImported)
     ev.advisories = @[

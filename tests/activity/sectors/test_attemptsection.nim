@@ -63,7 +63,6 @@ suite "sectors: the selected sectors one by one, and the attempts on each":
     check picks.mapIt(it.label) ==
       @["Alto (0.9km, +60m, 6.7%)", "Cuesta (1.5km, +120m·4C, 8.0%)"]
     check picks.mapIt(it.name) == @["Alto", "Cuesta"]
-    check picks.allIt(it.start.isNone) # (a climb has no time of its own)
   test "all of them, but the retired, in the kind's own order (the biggest climb first), whatever is selected":
     let (s, _) = world("all")
     defer:

@@ -102,7 +102,7 @@ func pageData*(
   }
 
 proc renderPage*(
-    source: string, libs: seq[(string, Value)], css: string, page: JsonNode
+    source: string, libs: seq[(string, string)], css: string, page: JsonNode
 ): string {.raises: [TemplateError].} =
   ## The page from a template text, the libraries, the css, and what its script is given (`pageData`).  Pure.
   render(
@@ -110,11 +110,11 @@ proc renderPage*(
     context(
       libs &
         @[
-          ("title", text("Map of " & mappedSubject)),
-          ("css", text(css)),
-          ("controls-css", text(controlsCss)),
-          ("page", text(scriptJson($page))),
-          ("script", text(mapScript)),
+          ("title", "Map of " & mappedSubject),
+          ("css", css),
+          ("controls-css", controlsCss),
+          ("page", scriptJson($page)),
+          ("script", mapScript),
         ]
     ),
   )
@@ -126,17 +126,18 @@ proc pageHtml*(
   ## plotted, from the templates and the libraries in use (the author's if they have put their own in the cache's
   ## `system/` part).  `selection` is the mark of what is selected, which the page sees change
   ## (`command.selectionMark`).
+  let libs = libraries()
   var css: string
   try:
-    css = render(resolve(cssBundle).data, context(libraryValues()))
+    css = render(resolve(cssBundle).data, context(libs))
   except TemplateError as e:
     raiseTemplate("map.css: " & e.msg)
-  let tiles = libraries().filterIt(it[0] == "tiles")
+  let tiles = libs.filterIt(it[0] == "tiles")
   if tiles.len == 0:
     raiseTemplate("libraries.cdn has no tiles")
   renderPage(
     resolve(templateBundle).data,
-    libraryValues(),
+    libs,
     css,
     pageData(
       picks,

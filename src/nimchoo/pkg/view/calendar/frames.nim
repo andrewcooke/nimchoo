@@ -30,12 +30,11 @@ type
     summary*: Line ## the last line ("done: 35 activities, 1,234.5km, 50h12m")
 
   MakeCalendar* = proc(st: Session): CalendarData {.nimcall, raises: [StoreError].}
-    ## Make the frame from the data as they are now, for the user of the session.
+    ## Make the frame from the user's selection of the subject and the data as they are now.
 
   CalendarFrame* = object
     subject*: string ## the subject it is a frame of ("activities")
     summary*: Line ## one line, markup (`~"..."`)
-    readsSelection*: bool ## whether it is made from the selection of the subject
     tables*: seq[string]
       ## the tables it reads, whose work (`upkeep/tasks`) is brought up to date first
     make*: MakeCalendar

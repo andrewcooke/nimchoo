@@ -217,7 +217,7 @@ proc importPaths*(
 
   for k, c in found.files:
     inc index
-    emit ImportEvent(kind: evFileStart, startIndex: index, startPath: c.path)
+    emit ImportEvent(kind: evFileStart)
     let before = table.getOrDefault(c.key)
     if c.key in table and before.matches(c.size, c.mtime):
       if before.failed and before.failure == fkMonitor:

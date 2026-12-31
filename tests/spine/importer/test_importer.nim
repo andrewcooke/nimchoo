@@ -103,7 +103,7 @@ suite "import: a session cut in two":
       s.close()
     var ws: seq[Warning]
     let r = s.importFile(p, "twodays.fit", twoDays, ws)
-    check r.outcome == ioImported and r.activities == 2
+    check r.activities == 2
     check s.db.query(
       (int, int, int64, int64),
       "select session, part, start_epoch - :t0, end_epoch - :t0 from activity order by part",
@@ -117,7 +117,6 @@ suite "import: a real ride":
     defer:
       s.close()
     let (r, ws) = s.importPath(ride)
-    check r.outcome == ioImported
     check r.activities == 1
     check r.coords == 2099
     check r.stretches == 1 # its 20 timer sectors are auto-pauses the rider did not leave
@@ -176,7 +175,6 @@ suite "import: a real ride":
       s.close()
     discard s.importPath(ride)
     let (r, _) = s.importPath(ride)
-    check r.outcome == ioDuplicate
     check r.activities == 0
     check s.count("file") == 1
     check s.count("activity") == 1
@@ -190,7 +188,7 @@ suite "import: a real ride":
     discard s.importPath(ride)
     var ws: seq[Warning]
     let r = s.importFile(p, "copy.fit", readBytes(ride), ws)
-    check r.outcome == ioDuplicate
+    check r.activities == 0 and s.count("file") == 1
 
   test "each user has their own copy":
     let path = tempDb("users")
@@ -202,7 +200,7 @@ suite "import: a real ride":
     defer:
       b.close()
     let (r, _) = b.importPath(ride)
-    check r.outcome == ioImported
+    check r.activities == 1
     check b.count("file") == 2
     check b.count("activity") == 2
     check b.db.scalar(
@@ -441,8 +439,7 @@ suite "import: decoding apart from writing":
     let d = decodeFile(readersOf(p), fmFit, readBytes(ride), ws2)
     let viaParts =
       two.writeDecoded("r.fit", sha256Hex(readBytes(ride)), d, @[seriesStep])
-    check viaParts.outcome == ioImported and viaParts.coords == viaFile.coords and
-      viaParts.stretches == viaFile.stretches and
+    check viaParts.coords == viaFile.coords and viaParts.stretches == viaFile.stretches and
       viaParts.activities == viaFile.activities
     for table in ["file", "activity", "series", "ride_break", "route"]:
       check one.count(table) == two.count(table)

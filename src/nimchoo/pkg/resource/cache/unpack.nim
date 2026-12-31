@@ -43,7 +43,6 @@ type
     data*: string
     source*: Source
     path*: Option[string] ## the file in `system/` (none if there is none)
-    hash*: string ## the SHA-256 of `data` (already worked out, so a caller need not)
 
 const
   manifestName* = "manifest"
@@ -113,8 +112,7 @@ proc resolve*(cache: Option[string], b: Bundle): Resolved {.gcsafe.} =
   ## The data to use for a bundled file, unpacking it into the cache directory's `system/` if need be.  `cache` is
   ## the cache directory; none means there is none (use the program's copy).
   let bundled = sha256Hex(b.data)
-  let program = Resolved(data: b.data, source: soBundled, hash: bundled)
-    # (the program's copy)
+  let program = Resolved(data: b.data, source: soBundled) # (the program's copy)
   if cache.isNone:
     return program
   let top = cache.get
@@ -133,11 +131,11 @@ proc resolve*(cache: Option[string], b: Bundle): Resolved {.gcsafe.} =
       recorded = some(v)
   case decide(current, recorded, bundled)
   of faCustom:
-    return Resolved(data: onDisk, source: soCustom, path: some(path), hash: current.get)
+    return Resolved(data: onDisk, source: soCustom, path: some(path))
   of faCurrent:
     if recorded != some(bundled):
       record(top, b.name, bundled)
-    return Resolved(data: b.data, source: soUnpacked, path: some(path), hash: bundled)
+    return Resolved(data: b.data, source: soUnpacked, path: some(path))
   of faUnpack, faRefresh:
     if b.name != noticeBundle.name:
       discard resolve(cache, noticeBundle) # (the notice goes with them)
@@ -146,7 +144,7 @@ proc resolve*(cache: Option[string], b: Bundle): Resolved {.gcsafe.} =
     except IOError, OSError:
       return program # cannot write: the program's copy will do
     record(top, b.name, bundled)
-    return Resolved(data: b.data, source: soUnpacked, path: some(path), hash: bundled)
+    return Resolved(data: b.data, source: soUnpacked, path: some(path))
 
 proc unpackNotice*(top: string) =
   ## Put NOTICE in `top`'s `system/` part, if it is not already there.

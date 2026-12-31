@@ -51,7 +51,6 @@ proc contribution*(): Contribution =
     CalendarFrame(
       subject: "activities",
       summary: ~"a day is marked when a selected activity started on it",
-      readsSelection: true,
       tables: @["activity", "file", "activity_selection", "ride_break", "tagged"],
       make: makeCalendar,
     ),
