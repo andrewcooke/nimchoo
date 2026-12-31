@@ -23,6 +23,7 @@ const mapScript* = [
   fetchFrameJs,
   controlsJs,
   staticRead("places.js"),
+  staticRead("lines.js"),
   staticRead("plots.js"),
   staticRead("map.js"),
 ].join("\n")

@@ -1,5 +1,6 @@
 ## The scripts of the page of the map, run by node: the page as the program makes it, with its data, from a small world
-## (`page.test.js`), and what it works out of the paths (`places.test.js`).
+## (`page.test.js`), and what it works out of the paths (`places.test.js`) and of
+## the values (`lines.test.js`).
 
 import std/[os, osproc, strutils, unittest]
 import nimchoo/core/[globals, theme]
@@ -38,6 +39,7 @@ suite "map page: its scripts":
           "--test-timeout=30000",
           here / "page.test.js",
           here / "places.test.js",
+          here / "lines.test.js",
         ]
       )
     )
