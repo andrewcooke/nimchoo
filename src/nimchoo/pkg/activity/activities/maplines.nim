@@ -7,6 +7,7 @@ import std/strutils
 import ../../../core/[errors, extension, ids, markup]
 import ../../library/readings/[believed, readings]
 import ../../library/ride/[coord, sport]
+import ../../library/time/time
 import ../../resource/db/[sqltext, statement]
 import ../../spine/series/stored
 import ../../spine/user/session
@@ -26,7 +27,7 @@ func shownAs(ch: Recorded): tuple[unit: string, factor: float] =
   of rdSpeed:
     ("kmh", 3.6)
   of rdDistance:
-    ("km", 0.001)
+    ("m", 1.0)
   of rdHeartRate, rdCadence, rdTemperature, rdPower:
     (ch.unit, 1.0)
 
@@ -37,38 +38,32 @@ proc isOnFoot(st: Session, id: ActivityId): bool {.raises: [StoreError].} =
 
 proc readingPoints(
     st: Session, id: ActivityId, ch: Recorded
-): seq[LinePoint] {.raises: [StoreError].} =
+): seq[Sample] {.raises: [StoreError].} =
   ## A reading of the activity, as believed (`readings/believed`: a heart rate stuck or a spike left out, as every
   ## figure leaves it out), in the unit it is drawn in; the distance is the ride's running distance, as the import
   ## stored it (`ride/finish.runningDistance`).
   let factor = shownAs(ch).factor
   for (t, v) in believed(ch, readSeries(st.db, id, ch)):
-    result.add (int64(t), v * factor)
+    result.add (t, v * factor)
 
 template lineMaker(ch: Recorded): MakeLine =
-  proc(st: Session, thing: int64): seq[LinePoint] {.nimcall, raises: [StoreError].} =
+  proc(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].} =
     readingPoints(st, ActivityId(thing), ch)
 
-proc cadence(
-    st: Session, thing: int64
-): seq[LinePoint] {.nimcall, raises: [StoreError].} =
+proc cadence(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].} =
   ## Of anything not on foot, in rpm.
   if not isOnFoot(st, ActivityId(thing)):
     result = readingPoints(st, ActivityId(thing), rdCadence)
 
-proc steps(
-    st: Session, thing: int64
-): seq[LinePoint] {.nimcall, raises: [StoreError].} =
+proc steps(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].} =
   ## The steps a minute of anything on foot, standing still included: twice what the device records (the FIT standard
   ## counts one foot's strides), with its doublings undone (`readings/believed`).
   let id = ActivityId(thing)
   if isOnFoot(st, id):
     for (t, v) in believed(rdCadence, readSeries(st.db, id, rdCadence), true):
-      result.add (int64(t), v * 2.0)
+      result.add (t, v * 2.0)
 
-proc elapsed(
-    st: Session, thing: int64
-): seq[LinePoint] {.nimcall, raises: [StoreError].} =
+proc elapsed(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].} =
   ## The seconds since the start, at each reading of the distance.
   let along = readingPoints(st, ActivityId(thing), rdDistance)
   for (t, _) in along:

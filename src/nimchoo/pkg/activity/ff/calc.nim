@@ -157,7 +157,7 @@ func inZones*(runs: Runs, h: Heart): InZones =
   for (a, b) in runs.pieces:
     let zone = bandOf(float(a[1]), h)
     result.seconds[zone - 1] += seconds(a, b)
-    let (start, finish) = (float(int64(a[0])), float(int64(b[0])))
+    let (start, finish) = (a[0].seconds, b[0].seconds)
     if result.stretches.len > 0 and result.stretches[^1].band == zone and
         result.stretches[^1].extent.finish == start:
       result.stretches[^1].extent.finish = finish
@@ -205,7 +205,7 @@ func stretchImpulse*(
   var weighted = newSeq[float](stretches.len) # the sum of impulse times time
   var k = 0 # the stretch the current time is in
   for (a, b) in runs.pieces:
-    let (t0, t1) = (float(int64(a[0])), float(int64(b[0])))
+    let (t0, t1) = (a[0].seconds, b[0].seconds)
     let u0 = level(zoneOf(float(a[1]), h), m)
     let u1 = level(zoneOf(float(b[1]), h), m)
     var cur = t0

@@ -1,5 +1,6 @@
 import std/[strutils, unittest]
 import nimchoo/core/[errors, ids]
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/activity/altitude/stored
@@ -94,7 +95,7 @@ suite "climbs: working them out":
     check workOut(s) == Worked(activities: 2, sectors: 1, efforts: 3, waiting: 1)
       # (the new climb is matched against every ride, one that waits for its climbs too)
     check workOut(s) == Worked(waiting: 1)
-    var heights: seq[Height]
+    var heights: seq[Sample]
     for i, x in eastbound(5.0):
       heights.add (UnixTime(2_000_000 + i), altitude(x))
     writeHeights(s.db, ActivityId(2), UnixTime(2_000_000), heights)
@@ -108,7 +109,7 @@ suite "climbs: working them out":
     addRide(s, "default", "one", 1_000_000, 5.0, eastbound(5.0), withTerrain = false)
     addRide(s, "default", "two", 2_000_000, 5.0, eastbound(5.0))
     check workOut(s) == Worked(activities: 1, sectors: 1, efforts: 2, waiting: 1)
-    var heights: seq[Height]
+    var heights: seq[Sample]
     for i, x in eastbound(5.0):
       heights.add (UnixTime(1_000_000 + i), altitude(x))
     writeHeights(s.db, ActivityId(1), UnixTime(1_000_000), heights)

@@ -10,6 +10,7 @@ import ../../../core/[errors, extension, globals, line, markup]
 import ../../library/args/[args, usage]
 import ../../library/atomic/atomic
 import ../../library/hashing/hashing
+import ../../library/readings/readings
 import ../../library/ui/style
 import ../../resource/cache/cache
 import ../../resource/db/store
@@ -139,7 +140,7 @@ proc makeData(g: Globals, name: string, ticked: Option[seq[int64]], dir: string)
       ticked,
       proc(st: Session, things: seq[int64]): string {.raises: [StoreError].} =
         let places = known.places(st, things)
-        var along: Table[int64, seq[LinePoint]]
+        var along: Table[int64, seq[Sample]]
         for p in places:
           for s in p.stretches:
             if s.thing notin along:
@@ -187,7 +188,7 @@ proc valuesHad(g: Globals): seq[MapLine] {.raises: [StoreError].} =
     let things = thingsOf(st, mapped(g), none(seq[int64]))
     for l in linesOf(g, lnValue):
       for id in things:
-        if l.make(st, id).anyIt(not it.value.isNaN):
+        if l.make(st, id).anyIt(not it.v.isNaN):
           result.add l
           break
 

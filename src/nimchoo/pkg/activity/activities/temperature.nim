@@ -7,7 +7,6 @@ import std/options
 import ../../../core/[errors, ids]
 import ../../library/readings/readings
 import ../../library/ride/stretch
-import ../../library/time/time
 import ../../resource/db/statement
 import ../../spine/importer/riding
 import ../../spine/series/stored
@@ -32,7 +31,7 @@ func activeOverlap(t0, t1: int64, riding: Span, breaks: seq[Break]): int64 =
       result -= max(0'i64, min(b, int64(k.endT)) - max(a, int64(k.startT)))
 
 func temperatureOf*(
-    readings: openArray[(UnixTime, float)], riding: Span, breaks: seq[Break]
+    readings: openArray[Sample], riding: Span, breaks: seq[Break]
 ): Option[Temperature] =
   ## The temperature over the active time from the readings (time order); none if no reading falls in it.
   var weighted, total = 0.0

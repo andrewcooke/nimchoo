@@ -9,10 +9,6 @@ import ./[coord, stretch]
 {.push raises: [].}
 
 type
-  Sample* = object ## One reading of one field.
-    t*: UnixTime
-    v*: float
-
   Samples* = array[ScalarReading, seq[Sample]]
     ## The readings of an activity that are one number: in time order, one per second at most (the positions are
     ## the activity's `coords`).

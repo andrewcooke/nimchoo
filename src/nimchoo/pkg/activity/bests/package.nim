@@ -45,7 +45,7 @@ proc contributions(): seq[Contribution] {.nimcall, raises: [].} =
 const package* = Package(
   depends: @[
     "activities", "altitude", "db", "importer", "lookup", "ranks", "readings",
-    "selection", "series", "subject", "summary", "ui", "upkeep", "user",
+    "selection", "series", "subject", "summary", "time", "ui", "upkeep", "user",
   ],
   fragments: @[
     fragment("001-schema.sql")

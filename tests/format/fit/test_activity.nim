@@ -167,7 +167,7 @@ suite "activities: a session cut at a break of more than 12 hours":
     )
     for t in [0, 100, resume, resume + 100]:
       result.coords.add Coord(t: at(t), lon: -90.0, lat: -45.0)
-      result.samples[rdDistance].add Sample(t: at(t), v: float(t))
+      result.samples[rdDistance].add (t: at(t), v: float(t))
 
   test "the parts: their times, positions, samples and breaks; the long break in neither":
     let p = parts(activity(splitS + 1))

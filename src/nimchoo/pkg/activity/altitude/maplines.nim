@@ -3,6 +3,8 @@
 
 import std/options
 import ../../../core/[errors, extension, ids, line, markup]
+import ../../library/readings/readings
+import ../../library/time/time
 import ../../spine/series/stored
 import ../../spine/user/session
 import ../../view/map/lines
@@ -14,18 +16,18 @@ proc profileLine(
     st: Session,
     thing: int64,
     values: proc(p: Profile): seq[float] {.noSideEffect, raises: [].},
-): seq[LinePoint] {.raises: [StoreError].} =
+): seq[Sample] {.raises: [StoreError].} =
   ## Values of the ride's profile, at its steps; none in the gaps between its stretches.
   let id = ActivityId(thing)
   let profiles = rideProfiles(st.db, id, readTrack(st.db, id))
   if profiles.isSome:
     for p in profiles.get:
       for i, v in values(p):
-        result.add (int64(p.t[i]), v)
+        result.add (UnixTime(p.t[i]), v)
 
 proc altitudeLine(
     st: Session, thing: int64
-): seq[LinePoint] {.nimcall, raises: [StoreError].} =
+): seq[Sample] {.nimcall, raises: [StoreError].} =
   profileLine(
     st,
     thing,
@@ -35,7 +37,7 @@ proc altitudeLine(
 
 template gradientMaker(overM: static float): MakeLine =
   # (a template, as a {.nimcall.} proc cannot hold the length)
-  proc(st: Session, thing: int64): seq[LinePoint] {.nimcall, raises: [StoreError].} =
+  proc(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].} =
     profileLine(
       st,
       thing,

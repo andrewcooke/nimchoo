@@ -145,7 +145,7 @@ func profileOf*(
   for c in coords:
     lon.add some(c.lon)
     lat.add some(c.lat)
-    t.add some(float(int64(c.t)))
+    t.add some(c.t.seconds)
   let times = onSteps(d, t, n)
   var wanted = 0 ..< n
   while wanted.len > 0 and times[wanted.a] < during.a:
@@ -169,7 +169,7 @@ func profileOf*(
         terrain[k] + clamp(device[k] - level[k], -detailCapM, detailCapM)
 
 func heightsAt(
-    stretch: openArray[Coord], heights: openArray[Height]
+    stretch: openArray[Coord], heights: openArray[Sample]
 ): seq[Option[float]] =
   ## The height at each position of a stretch (of the ground, or the device's altitude), by its time (none for a
   ## position without one); both are in time order.
@@ -179,15 +179,10 @@ func heightsAt(
       inc j
     result.add(
       if j < heights.len and heights[j].t == c.t:
-        some(heights[j].metres)
+        some(heights[j].v)
       else:
         none(float)
     )
-
-proc deviceHeights(db: DbConn, id: ActivityId): seq[Height] {.raises: [StoreError].} =
-  ## The device's altitude, as it recorded it (`series`), in time order.
-  for (t, metres) in readSeries(db, id, rdAltitude):
-    result.add (t, metres)
 
 proc rideProfiles*(
     db: DbConn, id: ActivityId, track: Track, during = always
@@ -198,7 +193,7 @@ proc rideProfiles*(
   let heights = readHeights(db, id)
   if heights.isNone:
     return none(seq[Profile])
-  let recorded = deviceHeights(db, id)
+  let recorded = readSeries(db, id, rdAltitude)
   var profiles: seq[Profile]
   for stretch in track:
     profiles.add profileOf(

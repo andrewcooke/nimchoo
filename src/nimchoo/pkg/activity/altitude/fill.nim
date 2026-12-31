@@ -6,6 +6,7 @@
 
 import std/options
 import ../../../core/[errors, ids]
+import ../../library/readings/readings
 import ../../resource/db/[statement, store]
 import ../../spine/series/stored as series
 import ./[stored, terraintiles]
@@ -40,7 +41,7 @@ proc fillTerrain*(
     for c in positions:
       have = have and terrain.load(c.lat, c.lon) # (a lookup once the tile is read)
     if have:
-      var heights: seq[Height]
+      var heights: seq[Sample]
       for c in positions:
         let h = terrain.elevation(c.lat, c.lon)
         if h.isSome:

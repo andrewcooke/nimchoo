@@ -109,7 +109,7 @@ func believedHeart*(readings: openArray[(UnixTime, int)]): BelievedHeart =
     else:
       result.kept.add r
 
-func believedSpeed(readings: openArray[(UnixTime, float)]): seq[(UnixTime, float)] =
+func believedSpeed(readings: openArray[Sample]): seq[Sample] =
   ## The speed readings (m/s) without those more than `speedSpikeKmh` above the median of those near them (one far below
   ## is a stop, which is real).
   var times: seq[int64]
@@ -131,7 +131,7 @@ const
     ## how near twice the baseline a reading must be to be taken as doubled, as a share of the baseline
   mostPasses = 10
 
-func undoubled(readings: openArray[(UnixTime, float)]): seq[(UnixTime, float)] =
+func undoubled(readings: openArray[Sample]): seq[Sample] =
   ## The readings, in time order, with those the device doubled halved.
   var doubled = newSeq[bool](readings.len)
   for _ in 1 .. mostPasses:
@@ -187,8 +187,8 @@ func undoubled(readings: openArray[(UnixTime, float)]): seq[(UnixTime, float)] =
     )
 
 func believed*(
-    reading: ScalarReading, readings: openArray[(UnixTime, float)], onFoot = false
-): seq[(UnixTime, float)] =
+    reading: ScalarReading, readings: openArray[Sample], onFoot = false
+): seq[Sample] =
   ## The readings of one kind (in its unit, in time order) as believed: the heart rate (`believedHeart`, whole bpm), the
   ## speed (`believedSpeed`), the cadence of an activity on foot (`undoubled`; `onFoot` matters to nothing else); the
   ## others as recorded (the altitude is blended with the terrain's by `altitude`).

@@ -1,4 +1,5 @@
 import std/[options, sequtils, unittest]
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
@@ -9,11 +10,10 @@ import ../../support/bestsdata
 suite "bests: a ride's":
   test "a ride's bests: each target it reaches, in order, where it began by the distance":
     # 10 m a second for 2,800 s (28 km), climbing 4% from 5 km to 10 km (200 m)
-    var distance: Running
+    var distance: seq[Sample]
     var p = Profile(step: 10.0)
     for t in 0 .. 2800:
-      distance.t.add float(t)
-      distance.total.add 10.0 * float(t)
+      distance.add (UnixTime(t), 10.0 * float(t))
       p.t.add float(t)
       p.elev.add 0.4 * float(clamp(t, 500, 1000))
     let b = bestsOf(distance, [p])
@@ -22,7 +22,7 @@ suite "bests: a ride's":
     check abs(b[2].window.elapsedS - 200.0) < 1e-6
     check abs(b[3].window.elapsedS - 400.0) < 1e-6
     check b[3].startM == some(10.0 * b[3].window.startT)
-    check bestsOf(Running(), [p]).mapIt(it.startM.isNone) == @[true, true]
+    check bestsOf([], [p]).mapIt(it.startM.isNone) == @[true, true]
 
 suite "bests: kept":
   test "each ride once, a row for each target it reaches; a ride without the heights of the ground waits":

@@ -30,7 +30,7 @@ proc ride*(
     start = start,
     id = id,
   )
-  var rows: seq[(UnixTime, float)]
+  var rows: seq[Sample]
   for t in 0 .. seconds:
     rows.add (UnixTime(start + t), mps * float(t))
   s.db.putSeries(int64(id), rdDistance, rows)

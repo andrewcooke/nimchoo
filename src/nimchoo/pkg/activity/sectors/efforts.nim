@@ -19,6 +19,7 @@ import ../../library/geo/geo
 import ../../library/lookup/lookup
 import ../../library/profiling/profiling
 import ../../library/ride/coord
+import ../../library/time/time
 import ../../library/ui/vocabulary
 import ../../resource/db/[statement, store]
 import ../../spine/series/stored as series
@@ -52,7 +53,7 @@ func ridePaths(track: Track): seq[Path] =
     for c in coords:
       p.lon.add c.lon
       p.lat.add c.lat
-      p.t.add float(int64(c.t))
+      p.t.add c.t.seconds
     result.add p
 
 func pointCount(ride: seq[Path]): int =

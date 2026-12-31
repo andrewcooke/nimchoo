@@ -25,6 +25,10 @@ func toTime*(t: UnixTime): Time {.raises: [].} =
   ## As a `Time`.
   fromUnix(int64(t))
 
+func seconds*(t: UnixTime): float =
+  ## As a number, to work out times between instants.
+  float(int64(t))
+
 proc dateText*(t: UnixTime, zone: Timezone): string =
   ## "2020-08-14": the day, in the time zone.
   t.toTime.inZone(zone).format("yyyy-MM-dd")

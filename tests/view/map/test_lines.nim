@@ -1,33 +1,45 @@
 import std/[json, math, sequtils, tables, unittest]
 import nimchoo/core/extension
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/view/map/lines
 from nimchoo/registry import extensions
 
-func ride(kms: varargs[float]): seq[LinePoint] =
-  ## A distance reading each ten seconds.
+func ride(kms: varargs[float]): seq[Sample] =
+  ## A reading of the distance each ten seconds.
   for i, km in kms:
-    result.add (int64(10 * i), km)
+    result.add (UnixTime(10 * i), 1000.0 * km)
 
 suite "map lines: values along the distance":
   test "a value is put at the distance ridden by its time, and those nearest one step are averaged":
     let along = ride(0.0, 0.02, 0.04)
-    check sampled(along, [(0'i64, 1.0), (5'i64, 2.0), (10'i64, 3.0), (20'i64, 5.0)]) ==
-      @[1.0, 2.0, 3.0, 4.0, 5.0]
-    check sampled(ride(0.0, 0.0, 0.01), [(0'i64, 1.0), (10'i64, 3.0), (20'i64, 7.0)]) ==
-      @[2.0, 7.0] # (standing still is one place)
+    check sampled(
+      along,
+      [(UnixTime(0), 1.0), (UnixTime(5), 2.0), (UnixTime(10), 3.0), (UnixTime(20), 5.0)],
+    ) == @[1.0, 2.0, 3.0, 4.0, 5.0]
+    check sampled(
+      ride(0.0, 0.0, 0.01),
+      [(UnixTime(0), 1.0), (UnixTime(10), 3.0), (UnixTime(20), 7.0)],
+    ) == @[2.0, 7.0] # (standing still is one place)
   test "a short gap is drawn across, a long one is a break; a value outside the distances is left out":
     let along = ride(0.0, 0.05, 0.30)
     let got = sampled(
-      along, [(-5'i64, 9.0), (0'i64, 0.0), (10'i64, 5.0), (20'i64, 7.0), (99'i64, 9.0)]
+      along,
+      [
+        (UnixTime(-5), 9.0),
+        (UnixTime(0), 0.0),
+        (UnixTime(10), 5.0),
+        (UnixTime(20), 7.0),
+        (UnixTime(99), 9.0),
+      ],
     )
     check got.len == 31
     check got[0 .. 5].mapIt(round(it, 6)) == @[0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
     check got[6 .. 29].allIt(it.isNaN) and got[30] == 7.0
   test "with no distance there is nothing; with no value, no value anywhere":
-    check sampled([], [(0'i64, 1.0)]).len == 0
+    check sampled([], [(UnixTime(0), 1.0)]).len == 0
     check sampled(ride(0.0, 0.02), []).allIt(it.isNaN)
   test "a wider step averages what is nearest it, leaving out what is missing":
     check coarsened([1.0, 2.0, 3.0, 4.0, 5.0], 1) == @[1.0, 2.0, 3.0, 4.0, 5.0]

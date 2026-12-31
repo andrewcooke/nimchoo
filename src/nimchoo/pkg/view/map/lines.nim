@@ -12,17 +12,16 @@
 import std/[json, math, options, strutils, tables]
 import ../../../core/[errors, extension, line]
 import ../../library/geo/geo
+import ../../library/readings/readings
 import ../../library/ride/coord
+import ../../library/time/time
 import ../../spine/user/session
 
 {.push raises: [].}
 
 type
-  LinePoint* = tuple[t: int64, value: float]
-    ## an instant (Unix seconds) and a value; NaN: none (a break)
-
   MakeLine* =
-    proc(st: Session, thing: int64): seq[LinePoint] {.nimcall, raises: [StoreError].}
+    proc(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].}
     ## The values of one thing, in time order, from the data as they are now; none if it has none.
 
   MakePath* =
@@ -48,7 +47,7 @@ type
 
   LineKind* = enum
     lnValue ## a value, to plot
-    lnDistance ## the distance in km, which the values are plotted along
+    lnDistance ## the distance in metres, which the values are plotted along
     lnPath ## the positions
     lnPlaces ## the places selected, and where they were on them
 
@@ -90,44 +89,22 @@ const
   widestGapKm = 0.1 ## a gap no wider than this is drawn across
   cornerM = 3.0 ## how far, in metres, a simplified path may be from the positions
 
-type Along = object ## the distances of a thing, read at instants in time order
-  points: seq[LinePoint]
-  k: int
-    ## the last point at or before the instant read (instants read in order are found at once)
-
-func at(a: var Along, t: float): Option[float] =
-  ## The distance at an instant, between the two readings either side; none before the first and after the last.
-  if a.points.len == 0 or t < float(a.points[0].t) or t > float(a.points[^1].t):
-    return
-  if float(a.points[a.k].t) > t:
-    a.k = 0
-  while a.k + 1 < a.points.len and float(a.points[a.k + 1].t) <= t:
-    inc a.k
-  var d = a.points[a.k].value
-  if a.k + 1 < a.points.len:
-    let next = a.points[a.k + 1]
-    d +=
-      (next.value - d) * (t - float(a.points[a.k].t)) / float(next.t - a.points[a.k].t)
-  if not d.isNaN:
-    result = some(d)
-
-func sampled*(along, values: openArray[LinePoint]): seq[float] =
-  ## The values at every `finestKm` of the distance `along` (from 0 to its end): each the mean of those nearest it, or
-  ## between its neighbours if they are near (`widestGapKm`), else NaN.  A value before the first distance or after the
-  ## last is left out.
+func sampled*(along, values: openArray[Sample]): seq[float] =
+  ## The values at every `finestKm` of the distance `along` (metres, from 0 to its end): each the mean of those
+  ## nearest it, or between its neighbours if they are near (`widestGapKm`), else NaN.  A value before the first
+  ## distance or after the last is left out.
   if along.len == 0:
     return
-  let steps = max(0, int(round(along[^1].value / finestKm)))
+  let steps = max(0, int(round(along[^1].v / (1000.0 * finestKm))))
   var sums = newSeq[float](steps + 1)
   var counts = newSeq[int](steps + 1)
-  var distance = Along(points: @along)
   for (t, v) in values:
     if v.isNaN:
       continue
-    let d = distance.at(float(t))
+    let d = along.at(t.seconds)
     if d.isNone:
       continue
-    let at = clamp(int(round(d.get / finestKm)), 0, steps)
+    let at = clamp(int(round(d.get / (1000.0 * finestKm))), 0, steps)
     sums[at] += v
     inc counts[at]
   var last = -1 # the last step with a value
@@ -142,16 +119,15 @@ func sampled*(along, values: openArray[LinePoint]): seq[float] =
           result[last] + (result[i] - result[last]) * float(j - last) / float(i - last)
     last = i
 
-func corners*(along: openArray[LinePoint], path: seq[seq[Coord]]): string =
+func corners*(along: openArray[Sample], path: seq[seq[Coord]]): string =
   ## The path as text: the distance (km, to a metre), the latitude and the longitude of each corner, all joined by
   ## commas; between two pieces, three empty.  Positions before the first distance or after the last are left out.
-  var distance = Along(points: @along)
   for piece in path:
     var places: seq[tuple[km: float, c: Coord]]
     for c in piece:
-      let d = distance.at(float(c.t))
+      let d = along.at(c.t.seconds)
       if d.isSome:
-        places.add (d.get, c)
+        places.add (d.get / 1000.0, c)
     if places.len == 0:
       continue
     let flat = projection(places[0].c.lon, places[0].c.lat)
@@ -176,23 +152,21 @@ func gatesJson(gates: openArray[GateLine]): JsonNode =
       line.add %[round(p.lon, 6), round(p.lat, 6)]
     result.add line
 
-func placesJson*(
-    places: openArray[Place], along: Table[int64, seq[LinePoint]]
-): string =
+func placesJson*(places: openArray[Place], along: Table[int64, seq[Sample]]): string =
   ## An array of the places: `id` (text), `kind`, `name`, `gates` (`gatesJson`) and `on`, a `[thing, from, to]` for each
   ## stretch, with the distances (km, to a metre) from which to which it is.  A stretch that is not within the distances
   ## of its thing (`along`) is left out, and so is a place with none.
-  var distances: Table[int64, Along]
-  for thing, points in along:
-    distances[thing] = Along(points: points)
   let list = newJArray()
   for p in places:
     let on = newJArray()
     for s in p.stretches:
-      distances.withValue(s.thing, distance):
-        let ends = [distance[].at(s.start), distance[].at(s.finish)]
+      if s.thing in along:
+        let distance = along.getOrDefault(s.thing)
+        let ends = [distance.at(s.start), distance.at(s.finish)]
         if ends[0].isSome and ends[1].isSome:
-          on.add %*[s.thing, round(ends[0].get, 3), round(ends[1].get, 3)]
+          on.add %*[
+            s.thing, round(ends[0].get / 1000.0, 3), round(ends[1].get / 1000.0, 3)
+          ]
     if on.len > 0:
       list.add %*{
         "id": $p.id,

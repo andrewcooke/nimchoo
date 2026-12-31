@@ -4,51 +4,34 @@
 ## Pure.
 
 import std/options
+import ../../library/readings/readings
+import ../../library/time/time
 
 {.push raises: [].}
 
-type
-  Running* = object ## a running total with its times, in time order
-    t*: seq[float] ## Unix seconds
-    total*: seq[float] ## from the start, never falling
+type Window* = object ## the fastest stretch that covers the amount
+  startT*: float ## Unix seconds
+  elapsedS*: float
 
-  Window* = object ## the fastest stretch that covers the amount
-    startT*: float ## Unix seconds
-    elapsedS*: float
-
-func fastest*(r: Running, amount: float): Option[Window] =
-  ## The stretch that covers `amount` (more than zero) in the least time, the first of those equal; none if the whole
-  ## of it covers less.
-  doAssert amount > 0.0 and r.t.len == r.total.len
+func fastest*(running: openArray[Sample], amount: float): Option[Window] =
+  ## The stretch of a running total (never falling) that covers `amount` (more than zero) in the least time, the first
+  ## of those equal; none if the whole of it covers less.
+  doAssert amount > 0.0
   var j = 0
-  for i in 0 ..< r.t.len:
-    let goal = r.total[i] + amount
+  for i in 0 ..< running.len:
+    let goal = running[i].v + amount
     j = max(j, i + 1)
-    while j < r.t.len and r.total[j] < goal:
+    while j < running.len and running[j].v < goal:
       inc j
-    if j >= r.t.len:
+    if j >= running.len:
       break
-    let (a, b) = (r.total[j - 1], r.total[j])
+    let (a, b) = (running[j - 1].v, running[j].v)
     let endT =
       if b > a:
-        r.t[j - 1] + (goal - a) / (b - a) * (r.t[j] - r.t[j - 1])
+        running[j - 1].t.seconds +
+          (goal - a) / (b - a) * (running[j].t.seconds - running[j - 1].t.seconds)
       else:
-        r.t[j]
-    let elapsed = endT - r.t[i]
+        running[j].t.seconds
+    let elapsed = endT - running[i].t.seconds
     if result.isNone or elapsed < result.get.elapsedS:
-      result = some(Window(startT: r.t[i], elapsedS: elapsed))
-
-func atTime*(r: Running, t: float): float =
-  ## The total at the time `t`, between the samples either side (the first or the last outside them); `r` has some.
-  doAssert r.t.len > 0
-  if t <= r.t[0]:
-    return r.total[0]
-  for j in 1 ..< r.t.len:
-    if r.t[j] >= t:
-      let span = r.t[j] - r.t[j - 1]
-      return
-        if span > 0:
-          r.total[j - 1] + (t - r.t[j - 1]) / span * (r.total[j] - r.total[j - 1])
-        else:
-          r.total[j]
-  r.total[^1]
+      result = some(Window(startT: running[i].t.seconds, elapsedS: elapsed))

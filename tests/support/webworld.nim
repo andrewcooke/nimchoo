@@ -25,7 +25,7 @@ proc webWorld*(path: string) =
   ) =
     inc id
     s.addRide("default", tag, start, speed, xs, northM = north, breaksAfter = breaks)
-    var distance, fast: seq[(UnixTime, float)]
+    var distance, fast: seq[Sample]
     var heart: seq[(UnixTime, int)]
     var t = start
     var far = 0.0

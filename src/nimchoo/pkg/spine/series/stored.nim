@@ -51,7 +51,7 @@ proc readArrays(
 
 proc readSeries*(
     db: DbConn, id: ActivityId, rd: ScalarReading
-): seq[(UnixTime, float)] {.raises: [StoreError].} =
+): seq[Sample] {.raises: [StoreError].} =
   ## (time, value in the reading's unit) in time order (none if the activity does not have the reading).
   let got = readArrays(db, id, rd)
   if got.isSome:

@@ -1,4 +1,5 @@
 import std/[options, sequtils, strutils, unittest]
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/ride/[coord, finish, recording, stretch]
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/warnings/warnings
@@ -6,7 +7,7 @@ import nimchoo/pkg/library/warnings/warnings
 suite "activities: the ground covered":
   func dist(pairs: openArray[(int, float)]): seq[Sample] =
     for (t, v) in pairs:
-      result.add Sample(t: UnixTime(t), v: v)
+      result.add (t: UnixTime(t), v: v)
 
   func coordAt(t: int, metres: float): Coord =
     Coord(t: UnixTime(t), lon: -90.0, lat: -45.0 + metres / 111_195.0)
@@ -285,7 +286,7 @@ suite "breaks: what each gap of the timer was":
 
   test "a bit at either end with no position is riding if the distance increases in it":
     func at(t: int64, v: float): Sample =
-      Sample(t: UnixTime(t), v: v)
+      (t: UnixTime(t), v: v)
     let segs = @[auto(0, 5), auto(10, 20), auto(40, 50), auto(60, 70), auto(80, 85)]
     let coords = @[coord(40, 0), coord(50, 0)]
     let still = @[at(0, 0), at(5, 0), at(10, 0), at(20, 0), at(60, 0), at(70, 0)]

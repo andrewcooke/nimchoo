@@ -47,7 +47,7 @@ let hand = fitFile(
 
 func samples(rd: Reading, values: seq[(int, float)]): Samples =
   for (t, v) in values:
-    result[rd].add Sample(t: UnixTime(t), v: v)
+    result[rd].add (t: UnixTime(t), v: v)
 
 suite "series: the readings of an activity":
   test "in order; outside 1 to 254 is no heart rate, and is counted; a value is kept as it was read":

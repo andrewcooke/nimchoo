@@ -1,10 +1,11 @@
 ## The activity's own values (activities/activityvalues.nim): the greatest speed, the best average over a window.
 
 import std/[math, options, unittest]
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/activity/activities/activityvalues
 
-func steps(values: openArray[float], start = 0): seq[(UnixTime, float)] =
+func steps(values: openArray[float], start = 0): seq[Sample] =
   ## A reading a second from `start`.
   for k, v in values:
     result.add (UnixTime(start + k), v)
@@ -33,7 +34,7 @@ suite "activities: the greatest speed, the best average over a window":
     check speedWindowS == 10
 
   test "sparse readings still have a speed":
-    var sparse: seq[(UnixTime, float)]
+    var sparse: seq[Sample]
     for k in 0 .. 20:
       sparse.add (UnixTime(k * 9), 10.0) # (a reading every 9 s)
     check bestAverage(sparse, speedWindowS, speedGapS) == some(10.0)

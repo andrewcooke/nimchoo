@@ -1,5 +1,8 @@
 ## The readings: what a device measures, each with its name, its title and its unit, and the values that are readings at
-## all.  Pure.
+## all, and a reading at an instant (`Sample`).  Pure.
+
+import std/options
+import ../time/time
 
 {.push raises: [].}
 
@@ -15,6 +18,10 @@ type
     rdPosition ## a pair: latitude and longitude, from one fix
 
   ScalarReading* = range[rdHeartRate .. rdAltitude] ## the readings that are one number
+
+  Sample* = tuple[t: UnixTime, v: float]
+    ## a value at an instant, in its reading's unit (NaN, in what is made to be drawn: none, a break); several are in
+    ## time order
 
   ReadingSpec* = object
     name*: string ## in tables and in messages: "heart_rate"
@@ -62,3 +69,23 @@ func width*(rd: Reading): int =
 func unit*(rd: Reading): string =
   ## Of a value, as a reader gives it: "bpm".
   readingSpecs[rd].unit
+
+func at*(samples: openArray[Sample], t: float): Option[float] =
+  ## The value at an instant (Unix seconds), on the straight line between the samples either side; none before the first
+  ## and after the last.
+  if samples.len == 0 or t < samples[0].t.seconds or t > samples[^1].t.seconds:
+    return
+  var (a, b) = (0, samples.high) # (the last at or before `t` is in a .. b)
+  while a < b:
+    let middle = (a + b + 1) div 2
+    if samples[middle].t.seconds <= t:
+      a = middle
+    else:
+      b = middle - 1
+  let (v, since) = (samples[a].v, t - samples[a].t.seconds)
+  some(
+    if since > 0.0: # (then there is one after it)
+      v + (samples[a + 1].v - v) * since / float(samples[a + 1].t - samples[a].t)
+    else:
+      v
+  )

@@ -1,10 +1,11 @@
 import std/[options, unittest]
 import nimchoo/core/[errors, ids]
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/activity/altitude/stored
 import ../../support/climbdata
 
-func heights(pairs: openArray[(int, float)]): seq[Height] =
+func heights(pairs: openArray[(int, float)]): seq[Sample] =
   for (t, m) in pairs:
     result.add (UnixTime(t), m)
 
@@ -16,10 +17,10 @@ suite "terrain heights stored":
     check back.len == h.len
     for i in 0 ..< h.len:
       check back[i].t == h[i].t
-      check abs(back[i].metres - h[i].metres) <= 0.05 + 1e-9
+      check abs(back[i].v - h[i].v) <= 0.05 + 1e-9
 
   test "slowly changing ground takes about a byte a height":
-    var h: seq[Height]
+    var h: seq[Sample]
     for i in 0 ..< 1000:
       h.add (UnixTime(1000 + i), 600.0 + float(i) * 0.05)
     let p = pack(UnixTime(1000), h)

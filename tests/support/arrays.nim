@@ -22,9 +22,7 @@ proc putArrays(db: DbConn, activityId: int64, rd: Reading, a: Arrays) =
   st.bindBlob(6, a.values)
   st.run()
 
-proc putSeries*(
-    db: DbConn, activityId: int64, rd: ScalarReading, rows: seq[(UnixTime, float)]
-) =
+proc putSeries*(db: DbConn, activityId: int64, rd: ScalarReading, rows: seq[Sample]) =
   ## The `series` row of an activity's reading (none if there are no readings).
   if rows.len == 0:
     return
@@ -49,7 +47,7 @@ proc putTrack*(
     values.add c.lat
     values.add c.lon
   putArrays(db, activityId, rdPosition, pack(times, values, 2))
-  var heights: seq[(UnixTime, float)]
+  var heights: seq[Sample]
   for i, a in alts:
     if a.isSome:
       heights.add (coords[i].t, a.get)
@@ -57,7 +55,7 @@ proc putTrack*(
 
 proc putHeart*(db: DbConn, activityId: int64, rows: seq[(UnixTime, int)]) =
   ## The heart rate of an activity (none if there are no readings).
-  var values: seq[(UnixTime, float)]
+  var values: seq[Sample]
   for (t, bpm) in rows:
     values.add (t, float(bpm))
   putSeries(db, activityId, rdHeartRate, values)

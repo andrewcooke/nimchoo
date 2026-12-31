@@ -6,24 +6,21 @@
 import std/[math, options, strformat]
 import ../../../core/[errors, ids]
 import ../../library/bytes/leb128
+import ../../library/readings/readings
 import ../../library/time/time
 import ../../resource/db/[statement, store]
 
 {.push raises: [].}
 
-type
-  Height* = tuple[t: UnixTime, metres: float]
-    ## the ground's height at a position, by the position's time
-
-  Packed* = object ## What a row of `terrain` holds.
-    start*: UnixTime
-      ## the time of the first position (of the activity's, when none has a height)
-    count*: int
-    gaps*, heights*: string
+type Packed* = object ## What a row of `terrain` holds.
+  start*: UnixTime
+    ## the time of the first position (of the activity's, when none has a height)
+  count*: int
+  gaps*, heights*: string
 
 const step = 0.1 ## metres a stored unit
 
-func pack*(start: UnixTime, heights: openArray[Height]): Packed =
+func pack*(start: UnixTime, heights: openArray[Sample]): Packed =
   ## The heights, in time order, of an activity whose first position is at `start` (it is the start when none has a
   ## height).
   result.count = heights.len
@@ -36,12 +33,12 @@ func pack*(start: UnixTime, heights: openArray[Height]): Packed =
   var before = 0'i64
   for h in heights:
     times.add int64(h.t)
-    let v = int64(round(h.metres / step))
+    let v = int64(round(h.v / step))
     result.heights.putUleb zigzag(v - before)
     before = v
   result.gaps = putGaps(times)
 
-func unpack*(p: Packed): seq[Height] {.raises: [StoreError].} =
+func unpack*(p: Packed): seq[Sample] {.raises: [StoreError].} =
   ## The heights back.  A StoreError if the arrays do not hold the count the row says, exactly.
   template broken() =
     raiseStore(
@@ -65,7 +62,7 @@ func unpack*(p: Packed): seq[Height] {.raises: [StoreError].} =
     broken()
 
 proc writeHeights*(
-    db: DbConn, id: ActivityId, start: UnixTime, heights: openArray[Height]
+    db: DbConn, id: ActivityId, start: UnixTime, heights: openArray[Sample]
 ) {.raises: [StoreError].} =
   ## Store the heights of an activity, unless they are there already (another `nch` catching up at the same time made
   ## the same: they come from the same tiles).
@@ -84,7 +81,7 @@ proc writeHeights*(
 
 proc readHeights*(
     db: DbConn, id: ActivityId
-): Option[seq[Height]] {.raises: [StoreError].} =
+): Option[seq[Sample]] {.raises: [StoreError].} =
   ## The heights of an activity's positions, in time order; none if they have not been stored (yet).
   let st = prepareStmt(
     db,
@@ -92,7 +89,7 @@ proc readHeights*(
   )
   st.bindInt(1, id)
   if not st.nextRow():
-    return none(seq[Height])
+    return none(seq[Sample])
   var start, count: int64
   st.readCol(0, start)
   st.readCol(1, count)

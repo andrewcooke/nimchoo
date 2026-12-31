@@ -5,6 +5,7 @@
 import std/[options, sequtils, tables]
 import ../../../core/[errors, extension, ids, markup]
 import ../../library/ride/coord
+import ../../library/time/time
 import ../../library/ui/[inset, laidout]
 import ../../spine/series/stored
 import ../../spine/user/session
@@ -19,12 +20,12 @@ func wayOf(coords: seq[Coord]): Way =
   coords.mapIt((lon: it.lon, lat: it.lat))
 
 func timed(coords: seq[Coord]): Timed =
-  coords.mapIt((at: (lon: it.lon, lat: it.lat), t: float(int64(it.t))))
+  coords.mapIt((at: (lon: it.lon, lat: it.lat), t: it.t.seconds))
 
 func within(track: Track, e: Extent): seq[Way] =
   ## The parts of the ride in the extent, one for each stretch that has any.
   for stretch in track:
-    let part = stretch.filterIt(float(int64(it.t)) in e.start .. e.finish)
+    let part = stretch.filterIt(it.t.seconds in e.start .. e.finish)
     if part.len > 0:
       result.add part.wayOf
 

@@ -9,7 +9,6 @@
 import std/options
 import ../../../core/[errors, extension, ids, markup]
 import ../../library/readings/[believed, readings]
-import ../../library/time/time
 import ../../resource/db/[functions, sqltext, statement]
 import ../../spine/importer/active
 import ../../spine/series/stored as series
@@ -72,9 +71,7 @@ func elapsedValue(): Value =
     sql: sqlOf("(a.end_epoch - a.start_epoch)"),
   )
 
-func bestAverage*(
-    readings: openArray[(UnixTime, float)], windowS, gapS: int
-): Option[float] =
+func bestAverage*(readings: openArray[Sample], windowS, gapS: int): Option[float] =
   ## The best average over `windowS` seconds of readings taken as steps (each holds until the next), over the windows
   ## with no gap longer than `gapS`; none if no window fits.
   var best = none(float)

@@ -265,10 +265,10 @@ func spreadBack(running: var seq[Sample], up: float, since, at: UnixTime) =
   var j = running.high
   while j > 0 and running[j - 1].v == running[j].v and running[j - 1].t >= since:
     dec j
-  let t0 = float(int64(running[j].t))
-  let span = float(int64(at)) - t0
+  let t0 = running[j].t.seconds
+  let span = at.seconds - t0
   for m in j + 1 .. running.high:
-    running[m].v += up * (float(int64(running[m].t)) - t0) / span
+    running[m].v += up * (running[m].t.seconds - t0) / span
 
 func runningDistance*(
     distance: seq[Sample],
@@ -296,7 +296,7 @@ func runningDistance*(
     var total = 0.0
     var k = 0
     var (replaced, first, said) = (0, 0'i64, "")
-    result.add Sample(t: device[0].t, v: 0.0)
+    result.add (t: device[0].t, v: 0.0)
     for i in 1 .. device.high:
       let (a, b) = (device[i - 1], device[i])
       var up = max(0.0, b.v - a.v)
@@ -323,7 +323,7 @@ func runningDistance*(
           up = instead
         spreadBack(result, up, stretchStart(stretches, b.t), b.t)
       total += up
-      result.add Sample(t: b.t, v: total)
+      result.add (t: b.t, v: total)
     if replaced > 0:
       ws.add wkDistanceJump,
         0, fmt"{replaced} replaced; the first at second {first}: {said}"
@@ -332,7 +332,7 @@ func runningDistance*(
     return
   var total = 0.0
   var k = 0
-  result.add Sample(t: coords[0].t, v: 0.0)
+  result.add (t: coords[0].t, v: 0.0)
   for i in 1 .. coords.high:
     while k < stretches.high and coords[i].t > stretches[k].endT:
       inc k
@@ -340,7 +340,7 @@ func runningDistance*(
     if coords[i - 1].t >= s.startT and coords[i].t <= s.endT:
       total +=
         haversine(coords[i - 1].lon, coords[i - 1].lat, coords[i].lon, coords[i].lat)
-    result.add Sample(t: coords[i].t, v: total)
+    result.add (t: coords[i].t, v: total)
 
 func distanceOf*(running: seq[Sample]): Option[float] =
   ## The activity's distance: the last of its running distance (`runningDistance`); none without one.

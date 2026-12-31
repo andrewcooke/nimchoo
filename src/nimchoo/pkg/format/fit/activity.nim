@@ -162,7 +162,7 @@ proc readRecording*(
             let v = rec.reading(rd)
             if v.isSome:
               result.samples.add RawSample(
-                reading: rd, sample: Sample(t: t, v: v.get), index: count
+                reading: rd, sample: (t: t, v: v.get), index: count
               )
           inc count
         of "event":

@@ -1,5 +1,6 @@
 import std/[math, options, sequtils, unittest]
 import nimchoo/core/ids
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/spine/series/stored as series
@@ -212,7 +213,7 @@ suite "the blend":
     let id = ActivityId(1)
     check rideProfiles(s.db, id, readTrack(s.db, id)).isNone
     let track = block:
-      var t: seq[Height]
+      var t: seq[Sample]
       var i = 0
       for x in eastbound(5.0):
         t.add (UnixTime(1000 + i + (if i > 500: 59 else: 0)), altitude(x) - 50.0)

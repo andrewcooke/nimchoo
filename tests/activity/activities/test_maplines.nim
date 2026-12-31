@@ -29,9 +29,9 @@ suite "activities: the lines of the map's plots":
     let t0 = UnixTime(1000)
     s.db.putSeries(1, rdDistance, @[(t0, 0.0), (UnixTime(1010), 50.0)])
     s.db.putSeries(1, rdSpeed, @[(t0, 5.0), (UnixTime(1010), 10.0)])
-    check lineOf("distance").along(s, 1) == @[(1000'i64, 0.0), (1010'i64, 0.05)]
-    check lineOf("speed").make(s, 1).mapIt(it.value) == @[18.0, 36.0]
-    check lineOf("elapsed").make(s, 1) == @[(1000'i64, 0.0), (1010'i64, 10.0)]
+    check lineOf("distance").along(s, 1) == @[(t0, 0.0), (UnixTime(1010), 50.0)]
+    check lineOf("speed").make(s, 1).mapIt(it.v) == @[18.0, 36.0]
+    check lineOf("elapsed").make(s, 1) == @[(t0, 0.0), (UnixTime(1010), 10.0)]
     check lineOf("altitude").make(s, 1).len in
       eastbound(5.0).len - 1 .. eastbound(5.0).len # (a position every 5 m, as its steps)
     for name in ["gradient100m", "gradient500m"]:
@@ -58,7 +58,7 @@ suite "activities: the lines of the map's plots":
       )
       s.db.putSeries(1, reading, recorded)
       let drawn = lineOf(name).make(s, 1)
-      check drawn == believed(reading, recorded).mapIt((int64(it[0]), it[1] * factor))
+      check drawn == believed(reading, recorded).mapIt((t: it.t, v: it.v * factor))
       check drawn.len < recorded.len
 
   test "a ride has a cadence and no steps; a run or a walk has steps, twice as many, and no cadence":
@@ -74,7 +74,7 @@ suite "activities: the lines of the map's plots":
     check lineOf("cadence").make(s, 1).len == 0 and steps.len == rpm.len
     for i, (t, v) in steps:
       # (each reading as recorded, or halved where it was taken as doubled)
-      check t == rpm[i].t and (v == rpm[i].value * 2 or v == rpm[i].value)
+      check t == rpm[i].t and (v == rpm[i].v * 2 or v == rpm[i].v)
 
   test "on a real ride, each declares the tables it reads, and the page's address gives its file":
     let w = world("map-lines-real", ride = "2018-03-04-qdp.fit")

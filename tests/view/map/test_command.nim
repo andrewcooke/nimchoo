@@ -3,7 +3,9 @@
 
 import std/[options, os, strutils, unittest]
 import nimchoo/core/[errors, extension, globals, line, markup]
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/ride/coord
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/resource/cache/cache
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
@@ -52,22 +54,16 @@ proc pickedThings(st: Session): seq[Pick] {.nimcall, raises: [StoreError].} =
 
 proc distance(
     st: Session, thing: int64
-): seq[LinePoint] {.nimcall, raises: [StoreError].} =
-  @[(0'i64, 0.0), (10'i64, 0.01)]
+): seq[Sample] {.nimcall, raises: [StoreError].} =
+  @[(UnixTime(0), 0.0), (UnixTime(10), 10.0)]
 
-proc speed(
-    st: Session, thing: int64
-): seq[LinePoint] {.nimcall, raises: [StoreError].} =
-  @[(0'i64, float(thing)), (10'i64, 7.0)]
+proc speed(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].} =
+  @[(UnixTime(0), float(thing)), (UnixTime(10), 7.0)]
 
-proc nothing(
-    st: Session, thing: int64
-): seq[LinePoint] {.nimcall, raises: [StoreError].} =
+proc nothing(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].} =
   discard
 
-proc broken(
-    st: Session, thing: int64
-): seq[LinePoint] {.nimcall, raises: [StoreError].} =
+proc broken(st: Session, thing: int64): seq[Sample] {.nimcall, raises: [StoreError].} =
   raiseStore("the broken value cannot be made")
 
 proc path(

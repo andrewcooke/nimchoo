@@ -6,6 +6,7 @@
 import std/options
 import ../../../core/[errors, ids]
 import ../../library/readings/readings
+import ../../library/time/time
 import ../../resource/db/[statement, store]
 import ../../spine/series/stored
 import ../altitude/[blend, profile]
@@ -24,8 +25,9 @@ type
     rides*: int ## looked at
     waiting*: int ## left for want of the heights of the ground
 
-func bestsOf*(distance: Running, profiles: openArray[Profile]): seq[Best] =
-  ## The fastest stretch over each target that the ride reaches, in the order of the targets.
+func bestsOf*(distance: openArray[Sample], profiles: openArray[Profile]): seq[Best] =
+  ## The fastest stretch over each target that the ride reaches, in the order of the targets; `distance` is
+  ## the ride's running distance, as the import stored it (`ride/finish.runningDistance`).
   for t in Target:
     let w =
       case t.measure
@@ -34,19 +36,14 @@ func bestsOf*(distance: Running, profiles: openArray[Profile]): seq[Best] =
       of msGain:
         fastestGain(profiles, t.amountM)
     if w.isSome:
+      # (a gain is timed on the altitude's steps, which may start a moment before the distance)
       let startM =
-        if distance.t.len > 0:
-          some(distance.atTime(w.get.startT))
+        if distance.len > 0:
+          let ends = (distance[0].t, distance[^1].t)
+          distance.at(clamp(w.get.startT, ends[0].seconds, ends[1].seconds))
         else:
           none(float)
       result.add Best(target: t, window: w.get, startM: startM)
-
-proc distanceOf(db: DbConn, id: ActivityId): Running {.raises: [StoreError].} =
-  ## The ride's running distance, as the import stored it (`ride/finish.runningDistance`): its last value is the ride's
-  ## distance.
-  for (t, d) in readSeries(db, id, rdDistance):
-    result.t.add float(int64(t))
-    result.total.add d
 
 proc profilesOf(db: DbConn, id: ActivityId): seq[Profile] {.raises: [StoreError].} =
   ## The ride's altitude, as the climbs are found in it (none without the heights of the ground: those rides wait).
@@ -72,7 +69,7 @@ proc ensureBests*(
     else:
       inc result.waiting
   for k, id in ready:
-    let bests = bestsOf(distanceOf(st.db, id), profilesOf(st.db, id))
+    let bests = bestsOf(readSeries(st.db, id, rdDistance), profilesOf(st.db, id))
     st.writing:
       let done = st.db.scalar(
         int, "select count(*) from bests_done where activity_id = :id", id = id

@@ -2,20 +2,20 @@ import std/unittest
 import nimchoo/pkg/library/readings/[believed, readings]
 import nimchoo/pkg/library/time/time
 
-proc readings(values: openArray[int]): seq[(UnixTime, float)] =
+proc readings(values: openArray[int]): seq[Sample] =
   ## a reading a second
   for i, v in values:
     result.add (UnixTime(1000 + i), float(v))
 
-func steps(values: openArray[float]): seq[(UnixTime, float)] =
+func steps(values: openArray[float]): seq[Sample] =
   ## A reading a second.
   for k, v in values:
     result.add (UnixTime(k), v)
 
-func undoubledOnFoot(r: openArray[(UnixTime, float)]): seq[(UnixTime, float)] =
+func undoubledOnFoot(r: openArray[Sample]): seq[Sample] =
   believed(rdCadence, r, onFoot = true)
 
-proc values(r: seq[(UnixTime, float)]): seq[int] =
+proc values(r: seq[Sample]): seq[int] =
   for (t, v) in r:
     result.add int(v)
 
@@ -51,7 +51,7 @@ suite "the cadence as believed: the device's doublings undone, on foot":
     check values(
       undoubledOnFoot(readings(steady(56, 10) & steady(0, 10) & steady(56, 10)))
     ) == steady(56, 10) & steady(0, 10) & steady(56, 10)
-    check undoubledOnFoot(newSeq[(UnixTime, float)]()).len == 0
+    check undoubledOnFoot(newSeq[Sample]()).len == 0
 
   test "after a stop, doubled readings are halved by the level from before it":
     # (by time, the 30 s after the stop held only doubled readings, and they were the baseline)

@@ -1,10 +1,11 @@
 import std/[options, unittest]
+import nimchoo/pkg/library/readings/readings
+import nimchoo/pkg/library/time/time
 import nimchoo/pkg/activity/bests/windows
 
-func running(pairs: openArray[(float, float)]): Running =
+func running(pairs: openArray[(float, float)]): seq[Sample] =
   for (t, x) in pairs:
-    result.t.add t
-    result.total.add x
+    result.add (UnixTime(t), x)
 
 suite "bests: the fastest stretch over an amount":
   test "the least time over the amount, its end interpolated so that it covers the amount exactly":
@@ -29,8 +30,3 @@ suite "bests: the fastest stretch over an amount":
     check fastest(r, 200.0).get == Window(startT: 0.0, elapsedS: 20.0)
     check fastest(r, 100.0).get.startT == 0.0
     check fastest(running([]), 1.0).isNone
-
-  test "the total at a time, between the samples either side":
-    let r = running([(0.0, 0.0), (10.0, 100.0), (20.0, 300.0)])
-    check r.atTime(-5.0) == 0.0 and r.atTime(5.0) == 50.0 and r.atTime(15.0) == 200.0 and
-      r.atTime(25.0) == 300.0

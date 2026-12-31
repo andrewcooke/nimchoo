@@ -5,6 +5,7 @@
 import std/[math, options, os, strutils]
 import nimchoo/core/[errors, ids]
 import nimchoo/pkg/library/near/near
+import nimchoo/pkg/library/readings/readings
 import nimchoo/pkg/library/ride/coord
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/library/ui/units
@@ -97,7 +98,7 @@ proc addRide*(
   stretches.add (since, t - 1)
   s.db.putTrack(a, coords, alts)
   if withTerrain and coords.len > 0:
-    var heights: seq[Height]
+    var heights: seq[Sample]
     for i, c in coords:
       heights.add (c.t, altitude(xs[i]))
     writeHeights(s.db, ActivityId(a), coords[0].t, heights)
