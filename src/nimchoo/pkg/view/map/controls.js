@@ -35,11 +35,11 @@ function controls({ parent, kept, folded = false, among }) {
     said.style.top = Math.max(0, Math.min(row.getBoundingClientRect().top, innerHeight - said.offsetHeight)) + 'px';
   }
   body.addEventListener('scroll', () => say(null, ''), { capture: true });
-  let title = '', listed = null, whole = null, find = () => {}, choose = () => {};
+  let title = '', listed = null, whole = null, found = [], find = () => {}, choose = () => {};
   search.addEventListener('input', () => find());
   function clear() { search.value = ''; find(); search.blur(); }
   search.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && search.value.trim()) choose();
+    if (e.key === 'Enter' && search.value.trim()) choose(found);
     if (e.key === 'Escape' || e.key === 'Enter') clear();
   });
   try { folded = (localStorage.getItem(kept) || (folded ? 'folded' : 'open')) === 'folded'; } catch (e) { /* (no storage) */ }
@@ -80,9 +80,10 @@ function controls({ parent, kept, folded = false, among }) {
     // it is would not be said).  One with a `colour` has it beside its box.  A click on a name is one on its box.
     // `over(thing)`: the mouse is over it (null: over none).  With three or more they can be searched, and a box in the
     // title's row is for all of those found (a dash: some are ticked).  `wholeEnd` is how much of the end of a name is
-    // always seen.  With an `apply` ({ on, changed }) a box beside that says whether what is ticked is used:
-    // `changed(on)`
-    things(name, things, unticked, changed, { wholeEnd, over = () => {}, apply = null } = {}) {
+    // always seen.  With `only` ({ name, title, which }) a button beside that ticks those that `which()` gives and no
+    // others (if there are any).  With an `apply` ({ on, changed }) a box beside that says whether what is ticked is
+    // used: `changed(on)`
+    things(name, things, unticked, changed, { wholeEnd, over = () => {}, only = null, apply = null } = {}) {
       if (listed) { listed.remove(); whole.remove(); }
       say(null, '');
       listed = make('section', body, {});
@@ -90,7 +91,7 @@ function controls({ parent, kept, folded = false, among }) {
       const list = make('div', listed, {});
       const rows = new Map(), off = new Set(things.filter((t) => unticked.has(t.id)).map((t) => t.id));
       const every = things.length > 2 ? document.createElement('input') : null;
-      let found = things;
+      found = things;
       const count = () => {
         const n = things.length - off.size;
         if (every) {
@@ -114,6 +115,7 @@ function controls({ parent, kept, folded = false, among }) {
         every.setAttribute('aria-label', 'all ' + name);
         every.addEventListener('change', () => { const on = every.checked, some = new Set(found); tick((t) => (some.has(t) ? on : !off.has(t.id))); });
         make('label', whole, {}).append(every, 'all');
+        if (only) make('button', whole, { type: 'button', textContent: only.name, title: only.title }).addEventListener('click', () => choose(only.which()));
       }
       if (apply) {
         const used = make('input', make('label', whole, {}), { type: 'checkbox', checked: apply.on });
@@ -142,7 +144,7 @@ function controls({ parent, kept, folded = false, among }) {
         for (const [t, { row }] of rows) row.classList.toggle('unfound', !some.has(t));
         count();
       };
-      choose = () => { const some = new Set(found); if (some.size) tick((t) => some.has(t)); };
+      choose = (those) => { const some = new Set(those); if (some.size) tick((t) => some.has(t)); };
       find();
     }
   };

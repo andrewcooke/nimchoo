@@ -72,11 +72,12 @@ function draw() {
 // the map moves, so it is given only what is seen; and corners are cut only where that can be seen, near by, where few
 // points are in sight)
 const nearM = 6;                                                // near by: a pixel is less than this, in metres
+const boxOf = (b) => ({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() });
 function show(line) {
   if (line.sight === sight || !line.pieces) return line;
   line.sight = sight;
-  const b = map.getBounds().pad(0.2), size = metresPerPixel(map.getZoom(), map.getCenter().lat), near = size < nearM;
-  const lines = seenOf(line.pieces, near ? 0 : size / 2, { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() });
+  const size = metresPerPixel(map.getZoom(), map.getCenter().lat), near = size < nearM;
+  const lines = seenOf(line.pieces, near ? 0 : size / 2, boxOf(map.getBounds().pad(0.2)));
   return line.setLatLngs(near ? lines.map((l) => smoothPath(l, style.smooth)) : lines);
 }
 const lineOf = (pieces, how) => Object.assign(L.polyline([], how), { pieces });
@@ -226,7 +227,12 @@ function listThings() {
   thingList = controls({ parent: lists, kept: 'nch-map-things', among: oneOpen });
   // (a moment after the last box, as several are often ticked one after another)
   thingList.things('activities', things, state.off,
-    (off) => tickLater(() => { change({ off }); say(); see(); }), { over, wholeEnd: 0 });
+    (off) => tickLater(() => { change({ off }); say(); see(); }), { over, wholeEnd: 0, only: {
+      // (those drawn, whatever panel is over them)
+      name: 'visible', title: 'only those drawn that are on the map as it is now', which() {
+        const box = boxOf(map.getBounds());
+        return [...routes].filter(([, line]) => isIn(line.pieces, box)).map(([t]) => t);
+      } } });
 }
 // the climbs, and the segments, those most ridden first: the mouse over one shows it alone (leaving one, a moment is
 // waited, so that all are not drawn again between it and the next)
@@ -381,6 +387,7 @@ const keys = [
   } },
   { part: 'list', key: 'Esc', does: 'all of it again, after a search', run() { for (const l of panels()) l.clear(); } },
   { part: 'list', key: 'all', does: 'tick all that are listed, or none (of those found, in a search)' },
+  { part: 'list', key: 'visible', does: 'only the activities drawn that are on the map as it is now, under the panels too' },
   { part: 'list', key: 'apply', does: 'only the parts of the routes on the climbs or segments ticked are dark' },
   { part: 'page', key: 'click a title', does: 'open it, or close it' },
   { part: 'page', key: 'Ctrl-R', does: 'the data as they are now (another selection is shown by itself)' },

@@ -80,6 +80,20 @@ test('Return ticks what a search found, and nothing else; if that is nothing, th
   await p.settled(230);
   assert.equal(p.title(rides), '1 of 3 activities');
 });
+test('visible leaves ticked those drawn that are on the map as it is; if none is, the boxes stay', async () => {
+  const p = await open(dir), rides = p.panel('activities'), visible = () => rides.all((e) => e.textContent === 'visible')[0].click();
+  const look = (from, to) => p.js('map.getBounds = () => ({ pad() { return this; }, getSouth: () => -1, getNorth: () => 1, getWest: () => ' + at(from)[1] + ', getEast: () => ' + at(to)[1] + ' })');
+  look(90000, 91000);
+  visible();
+  await p.settled(230);
+  assert.equal(p.title(rides), '3 of 3 activities');
+  p.box(rides, 'Ride 1').click();
+  await p.settled(230);
+  look(2000, 3000);
+  visible();
+  await p.settled(230);
+  assert.equal(p.title(rides), '2 of 3 activities');            // (Ride 1 is there too, but was not drawn)
+});
 test('/ goes to the search of the list that is open, or opens the first', async () => {
   const p = await open(dir), rides = p.panel('activities'), field = () => rides.all((e) => e.type === 'search')[0];
   p.key('/');

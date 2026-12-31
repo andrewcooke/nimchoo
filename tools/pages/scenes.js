@@ -107,6 +107,25 @@ const scenes = {
     await b.until('state.off.size === 0');
     await b.click(await b.head('segment filters'));
   },
+  async 'visible leaves ticked the rides that the map has any of, though a panel is over them'(b) {
+    await b.click(await b.head('activities'));
+    const button = "[...document.querySelectorAll('.controls .whole button')].find((e) => e.textContent === 'visible')";
+    const before = await b.js('[map.getCenter().lat, map.getCenter().lng, map.getZoom()]');
+    await b.js('(map.setView([10, 10], 12, { animate: false }), 0)'); // (nowhere near)
+    await b.click(await b.js(centre(button)));
+    await wait(300);
+    assert.equal(await b.js('state.off.size'), 0);
+    // (the start of the road at the right edge, under the list)
+    await b.js(`(map.setView([${before}].slice(0, 2), ${before[2]}, { animate: false }), map.panBy(map.latLngToContainerPoint([0, 0]).subtract([1380, 60]), { animate: false }), 0)`);
+    await b.js('change({ off: new Set([things[2].id]) })');
+    await b.click(await b.js(centre(button)));
+    await wait(300);
+    assert.deepEqual(await b.js('[...state.off]'), [await b.js('things[2].id')]);
+    await b.js(`(map.setView([${before}].slice(0, 2), ${before[2]}, { animate: false }), 0)`);
+    await b.click(await b.box('activities', 'all'));
+    await b.until('state.off.size === 0');
+    await b.click(await b.head('segment filters'));
+  },
   async 'a click on a ride unticks it, and it is drawn while the mouse is on it'(b) {
     await b.click(await b.head('activities'));
     await b.click(await b.row('Ride 3'));

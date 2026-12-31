@@ -23,7 +23,8 @@
 ##
 ## A list of three or more can be **searched** (`/`): what is typed leaves only those that have it in their name or in
 ## what is said of them (a date), whatever the capitals and accents.  Return ticks those and no others, Esc
-## leaves the boxes as they are, and the box `all` is meanwhile for those found.
+## leaves the boxes as they are, and the box `all` is meanwhile for those found.  The button `visible`
+## leaves ticked only the activities that the map, as it is zoomed, has any of.
 ##
 ## **They can be played** (`player.js`, at the top left; space): the mark on the plots goes along the time in sight,
 ## from left to right, and the discs on the map with it, as if all had set out, or passed the place, at once.  It is

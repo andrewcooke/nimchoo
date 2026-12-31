@@ -208,6 +208,23 @@ function seenOf(pieces, metres, box) {
   }
   return lines;
 }
+// whether any of some pieces goes through a box (exactly: the straight line between two corners may be long)
+function isIn(pieces, box) {
+  const sides = [[box.south, box.north], [box.west, box.east]];
+  function crosses(p, q) {
+    let from = 0, to = 1;                                       // (the part of the line that is between the sides)
+    for (const [k, [low, high]] of sides.entries()) {
+      const by = q[k] - p[k];
+      if (by === 0) { if (p[k] < low || p[k] > high) return false; continue; }
+      const [a, b] = [(low - p[k]) / by, (high - p[k]) / by];
+      from = Math.max(from, Math.min(a, b));
+      to = Math.min(to, Math.max(a, b));
+    }
+    return from <= to;
+  }
+  return pieces.some((piece) => !(piece.south > box.north || piece.north < box.south || piece.west > box.east || piece.east < box.west)
+    && piece.points.some((q, i) => i > 0 && crosses(piece.points[i - 1], q)));
+}
 // the parts of the paths that are on any of the sectors, those that overlap as one (`piecesOf`)
 function partsOn(paths, sectors) {
   return [...paths].flatMap(([thing, path]) => {

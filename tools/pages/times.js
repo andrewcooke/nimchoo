@@ -18,6 +18,7 @@ const doings = [
   ['  and leave it', 'over(null)', 1],
   ['zoom the plots', wheel, 3],
   ['untick a ride, tick it', inTurn('change({ off: new Set([things[5].id]) })', 'change({ off: new Set() })'), 4],
+  ['find the rides in sight', 'things.length && [...routes].filter(([, line]) => isIn(line.pieces, boxOf(map.getBounds()))).length', 3],
   ['click on a route, and off', inTurn('compareAt(clickedOn(comparedIn(state), null, window.busy, 100, false))', 'compareAt({ place: null, sector: null })'), 4],
   ['move the mouse on a plot', (k) => `change({ cursor: ${5 + k} })`, 3],
   ['apply the climbs, and not', inTurn("change({ applied: new Set(['climbs']) })", 'change({ applied: new Set() })'), 4],

@@ -2,8 +2,8 @@
 // points.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const file = path.join(__dirname, '../../../src/nimchoo/pkg/view/map/places.js');
-const names = 'pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, endNear, piecesOf, seenOf';
-const { pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, endNear, piecesOf, seenOf } =
+const names = 'pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, endNear, piecesOf, seenOf, isIn';
+const { pathsOf, pointAt, passesOf, sameWay, reversed, placeNear, passing, sectorsOf, sectorsAt, stretchAt, partsOn, endNear, piecesOf, seenOf, isIn } =
   vm.compileFunction(fs.readFileSync(file, 'utf8') + '\nreturn { ' + names + ' };', [], { filename: file })();
 const near = (a, b, by = 1e-3) => assert.ok(Math.abs(a - b) <= by, a + ' is not ' + b);
 
@@ -119,4 +119,12 @@ test('what is seen of a path: the corners that show at a scale, and none that is
   assert.deepEqual(east(seenOf(pieces, 10, box(100, 200))), [[0, 600]]); // (both ends of it are out of sight)
   assert.deepEqual(east(seenOf(pieces, 10, box(650, 660))), [[600, 700]]);
   assert.deepEqual(seenOf(pieces, 10, box(1100, 1200)), []);
+});
+test('a path is in a box if any of it goes through, though no corner is there; not if it goes round a corner of it', () => {
+  const pieces = piecesOf({ km: [0, 1], lat: [0, 10], lon: [0, 10] }), box = (south, west, north, east) => ({ south, west, north, east });
+  assert.ok(isIn(pieces, box(4, 4, 6, 6)));
+  assert.ok(isIn(pieces, box(-1, -1, 11, 11)));
+  assert.ok(!isIn(pieces, box(6, 1, 9, 4)));                    // (within its bounds, but the line is not there)
+  assert.ok(!isIn(pieces, box(11, 11, 12, 12)));
+  assert.ok(isIn(piecesOf({ km: [0, 1], lat: [5, 5], lon: [0, 10] }), box(4, 4, 6, 6)));
 });
