@@ -27,7 +27,7 @@ type
 
 const
   changeTickMs = 500
-    ## how often the database is looked at while a page waits for it to change
+    ## how often the database is looked at while a page waits for it to change, or for an import to end
   changeWaitMs = 25_000
     ## how long a page is kept waiting (one that has gone is noticed when it is answered)
 
@@ -44,6 +44,11 @@ proc nextStamp(database, since: string): Future[string] {.async.} =
     last = now
     await sleepAsync(changeTickMs)
   since
+
+proc importEnded(database: string) {.async.} =
+  ## Wait while an import is running, which a worker would refuse to run beside.
+  while importRunning(database):
+    await sleepAsync(changeTickMs)
 
 proc serveForever*(
     cfg: ServerConfig,
@@ -81,6 +86,7 @@ proc serveForever*(
           let step = begin(cfg, actual, incoming)
           case step.kind
           of skWorker:
+            await importEnded(cfg.database)
             let done = await workers.run(step.args)
             r = finish(cfg, incoming, step, done)
           of skChange:

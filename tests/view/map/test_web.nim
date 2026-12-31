@@ -2,9 +2,9 @@
 ## on any free port, and asked for things over plain HTTP.  Needs a built ./build/nch-test (the
 ## `test` task builds it); without one these tests are skipped.
 
-import std/[httpclient, net, os, osproc, streams, strtabs, strutils, unittest]
+import std/[httpclient, net, options, os, osproc, streams, strtabs, strutils, unittest]
 import nimchoo/core/line
-import nimchoo/pkg/resource/db/statement
+import nimchoo/pkg/resource/db/[importing, statement]
 import nimchoo/pkg/spine/user/session
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/env
@@ -100,6 +100,15 @@ proc client(cookie = "", host = ""): HttpClient =
   if host.len > 0:
     result.headers = newHttpHeaders({"Host": host, "Cookie": "nch=" & cookie})
 
+proc sent(w: Web, path: string): Socket =
+  ## A connection on which `path` has been asked for, and the reply not read.
+  result = newSocket()
+  result.connect("localhost", Port(parseInt(w.port)))
+  result.send(
+    "GET " & path & " HTTP/1.1\r\nHost: localhost:" & w.port & "\r\nCookie: nch=" &
+      w.token & "\r\nConnection: close\r\n\r\n"
+  )
+
 template requireBuilt() =
   ## The real program is needed: `nimble test` builds it (as `build/nch-test`); a run without it fails, and says so,
   ## rather than passing these tests by skipping them.
@@ -110,13 +119,7 @@ when defined(posix):
   proc resetAfterSending(w: Web, path: string) =
     ## Ask for `path` and, before the reply, drop the connection with a reset (SO_LINGER 0): the browser that closed its
     ## tab.
-    let port = parseInt(w.port)
-    let s = newSocket()
-    s.connect("localhost", Port(port))
-    s.send(
-      "GET " & path & " HTTP/1.1\r\nHost: localhost:" & $port & "\r\nCookie: nch=" &
-        w.token & "\r\nConnection: close\r\n\r\n"
-    )
+    let s = w.sent(path)
     var l = Tlinger(l_onoff: 1, l_linger: 0)
     discard setsockopt(s.getFd, SOL_SOCKET, SO_LINGER, addr l, SockLen(sizeof(l)))
     s.close()
@@ -184,12 +187,7 @@ suite "nch map: a real server":
     let mark = c.request(w.base & "/map?data=selection").body
     check before.len > 0 and mark.len > 2
     check c.request(w.base & "/map").body.contains(mark) # (the page knows its own)
-    let waiting = newSocket()
-    waiting.connect("localhost", Port(parseInt(w.port)))
-    waiting.send(
-      "GET /changed?since=" & before & " HTTP/1.1\r\nHost: localhost:" & w.port &
-        "\r\nCookie: nch=" & w.token & "\r\nConnection: close\r\n\r\n"
-    )
+    let waiting = w.sent("/changed?since=" & before)
     check c.request(w.base & "/map?data=selection").body == mark
     let s = openSession(f.db, allFragments, access = allAccess, extensions = extensions)
     s.db.execute("delete from activity_selection where activity_id = 1")
@@ -198,6 +196,21 @@ suite "nch map: a real server":
     waiting.close()
     check c.request(w.base & "/changed?since=" & before).body != before
     check c.request(w.base & "/map?data=selection").body != mark
+    check w.stop() == 0
+
+  test "data asked for during an import come when it has ended":
+    requireBuilt()
+    let f = fixture("import")
+    let (w, _, _) = start(f.db, f.cache)
+    check w.url.len > 0
+    let running = startImport(f.db)
+    require running.isSome
+    let waiting = w.sent("/map?data=path")
+    expect TimeoutError:
+      discard waiting.recvLine(timeout = 800)
+    running.get.finish()
+    check waiting.recvLine(timeout = 10_000).contains("200")
+    waiting.close()
     check w.stop() == 0
 
   test "without the token or with the wrong Host: forbidden":
