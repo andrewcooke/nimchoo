@@ -17,6 +17,10 @@
 ## with their integrity hashes, are in `libraries.cdn` (built in, beside this file, and kept in the cache's `system/`
 ## part, where it can be edited).  The extension point `web/pages` is defined here; `map` contributes (what a
 ## view does with the web options is in `view.nim`).
+##
+## **What the pages share** is in `parts.nim`: the scripts of the panels of boxes to tick (`controls.js`), of the keys
+## and their box (`keys.js`), of following what changes in the database (`changes.js`) and of the numbers of an axis
+## (`axes.js`), which go before a page's own; the look of the panels (`panels.css`); and the theme's colours.
 
 import ../../../core/manifest
 import ./request

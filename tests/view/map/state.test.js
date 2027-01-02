@@ -2,7 +2,8 @@
 // `lines.js`).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const names = 'stateOf, keptOf, spanOf, converted, clockOf, onChange, lineStore, playedOn, markedAt';
-const source = ['places.js', 'lines.js', 'state.js'].map((f) => fs.readFileSync(path.join(__dirname, '../../../src/nimchoo/pkg/view/map', f), 'utf8'));
+const source = ['resource/web/changes.js', 'resource/web/axes.js', ...['places.js', 'lines.js', 'state.js'].map((f) => 'view/map/' + f)]
+  .map((f) => fs.readFileSync(path.join(__dirname, '../../../src/nimchoo/pkg', f), 'utf8'));
 const { stateOf, keptOf, spanOf, converted, clockOf, onChange, lineStore, playedOn, markedAt } = vm.compileFunction(source.join('\n') + '\nreturn { ' + names + ' };')();
 const things = [1, 2, 3].map((id) => ({ id })), byId = new Map(things.map((t) => [t.id, t]));
 const page = { database: 'd', things, values: [{ name: 'a' }, { name: 'b', shown: true }, { name: 'c' }] };

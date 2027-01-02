@@ -211,12 +211,6 @@ const showDiscs = onChange((paths, { starts }, cursor, inTime, over, guest) => {
 // on there, as what is drawn would change with every move); one that is not ticked is drawn meanwhile: on the map at
 // once, on the plots a moment after, so that a mouse passing down the list asks for nothing
 const lists = document.getElementById('lists'), oneOpen = [];   // (one of the lists is open at a time)
-// run a function in a while, in place of the one that is waiting (null: of none); `now()` runs that one at once
-function later(ms) {
-  let waiting = 0, next = null;
-  const now = () => { const f = next; next = null; clearTimeout(waiting); if (f) f(); };
-  return Object.assign((f) => { next = f; clearTimeout(waiting); if (f) waiting = setTimeout(now, ms); }, { now });
-}
 const [visitLater, tickLater, leaveLater] = [100, 200, 60].map(later);
 function over(t) {
   change({ over: t, visited: null });
@@ -335,34 +329,15 @@ if (!page.values.length) {                                      // (no activity 
     onPlace * metresPerPixel(map.getZoom(), latlng.lat), originalEvent.shiftKey)));
 }
 
-// --- the selection: once another is made the page is loaded again, which keeps what is set on it (`keptOf`).  The
-// server answers when the database has changed (`/changed`, web/handler.nim); whether that was the selection, the
-// program says.  Only a page that is seen waits.  With no server, for now, or one that cannot say, it asks later, and
-// less and less; to one that has another secret (`--new-token`) this page is nobody's
-const laterMs = (failures) => Math.min(60000, 3000 * 2 ** failures);
-async function follow() {
-  for (let since = '', failures = 0; ;) {
-    try {
-      if (document.hidden) await new Promise((seen) => document.addEventListener('visibilitychange', seen, { once: true }));
-      const answer = await fetch('/changed?since=' + since);
-      if (answer.status === 403) {
-        notes.set('server', ['this page is from before the server was given a new token: run `nch map` again']);
-        return say();
-      }
-      if (!answer.ok) throw new Error('HTTP ' + answer.status);
-      const stamp = await answer.text();
-      if (stamp !== since && await request(page.data.selection).then((r) => r.json()) !== selection) return location.reload();
-      since = stamp;
-      failures = 0;
-    } catch (e) { await new Promise((later) => setTimeout(later, laterMs(failures++))); }
-  }
-}
-follow();
+// --- the selection: once another is made the page is loaded again, which keeps what is set on it (`keptOf`)
+follow('map', async () => {
+  const other = await request(page.data.selection).then((r) => r.json()) !== selection;
+  if (other) location.reload();
+  return other;
+}, (why) => { notes.set('server', [why]); say(); });
 
-// --- the keys, and what the mouse does: listed in a box by `?`, until any key or a click closes it (as in the window
-// of `nch`). Those with a `run` are the keys of the page
+// --- the keys, and what the mouse does (web/keys.js)
 const panels = () => [thingList, ...sectorLists.values()].filter((l) => l);
-const keyNames = { ' ': 'space', Escape: 'Esc' };             // (the others are called what they are)
 const keys = [
   { part: 'map', key: 'click a route', does: 'compare the activities there (while some of it is faint, on the dark parts)' },
   { part: 'map', key: 'shift-click', does: 'only the attempts on the climb or segment there; again: the next' },
@@ -391,21 +366,6 @@ const keys = [
   { part: 'list', key: 'apply', does: 'only the parts of the routes on the climbs or segments ticked are dark' },
   { part: 'page', key: 'click a title', does: 'open it, or close it' },
   { part: 'page', key: 'Ctrl-R', does: 'the data as they are now (another selection is shown by itself)' },
-  { part: 'page', key: '?', does: 'the keys', run() { help.hidden = false; } }
+  { part: 'page', key: '?', does: 'the keys' }
 ];
-const help = document.getElementById('keys');
-for (const part of new Set(keys.map((k) => k.part))) {
-  help.append(Object.assign(document.createElement('h2'), { textContent: part }));
-  for (const k of keys) if (k.part === part) help.append(
-    Object.assign(document.createElement('kbd'), { textContent: k.key }), Object.assign(document.createElement('span'), { textContent: k.does }));
-}
-document.addEventListener('pointerdown', () => { help.hidden = true; }, true);
-document.addEventListener('keydown', (e) => {
-  if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.target.type === 'search') return; // (that is typed in it)
-  if (!help.hidden) { help.hidden = true; if (e.key === '?' || e.key === 'Escape') return; }
-  const key = keyNames[e.key] || e.key, k = keys.find((one) => one.run && one.key === key);
-  if (key === 'space' && ['BUTTON', 'INPUT', 'A'].includes(e.target.tagName)) return; // (it presses that)
-  if (!k || e.ctrlKey || e.metaKey || e.altKey || (e.target.tagName === 'SELECT' && e.key !== '?')) return; // (a letter chooses in a list)
-  e.preventDefault();                                           // (`/` is the browser's own search)
-  k.run();
-});
+keysOf(document.getElementById('keys'), keys);

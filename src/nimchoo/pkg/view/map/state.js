@@ -139,12 +139,3 @@ const endsOf = (part, clockFor) => ['from', 'to'].map((end) => part.on.map((o) =
   const clock = clockFor(o.thing);
   return alongAt(clock, o[end]) - alongAt(clock, o.at);
 }).filter((v) => !Number.isNaN(v)));
-
-// a function that is not run again until it is called with something else: it gives what it gave the last time
-function onChange(f) {
-  let last = null, result;
-  return (...args) => {
-    if (!last || args.length !== last.length || args.some((a, i) => a !== last[i])) { last = args; result = f(...args); }
-    return result;
-  };
-}

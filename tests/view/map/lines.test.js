@@ -1,9 +1,9 @@
 // The lines of the plots as they are worked out (`lines.js`).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
-const file = path.join(__dirname, '../../../src/nimchoo/pkg/view/map/lines.js');
+const files = ['resource/web/axes.js', 'view/map/lines.js'].map((f) => path.join(__dirname, '../../../src/nimchoo/pkg', f));
 const names = 'linesIn, clockOf, between, alongAt, kmAt, pathOf, heightAt, seconds, written, ticks';
 const { linesIn, clockOf, between, alongAt, kmAt, pathOf, heightAt, seconds, written, ticks } =
-  vm.compileFunction(fs.readFileSync(file, 'utf8') + '\nreturn { ' + names + ' };', [], { filename: file })();
+  vm.compileFunction(files.map((f) => fs.readFileSync(f, 'utf8')).join('\n') + '\nreturn { ' + names + ' };', [], { filename: 'lines.js' })();
 const a = { id: 1 }, line = (values, step = 0.1) => ({ thing: a, step, values: Float64Array.from(values) });
 
 test('the lines of a file: a step, and a value or none at each; one of no thing here is left out', () => {

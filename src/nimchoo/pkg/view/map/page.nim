@@ -9,7 +9,7 @@ import std/[json, options, sequtils, strutils]
 import ../../../core/[line, theme]
 import ../../library/templating/templating
 import ../../resource/cache/unpack
-import ../../resource/web/[libraries, pages]
+import ../../resource/web/[libraries, pages, parts]
 import ../../registry/subject/subjects
 import ./lines
 
@@ -19,8 +19,7 @@ const pageTemplate* = staticRead("page.html")
 const templateBundle* = Bundle(name: "templates/map.html", data: pageTemplate)
 const cssBundle* = Bundle(name: "templates/map.css", data: staticRead("page.css"))
 const mapScript* = [
-  fetchFrameJs,
-  staticRead("controls.js"),
+  partsScript,
   staticRead("places.js"),
   staticRead("lines.js"),
   staticRead("state.js"),
@@ -29,33 +28,13 @@ const mapScript* = [
   staticRead("map.js"),
 ].join("\n")
   ## what the page runs (`{{{script}}}`), which is the program's: not a file to edit
-const pageText* = "#222222"
-  ## the text of the page (page.css), for a colour that the theme does not give
 const pageColours* = ["route", "route+ctxt", "focus", "start", "finish"]
   ## the styles of what is drawn, inside `map`: the routes, and where they are not what is picked out; the place
   ## compared at; and the gates
 
-func hexOf(look: Look): string =
-  ## The colour of text, `#rrggbb`; the page's own if the theme gives none that is exact (the terminal's own, or one of
-  ## its palette).
-  if look.fg.kind != ckRgb:
-    return pageText
-  "#" & toHex(int(look.fg.r), 2) & toHex(int(look.fg.g), 2) & toHex(int(look.fg.b), 2)
-
 func mapColour*(theme: Theme, style: string): string =
-  ## The colour of a style of the map, "start": what the theme gives inside `map` (`map+start`, or `start` if there is
-  ## no such rule).
-  hexOf(theme.lookOf((@["map"] & style.split('+')).mapIt(anyStyle(it))))
-
-func rankColours*(theme: Theme, n: int): seq[string] =
-  ## The colours of `n` things in their order, `#rrggbb`, along the scale `rank` of the theme, inside `map`; with no
-  ## such scale, all that of a route.
-  if theme.rules.allIt("rank" notin it.names):
-    return newSeqWith(n, theme.mapColour("route"))
-  for k in 0 ..< n:
-    result.add hexOf(
-      theme.lookOf(@[anyStyle("map")] & shaded("rank", k / max(1, n - 1)))
-    )
+  ## The colour of a style of the map, "start".
+  theme.drawnColour("map", style)
 
 func pageData*(
     picks: seq[Pick],
@@ -112,6 +91,7 @@ proc renderPage*(
       libs &
         @[
           ("title", "Map of " & mappedSubject),
+          ("panels", panelsCss),
           ("css", css),
           ("page", scriptJson($page)),
           ("script", mapScript),
@@ -141,7 +121,7 @@ proc pageHtml*(
     css,
     pageData(
       picks,
-      rankColours(theme, picks.len),
+      rankColours(theme, "map", picks.len, theme.mapColour("route")),
       lines,
       pageColours.mapIt((it, theme.mapColour(it))),
       selection,

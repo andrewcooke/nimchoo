@@ -4,13 +4,16 @@ import nimchoo/pkg/library/geo/geo
 import nimchoo/pkg/library/templating/templating
 import nimchoo/pkg/library/ui/style
 import nimchoo/pkg/resource/cache/[cache, unpack]
-import nimchoo/pkg/resource/web/[libraries, pages]
+import nimchoo/pkg/resource/web/[libraries, pages, parts]
 import nimchoo/pkg/registry/subject/subjects
 import nimchoo/pkg/view/map/[lines, page]
 from nimchoo/registry import extensions
 import ../../support/env
 
 let libs = parseLibraries(librariesBundle.data).toTable
+
+proc ranked(theme: Theme, n: int): seq[string] =
+  rankColours(theme, "map", n, theme.mapColour("route"))
 
 proc page(picks: seq[Pick] = @[]): string =
   pageHtml(@[], picks)
@@ -66,17 +69,16 @@ suite "map page: the text":
     check "{{" notin h and "Cerro </script>" notin h
   test "the things are coloured in their order, along the theme's scale `rank`; with no such scale, as a route":
     let theme = parseTheme("rank+$ fg=scale(#000000, #ffffff)")
-    check rankColours(theme, 3) == @["#000000", "#808080", "#FFFFFF"]
-    check rankColours(theme, 1) == @["#000000"]
-    check rankColours(theme, 0).len == 0
-    check rankColours(
-      parseTheme("$ fg=scale(#000000, #ffffff)\nmap+route fg=#123456"), 2
-    ) == @["#123456", "#123456"]
-    check rankColours(parseTheme("rank+$ fg=#000000\nmap+rank+$ fg=#00ff00"), 1) ==
+    check ranked(theme, 3) == @["#000000", "#808080", "#FFFFFF"]
+    check ranked(theme, 1) == @["#000000"]
+    check ranked(theme, 0).len == 0
+    check ranked(parseTheme("$ fg=scale(#000000, #ffffff)\nmap+route fg=#123456"), 2) ==
+      @["#123456", "#123456"]
+    check ranked(parseTheme("rank+$ fg=#000000\nmap+rank+$ fg=#00ff00"), 1) ==
       @["#00FF00"]
     for t in builtInThemes:
       checkpoint t.name
-      check rankColours(parseTheme(t.text), 5).deduplicate.len == 5
+      check ranked(parseTheme(t.text), 5).deduplicate.len == 5
     let two = @[Pick(id: 1, name: "a"), Pick(id: 2, name: "b")]
     let h = pageHtml(@[], two, theme)
     check h.contains("\"colour\":\"#000000\"") and h.contains("\"colour\":\"#FFFFFF\"")
@@ -156,7 +158,7 @@ suite "map page: the css is a file too":
     check readFile(systemDir(top) / "templates" / "map.css") == cssBundle.data
     writeFile(systemDir(top) / "templates" / "map.css", "body { color: #123456; }\n")
     let h = page()
-    check h.contains("body { color: #123456; }") and not h.contains("height: 100%")
+    check h.contains("body { color: #123456; }") and not h.contains("#picture")
     check readFile(systemDir(top) / "templates" / "map.css") ==
       "body { color: #123456; }\n" # (still the author's)
   test "a mistake in the css template says which file":

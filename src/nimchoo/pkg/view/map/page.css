@@ -12,39 +12,6 @@ html, body { height: 100%; margin: 0; }
 /* the lists, one under another, of which one is open: as long as there is room for over the plots */
 #lists { flex: none; margin-left: auto; display: flex; flex-direction: column; align-items: stretch; gap: 10px;
          max-height: calc(100vh - 20px - var(--under)); }
-.controls { box-sizing: border-box; max-width: 40vw; max-height: 100%; min-height: 0; display: flex; flex-direction: column;
-            pointer-events: auto; background: rgba(255, 255, 255, 0.92); color: #222; font: 13px system-ui, sans-serif;
-            border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
-.controls button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
-.controls button:hover { text-decoration: underline; }
-.controls .body { padding: 0 10px 6px; overflow-y: auto; scrollbar-gutter: stable; }
-.controls section { border-top: 1px solid #ddd; padding: 5px 0; }
-.controls .item { display: flex; align-items: baseline; gap: 5px; }
-.controls .item input { margin: 0; align-self: center; flex: none; }
-/* a name, in the lists as wide as about 30 letters whatever it is; its start gives way to its end */
-.controls .name { display: flex; white-space: pre; }
-.controls .name .start { overflow: hidden; text-overflow: ellipsis; }
-.controls .name span:not(.start) { flex: none; }
-.controls .item button { flex: 1 0 auto; width: 30ch; }
-.controls .top { flex: none; display: flex; align-items: center; justify-content: space-between; }
-.controls .head { flex: 1; min-width: 0; padding: 5px 10px; display: flex; align-items: center; white-space: pre; }
-.controls .whole { flex: none; display: flex; gap: 10px; padding-right: 10px; color: #666; font-size: 12px; }
-.controls .whole label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
-.controls .whole input { margin: 0; }
-.controls .head .name { max-width: 30ch; }
-.controls-said { position: fixed; z-index: 1001; padding: 3px 8px; pointer-events: none; background: #fff; color: #222;
-                 font: 13px system-ui, sans-serif; border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
-.controls-said[hidden] { display: none; }
-.controls .colour { flex: none; align-self: center; width: 12px; height: 12px; border-radius: 2px; }
-.controls .search { flex: none; display: flex; padding: 0 10px 4px 12px; }
-.controls .search input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; appearance: none; background: none; color: inherit; font: inherit; }
-.controls .search:not(:focus-within):has(:placeholder-shown) { height: 0; padding: 0; overflow: hidden; }
-.controls .search:has([hidden]), .controls.folded .search { display: none; }
-/* (what is not found takes no room, but the list stays as wide) */
-.controls .item.unfound { height: 0; visibility: hidden; }
-/* (folded, a list is as wide as it is open, so that they are all alike and nothing moves) */
-.controls.folded { flex: none; }
-.controls.folded .body { display: block; height: 0; padding-top: 0; padding-bottom: 0; visibility: hidden; }
 #plots { left: 10px; bottom: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
          color: #222222; font: 12px system-ui, sans-serif; }
 .plot { height: 20vh; display: flex; background: rgba(255, 255, 255, 0.92); border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
@@ -82,15 +49,4 @@ html, body { height: 100%; margin: 0; }
 #player input::-moz-range-track { height: 2px; background: #bbbbbb; }
 #player input::-moz-range-progress { height: 2px; background: #666666; }
 #player span { min-width: 5ch; }
-/* the keys (?), over the page */
-#keys {
-  position: fixed; z-index: 2000; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 20px 16px;
-  display: grid; grid-template-columns: auto auto; gap: 4px 16px;
-  background: #ffffff; color: #222222; font: 13px system-ui, sans-serif;
-  border: 1px solid #cccccc; border-radius: 4px; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
-}
-#keys[hidden] { display: none; }
-#keys h2 { grid-column: 1 / -1; margin: 8px 0 0; font: bold 13px system-ui, sans-serif; color: #666666; }
-#keys kbd { font: inherit; font-weight: bold; }
-
 #caption .warning { color: #8a4b00; }
