@@ -9,28 +9,12 @@
 ## pkg/resource/db/fragment.nim (it needs `hashing`, which is a package and so may not be imported here).
 
 import std/os
-import db_connector/db_sqlite
-import ./errors
 
 {.push raises: [].}
 
-type
-  SeedProc* = proc(db: DbConn) {.nimcall, raises: [StoreError].}
-    ## Code that fills the tables of a fragment with data the program carries (the list of
-    ## places).  Run once, right after the fragment's SQL and in the same transaction.
-
-  Fragment* = object
-    name*: string ## "package/file", unique
-    sql*: string ## DDL only (data is inserted from Nim)
-    seed*: SeedProc ## nil if there is no data to put in
-    seedVersion*: string ## which data the seed puts in (a hash), part of the checksum
-
-func withSeed*(f: Fragment, seed: SeedProc, version = ""): Fragment =
-  ## The same fragment, with data to put in after its tables are made.  `version` names
-  ## the data (a hash is best): if it changes, databases made with the old data are noticed.
-  result = f
-  result.seed = seed
-  result.seedVersion = version
+type Fragment* = object
+  name*: string ## "package/file", unique
+  sql*: string ## DDL only (data is inserted from Nim)
 
 template fragment*(file: static string): Fragment =
   ## The fragment in `<file>` next to the calling source file.

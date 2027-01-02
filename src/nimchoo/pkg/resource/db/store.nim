@@ -132,8 +132,6 @@ proc apply(db: DbConn, f: Fragment) {.raises: [StoreError].} =
   try:
     execScriptAs(db, f.sql, f.ownerName)
       # (a fragment may touch only its own package's tables)
-    if not f.seed.isNil:
-      f.seed(db)
     record(db, f)
     db.execScript("commit")
     done = true

@@ -28,16 +28,6 @@ proc open(path: string, user = defaultUser): Session =
 proc count(s: Store, table: string): int =
   s.db.scalar(int, "select count(*) from " & table)
 
-var seedRuns = 0
-
-proc putSeven(db: DbConn) {.raises: [StoreError].} =
-  inc seedRuns
-  db.execute("insert into t(x) values (7)")
-
-proc failingSeed(db: DbConn) {.raises: [StoreError].} =
-  db.execute("insert into t(x) values (1)")
-  raiseStore("the seed failed")
-
 func frag(name, sqlText: string): Fragment =
   Fragment(name: name, sql: sqlText)
 
@@ -173,37 +163,6 @@ suite "database: opening and bringing the schema up to date":
       check "nch db --delete" in e.msg
     # and the unchanged one is fine
     openStore(path, @[frag("m/001.sql", "create table t(x integer);")]).close()
-
-  test "the data a seed puts in is part of the checksum, when it is given a version":
-    let plain = frag("m/001.sql", "create table t(x integer);")
-    let v1 = plain.withSeed(putSeven, "list-1")
-    let v2 = plain.withSeed(putSeven, "list-2")
-    check v1.checksum != plain.checksum and v1.checksum != v2.checksum
-    check plain.withSeed(putSeven).checksum == plain.checksum
-      # (no version: the SQL alone)
-    let path = tempDb("seedversion")
-    openStore(path, @[v1]).close()
-    openStore(path, @[v1]).close() # the same data: fine
-    try:
-      openStore(path, @[v2]).close() # other data: refused
-      check false
-    except StoreError as e:
-      check "different version of nch" in e.msg and "nch db --delete" in e.msg
-
-  test "a changed fragment that has a seed is noticed too":
-    let path = tempDb("changedseeded")
-    seedRuns = 0
-    openStore(
-      path, @[frag("m/001.sql", "create table t(x integer);").withSeed(putSeven)]
-    )
-      .close()
-    expect StoreError:
-      openStore(
-        path,
-        @[frag("m/001.sql", "create table t(x integer, z integer);").withSeed(putSeven)],
-      )
-        .close()
-    check seedRuns == 1 # (not seeded again)
 
   test "opening again changes nothing":
     let path = tempDb("again")
@@ -347,28 +306,15 @@ suite "database: opening read-only":
     check not fileExists(dir / "missing-g.db")
 
 suite "database: fragments":
-  test "a seed runs right after its fragment's SQL, once":
-    seedRuns = 0
-    let path = tempDb("seed")
-    let seeded = frag("m/001.sql", "create table t(x integer);").withSeed(putSeven)
-    openStore(path, @[seeded]).close()
-    check seedRuns == 1
-    let s = openStore(path, @[seeded]) # again: not run again
-    defer:
-      s.close()
-    check seedRuns == 1
-    check s.count("t") == 1
-    check s.db.scalar(int, "select x from t") == 7
-
-  test "a seed that fails undoes its fragment":
-    let path = tempDb("seedfail")
+  test "one that fails half way is undone":
+    let path = tempDb("half")
     expect StoreError:
       openStore(
-        path, @[frag("m/001.sql", "create table t(x integer);").withSeed(failingSeed)]
+        path, @[frag("m/001.sql", "create table t(x integer); create index i on u(x);")]
       )
         .close()
     let s = openStore(path, @[frag("m/001.sql", "create table t(x integer);")])
-      # the fragment was not recorded
+      # (it was not recorded, and its table is not there)
     defer:
       s.close()
     check s.count("t") == 0

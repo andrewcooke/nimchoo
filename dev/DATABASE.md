@@ -13,8 +13,8 @@ runs it.  How a package is made is in `dev/PACKAGES.md`; this file is the rules 
 * **The order**: `db/001-schema.sql` (SpatiaLite's metadata) first, always; then the packages in dependency order, each
   package's fragments in the order it lists them.
 * **Opening a database applies the fragments it has not had**, each in a transaction, and records each in the table
-  `fragment` (`name`, `applied_epoch`, `sha256`).  The checksum is of the fragment's whole text, comments included, and
-  of the version of the data its seed puts in (`withSeed`).
+  `fragment` (`name`, `applied_epoch`, `sha256`).  The checksum is of the fragment's whole text, comments
+  included.
 * **A database that cannot be brought up to date is refused**, and the message says to run `nch db --delete` and import
   again:
   * it has a fragment this build does not ("from a newer version of nch");
@@ -31,8 +31,8 @@ runs it.  How a package is made is in `dev/PACKAGES.md`; this file is the rules 
   (below).  SQLite cannot drop a column that has a foreign key
   or an index without rebuilding the table.
 * **Plain DDL**: the registry reads `create [virtual] table NAME` and `alter table … rename to` from the text, to know
-  who owns what (below).  Data is put in from Nim, by the fragment's seed; a seed's data has a version (a hash), which is
-  part of the checksum, so changed data is a changed fragment.
+  who owns what (below).  A fragment puts in no data: what every user starts with is given as the user
+  is made (`user/made`).
 * **A fragment touches only its own package's tables** (the authorizer checks it while the fragment runs), and a
   `references` names only tables of the package or of its `depends` (the build checks).
 * **Table names are unique across all packages** (the build says which two packages make the same one).
