@@ -1,7 +1,7 @@
-## What `ff` keeps up to date (the point `upkeep/tasks`): `impulses`, the lumps that the user's activities lack for the
-## user's impulses.  An import runs it, so that they are ready for the first view; a view whose shades or sections read
-## them (`impulse_lump`, among their `tables`) runs it first.  A user with no FTHR is told that the impulses
-## wait for one, and nothing is done: it is not a failure (an import by a user who has not set one goes on).
+## What `models` keeps up to date (the point `upkeep/tasks`): `impulses`, the lumps that the user's activities lack
+## for the user's impulses.  An import runs it, so that they are ready for the first view; a view whose shades or
+## sections read them (`impulse_lump`, among their `tables`) runs it first.  A user with no FTHR is told that the
+## impulses wait for one, and nothing is done: it is not a failure (an import by a user who has not set one goes on).
 
 import std/options
 import ../../../core/[errors, line, markup]

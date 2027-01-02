@@ -302,7 +302,7 @@ suite "modes":
     check not page.stillOpen(typed(pageDocs, ""), 3) # --frame: only the hidden worker
     check not page.positionalOpen(typed(pageDocs, "--stop"))
     check page.positionalOpen(typed(pageDocs, "--file"))
-    check not page.positionalOpen(typed(pageDocs, "ff"))
+    check not page.positionalOpen(typed(pageDocs, "models"))
 
   test "a line that names what is not there is a bug":
     expect AssertionDefect:

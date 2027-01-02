@@ -28,7 +28,7 @@
 ##   start, along its distance, and its positions (`maplines.nim`).
 ## * **A calendar frame** (`calendarframe.nim`): the days of the selected activities and the line that sums them up,
 ##   offered to `calendar/frames`.
-##   Other packages present what they know of activities themselves: `altitude` the altitude, on the map; `ff` the
+##   Other packages present what they know of activities themselves: `altitude` the altitude, on the map; `models` the
 ##   impulse (a shade of the calendar).
 ## * **A section of the summary** (`summarysection.nim`): the ride (its times, speed, the rider's totals of the values
 ##   in a ride, `Value.inRide`: its distance, elapsed time and ascent, up to it and their places among the rider's

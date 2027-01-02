@@ -11,7 +11,7 @@ import nimchoo/pkg/spine/series/step
 import nimchoo/pkg/spine/user/[made, session]
 import nimchoo/pkg/spine/user/command as userCommand
 import nimchoo/pkg/registry/subject/steps
-import nimchoo/pkg/activity/ff/[calc, command, curve, impulses, models, params]
+import nimchoo/pkg/activity/models/[calc, command, curve, impulses, models, params]
 import nimchoo/pkg/activity/tags/tag
 from nimchoo/registry import allAccess, allFragments, extensions, newAllAccess
 import ../../support/[arrays, choochoo, rooms, shims, testglobals]
@@ -94,7 +94,7 @@ suite "the impulses and the models in the database":
     let b = open(path, "bob")
     check b.models.len == 2
     b.db.execute("delete from user where name = 'bob'")
-    check b.q("select count(*) from ff_model", int) == 0 and
+    check b.q("select count(*) from model", int) == 0 and
       b.q("select count(*) from impulse", int) == 0
     b.close()
   test "a model is added, with its patterns; a name is used once, case and accents aside; bad values are refused":
@@ -134,7 +134,7 @@ suite "the impulses and the models in the database":
       s.db.insert(bob, Model(name: "x", impulse: "mine", decayD: 1))
     expect StoreError:
       s.db.execute(
-        "update ff_model set impulse_id = (select id from impulse where name = 'mine') where user_id = :bob",
+        "update model set impulse_id = (select id from impulse where name = 'mine') where user_id = :bob",
         bob = bob,
       )
   test "the steps: names, within the selection, the selection added":
@@ -351,7 +351,7 @@ proc ff(g: Globals, args: varargs[string]): int =
 proc imp(g: Globals, args: varargs[string]): int =
   runOf[Impulse](g, @args)
 
-suite "nch ff and nch impulses":
+suite "nch models and nch impulses":
   test "the tables":
     let models = startingModels()
     check table(kindOf(Model), models, @[false, false], 200).lines.mapIt(it.line.text) ==

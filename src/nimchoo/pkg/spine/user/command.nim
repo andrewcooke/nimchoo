@@ -32,7 +32,7 @@ proc usageText*(room: Room): seq[Line] =
   usageOf(commandName, headOptions, userSpec().argsDoc, room, intro, notes)
 
 func recalculated(): Line =
-  ## Said when the FTHR or the zones change: the packages that work things out from them (`ff`) do it again, by
+  ## Said when the FTHR or the zones change: the packages that work things out from them (`models`) do it again, by
   ## themselves.
   ~" (what is worked out from it is worked out again)"
 

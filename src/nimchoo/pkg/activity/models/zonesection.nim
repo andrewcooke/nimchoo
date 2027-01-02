@@ -1,13 +1,13 @@
-## The heart-rate zones of a ride, as a section of the summary of an activity (`summary/sections`): the headline is the
-## average and the highest heart rate, and how much of the active time has none, if that is long; then a table, a row a
-## zone, the hardest at the top (the user's zones, `user/zones`): the zone and a bar as long as its share of the time
-## (the longest the full width), shaded from the theme's scale `hrzone` (or its default scale), the first zone at 0 and
-## the last at 1, evenly between (`line.shaded`: a background, so the bar is spaces, and without colour it is not seen);
-## the last zone, above the last edge, only if the ride was there, then the time, the share and its range in bpm.  Each
-## row is about where the ride was in the zone (`about.About`), which the window shows on the profile and the map.
-## Worked out when shown, from the heart rate as `ff` reads it for the impulse (`impulses.heartRuns`): while the ride
-## was active, the faults of the sensor ignored (an aside says how many).  Nothing for a ride with no heart rate, or a
-## user with no FTHR.
+## The heart-rate zones of a ride, as a section of the summary of an activity (`summary/sections`): the headline is
+## the average and the highest heart rate, and how much of the active time has none, if that is long; then a table, a
+## row a zone, the hardest at the top (the user's zones, `user/zones`): the zone and a bar as long as its share of the
+## time (the longest the full width), shaded from the theme's scale `hrzone` (or its default scale), the first zone at
+## 0 and the last at 1, evenly between (`line.shaded`: a background, so the bar is spaces, and without colour it is
+## not seen); the last zone, above the last edge, only if the ride was there, then the time, the share and its range
+## in bpm.  Each row is about where the ride was in the zone (`about.About`), which the window shows on the profile
+## and the map. Worked out when shown, from the heart rate as `models` reads it for the impulse
+## (`impulses.heartRuns`): while the ride was active, the faults of the sensor ignored (an aside says how many).
+## Nothing for a ride with no heart rate, or a user with no FTHR.
 
 import std/[algorithm, math, options, strutils]
 import ../../../core/[errors, extension, ids, line, markup, tabular]

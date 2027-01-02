@@ -120,7 +120,7 @@ suite "tables: the only tables":
     const allowed = [
       "core/tabular.nim", "library/args/usage.nim", "core/logfile.nim",
       "profiling/profiling.nim", "core/inventory.nim", "calendar/calendar.nim",
-      "core/line.nim", "ff/zonesection.nim", "altitude/drawing.nim",
+      "core/line.nim", "models/zonesection.nim", "altitude/drawing.nim",
     ]
     var found: seq[string]
     for s in sources("src"):

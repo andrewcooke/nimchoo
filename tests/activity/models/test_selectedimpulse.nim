@@ -6,7 +6,7 @@ import nimchoo/core/[extension, globals, line]
 import nimchoo/pkg/resource/db/[sqltext, statement]
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/subject/values
-import nimchoo/pkg/activity/ff/[curve, impulses, kept, models, selectedimpulse]
+import nimchoo/pkg/activity/models/[curve, impulses, kept, models, selectedimpulse]
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[env, rideworld, shims]
 
@@ -70,10 +70,10 @@ suite "ff: a ride's impulse is the same wherever it is shown":
       ]
 
     s.db.execute(
-      "insert into ff_model_pattern(model_id, pattern) values (:m, 'x:yes')", m = m.id
+      "insert into model_pattern(model_id, pattern) values (:m, 'x:yes')", m = m.id
     )
     check added().allIt(abs(it - listed) < 1e-9)
     s.db.execute(
-      "update ff_model_pattern set pattern = 'x:no' where model_id = :m", m = m.id
+      "update model_pattern set pattern = 'x:no' where model_id = :m", m = m.id
     )
     check added() == @[0.0, 0.0] # (the model does not count it)

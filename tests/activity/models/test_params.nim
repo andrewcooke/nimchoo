@@ -3,7 +3,7 @@ import nimchoo/core/line
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/editable/editable
 import nimchoo/pkg/registry/subject/steps
-import nimchoo/pkg/activity/ff/[calc, curve, models, params]
+import nimchoo/pkg/activity/models/[calc, curve, models, params]
 import nimchoo/pkg/activity/tags/tag
 
 proc action(T: typedesc[Named], args: varargs[string]): Action[T] =
@@ -17,7 +17,7 @@ proc ofModels(args: varargs[string]): Parsed[Params[Model]] =
 proc ofImpulses(args: varargs[string]): Parsed[Params[Impulse]] =
   parseArgs(Impulse, @args)
 
-suite "nch ff and nch impulses: the command line":
+suite "nch models and nch impulses: the command line":
   test "no arguments: the selection; --names and --all are the criteria, with the steps":
     check action(Model).kind == akList and action(Impulse).names.len == 0
     let p = ofModels("--names", "cycling:*", "run", "--within", "--select").params

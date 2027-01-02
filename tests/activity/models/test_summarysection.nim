@@ -5,7 +5,7 @@ import nimchoo/core/[extension, globals, line]
 import nimchoo/pkg/resource/db/statement
 import nimchoo/pkg/spine/user/session
 import nimchoo/pkg/registry/upkeep/upkeep
-import nimchoo/pkg/activity/ff/[curve, kept, models]
+import nimchoo/pkg/activity/models/[curve, kept, models]
 import nimchoo/pkg/activity/tags/tag
 import nimchoo/pkg/view/summary/sections
 from nimchoo/registry import allAccess, allFragments, extensions

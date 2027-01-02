@@ -1,4 +1,4 @@
-## The command lines of `nch impulses` and `nch ff`, parsed, and the declarations of an impulse and of a model as
+## The command lines of `nch impulses` and `nch models`, parsed, and the declarations of an impulse and of a model as
 ## editable types (`editable`), from which the options, the parse and the tables are made.  The modes and the steps are
 ## the same for both.  Pure.
 

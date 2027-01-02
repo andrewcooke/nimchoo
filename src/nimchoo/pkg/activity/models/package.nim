@@ -6,15 +6,16 @@
 ##   all of them).  Any number of models use an impulse, and go with it.  Both belong to a user, who starts with the
 ##   impulse `default` and the models `fitness` and `fatigue` (`startingImpulse`, `startingModels`; the point
 ##   `user/made`), which are then like any other.
-## * **`nch impulses` and `nch ff`** manage them as editable types (`editable`; `params.kindOf`): `--add NAME` copies
+## * **`nch impulses` and `nch models`** manage them as editable types (`editable`; `params.kindOf`): `--add NAME`
+## copies
 ##   `--base NAME` and then the values given (with no `--base`, every value is given), `--edit NAME` changes values or
 ##   the name, `--delete` deletes what is listed.  The two commands are the same code (`command`), for either type.  A
 ##   name is written and matched as a tag is (`tags`), but is not one.  What is given is kept for the next database
 ##   (`keep`).
 ## * **The selections** follow the steps of `subject/steps`, `--names` their criteria.  The first selected impulse, by
 ##   name, is the one that a ride's impulse is shown by: the value `impulse` of the activities (`heartvalues.nim`) and
-##   `nch calendar --shade impulse` (`selectedimpulse.nim`).  The models selection is a subject's, called `ff` in the
-##   views (`subject.nim`).  The calendar's shades `fitness`, `fatigue` and `form` are of the models with those names
+##   `nch calendar --shade impulse` (`selectedimpulse.nim`).  The models selection is a subject's
+##   (`subject.nim`).  The calendar's shades `fitness`, `fatigue` and `form` are of the models with those names
 ##   (`calendarshades.nim`).
 ## * It offers two sections of the summary of an activity: `ff` (`summarysection.nim`), the ride's impulse, and every
 ##   model after it; and `zones` (`zonesection.nim`), the time its heart rate spent in each of the user's zones, worked
@@ -33,7 +34,7 @@
 ##   at a limit is in the zone above it (`zones.limits`), so that with the same FTHR and zones the time in each is a
 ##   Garmin's to a minute or so.
 ##
-## The tables (`impulse`, `impulse_lump`, `ff_model`, `ff_model_pattern`) are this package's.
+## The tables (`impulse`, `impulse_lump`, `model`, `model_pattern`) are this package's.
 
 import ../../../core/[extension, manifest]
 import ../../spine/user/made
@@ -62,7 +63,7 @@ const package* = Package(
     "importer", "selection", "subject", "summary", "tags", "ui", "upkeep", "user",
   ],
   fragments: @[fragment("001-schema.sql")],
-    # impulse, impulse_lump, ff_model, ff_model_pattern
+    # impulse, impulse_lump, model, model_pattern
   commands: @[
     CommandDecl(
       name: commandOf(Model),

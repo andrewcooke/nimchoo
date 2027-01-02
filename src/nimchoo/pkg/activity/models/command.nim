@@ -1,6 +1,7 @@
-## `nch impulses` and `nch ff`: a user's impulses (named ways to work out the training impulse of a ride: calc.nim) and
-## models (the curves that impulses add up to: curve.nim).  Both are editable types (`editable`: listed by name, added,
-## edited, deleted) with a selection that follows the steps of `subject/steps`, so what the commands do is written once.
+## `nch impulses` and `nch models`: a user's impulses (named ways to work out the training impulse of a ride:
+## calc.nim) and models (the curves that impulses add up to: curve.nim).  Both are editable types (`editable`: listed
+## by name, added, edited, deleted) with a selection that follows the steps of `subject/steps`, so what the commands
+## do is written once.
 
 import std/[options, sequtils, strformat, strutils, tables]
 import ../../../core/[ask, errors, globals, line, logfile, markup, modes]
@@ -25,7 +26,7 @@ proc argsOf*[T: Named](g: Globals): ArgsDoc {.nimcall, raises: [].} =
 func opening(T: typedesc[Named]): Line =
   ## What the things are.
   when T is Impulse:
-    ~"show the impulses selection.  an impulse is a named way to work out how much a ride trained you, from its heart rate: the sum over the ride of ((zone - ZERO) / (ONE - ZERO)) ^ GAMMA.  the first selected, by name, is the one that rides are listed, sorted and shaded by.  a model (`nch ff`) adds up the impulses of the rides.  everyone starts with one, `default`, selected, which can be edited or deleted like any other; each user has their own."
+    ~"show the impulses selection.  an impulse is a named way to work out how much a ride trained you, from its heart rate: the sum over the ride of ((zone - ZERO) / (ONE - ZERO)) ^ GAMMA.  the first selected, by name, is the one that rides are listed, sorted and shaded by.  a model (`nch models`) adds up the impulses of the rides.  everyone starts with one, `default`, selected, which can be edited or deleted like any other; each user has their own."
   else:
     ~"show the models selection.  a model is a curve over time: the average impulse a day of the rides that count (by their tags), each ride fading away with the decay time.  any number of models can use an impulse (`nch impulses`), with different decay times or tags.  everyone starts with two, selected, which can be edited or deleted like any other: `fitness` (42 days) and `fatigue` (7 days), which the calendar's shades are of.  each user has their own."
 
@@ -256,7 +257,7 @@ proc delete[T: Named](
   exitOk
 
 proc runOf*[T: Named](g: Globals, args: seq[string]): int {.nimcall, raises: [].} =
-  ## Entry point for `nch impulses ARGS` and `nch ff ARGS`; returns the exit status.
+  ## Entry point for `nch impulses ARGS` and `nch models ARGS`; returns the exit status.
   let parsed = parseArgs(T, args)
   case parsed.kind
   of pkHelp:

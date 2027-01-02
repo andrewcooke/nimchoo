@@ -70,7 +70,7 @@ suite "serve pages: the failures every page command says the same way":
   test "a page that cannot be made or written is a failure of the command":
     let g = Globals(offline: true)
     check templateFailure(g, "nch map", "no value for x (line 3)") == exitFailure
-    check cannotWrite(g, "nch ff", "/nowhere") == exitFailure
+    check cannotWrite(g, "nch models", "/nowhere") == exitFailure
 
 suite "serve pages: JSON in a script":
   test "nothing in a value can end the script or open a comment, and the JSON reads the same":

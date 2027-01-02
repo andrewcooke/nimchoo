@@ -1,5 +1,5 @@
-## Completing the name of an impulse or a model (`nch ff --edit NAME`): the user's whose names start with what has been
-## typed.
+## Completing the name of an impulse or a model (`nch models --edit NAME`): the user's whose names start with what has
+## been typed.
 
 import ../../../core/[errors, globals]
 import ../../resource/db/[prefix, sqltext, statement]
@@ -27,4 +27,4 @@ proc completeImpulses*(
 
 proc completeModels*(g: Globals, typed: string): seq[string] {.raises: [StoreError].} =
   ## The names of the user's models that start with `typed`, in order.
-  complete(g, "ff_model", typed)
+  complete(g, "model", typed)

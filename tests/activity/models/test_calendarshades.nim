@@ -51,7 +51,7 @@ suite "the shades and frames of one model: what they need":
     let ivs: seq[Interval] = @[(1535300000'i64, 1535400000'i64)]
     for sh in extensions.get(calendarShadePoint):
       check prepared(sh, s).mapIt(it.plainText).anyIt("wait for an FTHR" in it)
-    s.db.execute("delete from ff_model")
+    s.db.execute("delete from model")
     s.db.execute("update impulse set selected = 0")
     for sh in extensions.get(calendarShadePoint):
       let got = sh.make(s, ivs)
@@ -69,7 +69,7 @@ suite "the shades and frames of one model: what they need":
         check said ==
           @[
             "there is no model called " & sh.name &
-              ", so it cannot be shown (see `nch ff --all`)"
+              ", so it cannot be shown (see `nch models --all`)"
           ]
   test "form is fitness less fatigue":
     let w = world("form")

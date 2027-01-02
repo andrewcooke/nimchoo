@@ -17,7 +17,7 @@ create table impulse (
 
 -- The models: each a curve, what one of the user's impulses adds up to over the rides, each fading away with the
 -- decay time (see curve.nim).  Any number may be made from an impulse, and they go with it.
-create table ff_model (
+create table model (
   id integer primary key,
   user_id integer not null references user(id) on delete cascade,
   name text not null,
@@ -29,13 +29,13 @@ create table ff_model (
   foreign key (user_id, impulse_id) references impulse(user_id, id) on delete cascade) strict;
 
 -- A foreign key needs an index of its own.
-create index ff_model_impulse on ff_model(user_id, impulse_id);
+create index model_impulse on model(user_id, impulse_id);
 
 -- Which activities count in a model: those with a tag matching every pattern (as `--tags` of
 -- `nch activities` matches; folded, as a tag is).  A model with none
 -- counts every activity.
-create table ff_model_pattern (
-  model_id integer not null references ff_model(id) on delete cascade,
+create table model_pattern (
+  model_id integer not null references model(id) on delete cascade,
   pattern text not null,
   primary key (model_id, pattern)) strict, without rowid;
 

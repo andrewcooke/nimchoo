@@ -19,7 +19,6 @@
 ## * `db <pkg/resource/db/package.html>`_ - The database: opening it, its schema as fragments, and the statements that touch it.
 ## * `download <pkg/resource/download/package.html>`_ - Fetching what the program needs from the network, the only place it does so.
 ## * `editable <pkg/library/editable/package.html>`_ - Editable objects: one shared piece for the named things made by hand (models; landmarks, users).
-## * `ff <pkg/activity/ff/package.html>`_ - Fitness and fatigue: a user's impulses, what they give for each ride, and the models made from them.
 ## * `fit <pkg/format/fit/package.html>`_ - FIT files: the decoder, and the profile that says what the fields mean.
 ## * `fold <pkg/library/fold/package.html>`_ - Comparing text without regard to case or accents.
 ## * `geo <pkg/library/geo/package.html>`_ - Flat geometry for rides, in metres.
@@ -29,6 +28,7 @@
 ## * `log <pkg/resource/log/package.html>`_ - Reading the log.
 ## * `lookup <pkg/library/lookup/package.html>`_ - Table lookups that have to succeed (`must()`, `mustMut()`).
 ## * `map <pkg/view/map/package.html>`_ - The map: a view of the selected activities, with plots of their values along the way.
+## * `models <pkg/activity/models/package.html>`_ - Fitness and fatigue: a user's impulses, what they give for each ride, and the models made from them.
 ## * `names <pkg/reference/names/package.html>`_ - Names for places: GeoNames features, and the author's own landmarks.
 ## * `near <pkg/library/near/package.html>`_ - `--from`, `--near` and `--radius`: where a thing is, for the commands that search by place.
 ## * `profiling <pkg/library/profiling/package.html>`_ - Timers for finding out where a long job spends its time.
@@ -65,7 +65,7 @@ import ./pkg/activity/activities/package as pkgActivities
 import ./pkg/activity/altitude/package as pkgAltitude
 import ./pkg/activity/bests/package as pkgBests
 import ./pkg/activity/climbs/package as pkgClimbs
-import ./pkg/activity/ff/package as pkgFf
+import ./pkg/activity/models/package as pkgModels
 import ./pkg/activity/ranks/package as pkgRanks
 import ./pkg/activity/sectors/package as pkgSectors
 import ./pkg/activity/segments/package as pkgSegments
@@ -145,11 +145,11 @@ const packages*: seq[Registered] = inDependencyOrder(
       staticRead("pkg/activity/climbs/package.nim"),
     ),
     registered(
-      "ff",
-      pkgFf.package,
+      "models",
+      pkgModels.package,
       pgkActivity,
-      "src/nimchoo/pkg/activity/ff/",
-      staticRead("pkg/activity/ff/package.nim"),
+      "src/nimchoo/pkg/activity/models/",
+      staticRead("pkg/activity/models/package.nim"),
     ),
     registered(
       "ranks",

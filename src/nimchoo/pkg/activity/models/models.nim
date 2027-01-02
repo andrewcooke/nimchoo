@@ -15,7 +15,7 @@ import ./[calc, curve]
 type Named* = Impulse | Model ## what has a name, and belongs to a user
 
 func tableOf(T: typedesc[Named]): string =
-  when T is Impulse: "impulse" else: "ff_model"
+  when T is Impulse: "impulse" else: "model"
 
 # Which ones: a condition on the table, as `t`.
 
@@ -69,7 +69,7 @@ proc load*(
   ## The user's models, by name.
   let q =
     sqlOf(
-      "select t.id, t.name, t.selected, i.name, t.decay_d from ff_model t join impulse i on i.id = t.impulse_id where t.user_id = :user and "
+      "select t.id, t.name, t.selected, i.name, t.decay_d from model t join impulse i on i.id = t.impulse_id where t.user_id = :user and "
     )
     .with("user", user) & which & sqlOf(byName)
   for (id, name, selected, impulse, decayD) in db.query(
@@ -80,7 +80,7 @@ proc load*(
     )
     for p in db.query(
       string,
-      "select pattern from ff_model_pattern where model_id = :id order by pattern",
+      "select pattern from model_pattern where model_id = :id order by pattern",
       id = id,
     ):
       m.patterns.add TagPattern(p) # (checked when it was written)
@@ -105,10 +105,10 @@ proc modelsOf*(
 proc writePatterns(
     db: DbConn, id: ModelId, patterns: seq[TagPattern]
 ) {.raises: [StoreError].} =
-  db.execute("delete from ff_model_pattern where model_id = :id", id = id)
+  db.execute("delete from model_pattern where model_id = :id", id = id)
   for p in patterns:
     db.execute(
-      "insert or ignore into ff_model_pattern(model_id, pattern) values (:id, :pattern)",
+      "insert or ignore into model_pattern(model_id, pattern) values (:id, :pattern)",
       id = id,
       pattern = $p,
     )
@@ -134,7 +134,7 @@ proc insert*(db: DbConn, user: UserId, m: Model) {.raises: [StoreError].} =
   ## Add a model (its id is ignored).  Raises StoreError if the name is taken, a value is bad, or the user has no
   ## impulse of that name.
   db.execute(
-    "insert into ff_model(user_id, name, folded, selected, impulse_id, decay_d) values (:user, :name, :folded, :selected, " &
+    "insert into model(user_id, name, folded, selected, impulse_id, decay_d) values (:user, :name, :folded, :selected, " &
       itsImpulse & ", :decay)",
     user = user,
     name = m.name,
@@ -163,7 +163,7 @@ proc update*(db: DbConn, user: UserId, old, i: Impulse) {.raises: [StoreError].}
 proc update*(db: DbConn, user: UserId, old, m: Model) {.raises: [StoreError].} =
   ## Change the model `old` (by its id) to `m`.
   db.execute(
-    "update ff_model set name = :name, folded = :folded, impulse_id = " & itsImpulse &
+    "update model set name = :name, folded = :folded, impulse_id = " & itsImpulse &
       ", decay_d = :decay where id = :id",
     id = old.id,
     user = user,

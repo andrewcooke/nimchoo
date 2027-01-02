@@ -35,7 +35,7 @@ proc given(db: string): seq[string] =
     "select u.name || ' impulse ' || i.name || ' ' || gamma from impulse i join user u on u.id = i.user_id order by 1"
   )
   result.add all(
-    "select u.name || ' model ' || m.name || ' ' || i.name || ' ' || decay_d from ff_model m join impulse i on i.id = m.impulse_id join user u on u.id = m.user_id order by 1"
+    "select u.name || ' model ' || m.name || ' ' || i.name || ' ' || decay_d from model m join impulse i on i.id = m.impulse_id join user u on u.id = m.user_id order by 1"
   )
   result.add all(
     "select f.name || ' ' || a.retired from activity_all a join file f on f.id = a.file_id order by 1"
@@ -54,10 +54,10 @@ suite "what was given by hand":
     check nch(db, "users", "--edit", "default", "--fthr", "154") == exitOk
     check nch(db, "landmarks", "--add", "Here", "--at", "-33.4,-70.6", "--size", "2km") ==
       exitOk
-    check nch(db, "ff", "--edit", "fitness", "--decay", "50d") == exitOk
-    check nch(db, "ff", "--add", "mine", "--base", "fitness", "--tags", "sport:*") ==
+    check nch(db, "models", "--edit", "fitness", "--decay", "50d") == exitOk
+    check nch(db, "models", "--add", "mine", "--base", "fitness", "--tags", "sport:*") ==
       exitOk
-    check nch(db, "ff", "--names", "fatigue", "--delete", "-y") == exitOk
+    check nch(db, "models", "--names", "fatigue", "--delete", "-y") == exitOk
     check nch(db, "activities", "--paths", "twin.fit", "--retire") == exitOk
     check nch(db, "tags", "--all", "--add", "hard", "wet") == exitOk
     check nch(db, "tags", "--names", "sport:*", "--delete", "-y") == exitOk
@@ -65,7 +65,8 @@ suite "what was given by hand":
     check nch(db, "impulses", "--edit", "default", "--rename", "hard", "--gamma", "2.5") ==
       exitOk # (what every user starts with, and the models made from it follow)
     check nch(db, "users", "--add", "bob") == exitOk
-    check nch(db, "--user", "bob", "ff", "--add", "week", "--base", "fatigue") == exitOk
+    check nch(db, "--user", "bob", "models", "--add", "week", "--base", "fatigue") ==
+      exitOk
     let before = given(db)
     check before.filterIt(" impulse " in it or " model " in it) ==
       @[
@@ -92,7 +93,8 @@ suite "what was given by hand":
     check nch(db, "tags", "--all", "--add", "hard") == exitOk
     check nch(db, "tags", "--names", "hard", "--delete", "-y") == exitOk
     check nch(db, "impulses", "--add", "mine", "--base", "default") == exitOk
-    check nch(db, "ff", "--add", "mine", "--impulse", "mine", "--decay", "9d") == exitOk
+    check nch(db, "models", "--add", "mine", "--impulse", "mine", "--decay", "9d") ==
+      exitOk
     check nch(db, "impulses", "--names", "mine", "--delete", "-y") == exitOk
     check nch(db, "landmarks", "--add", "Here", "--at", "-33.4,-70.6") == exitOk
     check nch(db, "landmarks", "--names", "here", "--delete", "-y") == exitOk

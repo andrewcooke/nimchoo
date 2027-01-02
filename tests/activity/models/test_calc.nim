@@ -2,7 +2,7 @@ import std/[math, options, sequtils, unittest]
 import nimchoo/pkg/library/ride/stretch
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/spine/user/zones
-import nimchoo/pkg/activity/ff/calc
+import nimchoo/pkg/activity/models/calc
 
 proc near(a, b: float, eps = 1e-9): bool =
   abs(a - b) <= eps

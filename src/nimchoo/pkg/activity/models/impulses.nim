@@ -108,8 +108,8 @@ proc calculateMissing*(
       result.faults.add (id, flat, spikes)
 
 const counted = """impulse_lump l join activity a on a.id = l.activity_id
-    where l.impulse_id = (select impulse_id from ff_model where id = :model)
-      and not exists (select 1 from ff_model_pattern p where p.model_id = :model
+    where l.impulse_id = (select impulse_id from model where id = :model)
+      and not exists (select 1 from model_pattern p where p.model_id = :model
         and not exists (select 1 from tagged t where t.activity_id = a.id and t.tag glob p.pattern))"""
   ## the lumps `l` of the activities `a` that the model counts (those with a tag matching each of its patterns), as what
   ## follows `from`, ending in a `where` that more may follow with `and`
@@ -173,8 +173,7 @@ const
     ## shade
   modelTables* =
     impulseTables &
-    @["ff_model", "ff_model_pattern", "tagged"]
-      ## what is read to show the curves of models
+    @["model", "model_pattern", "tagged"] ## what is read to show the curves of models
 
 proc ensureImpulses*(st: Session): seq[Line] {.raises: [StoreError].} =
   ## Work out the lumps the user's activities lack for each of the user's impulses, in one transaction; what to say of

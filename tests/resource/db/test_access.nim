@@ -140,7 +140,7 @@ suite "access: fragments":
     execScriptAs(
       s.db,
       "create temp trigger t1 after update of fthr_bpm on user_profile begin select 1; end",
-      "ff",
+      "models",
     )
     var why = ""
     try:

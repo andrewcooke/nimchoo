@@ -41,12 +41,12 @@ import ./activity/climbs/test_imported as climbsImported
 import ./activity/climbs/test_kept as climbsKept
 import ./activity/climbs/test_params as climbsParams
 import
-  ./activity/ff/[
+  ./activity/models/[
     test_calc, test_calendarshades, test_curve, test_impulses, test_selectedimpulse,
     test_summarysection, test_zonesection,
   ]
-import ./activity/ff/test_completion as ffCompletion
-import ./activity/ff/test_params as ffParamsTest
+import ./activity/models/test_completion as modelsCompletion
+import ./activity/models/test_params as modelsParamsTest
 import ./activity/ranks/[test_places, test_ranks]
 import
   ./activity/sectors/[

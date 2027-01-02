@@ -1,7 +1,7 @@
 import std/[math, options, unittest]
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/spine/user/zones
-import nimchoo/pkg/activity/ff/[calc, curve]
+import nimchoo/pkg/activity/models/[calc, curve]
 
 proc near(a, b: float, eps = 1e-9): bool =
   abs(a - b) <= eps

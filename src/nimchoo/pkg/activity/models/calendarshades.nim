@@ -17,8 +17,9 @@ proc makeCurve(
   ## The model called `name`; a warning if there is none.
   let m = find(st.db, st.userId, Model, name)
   if m.isNone:
-    result.warnings =
-      @[~"there is no model called {name}, so it cannot be shown (see `nch ff --all`)"]
+    result.warnings = @[
+      ~"there is no model called {name}, so it cannot be shown (see `nch models --all`)"
+    ]
     return
   result.label = name
   result.values = curveAt(lumpsOf(st.db, m.get), m.get.decayD, intervals.mapIt(it.t1))
@@ -55,7 +56,7 @@ proc contributions*(): seq[Contribution] =
     makeCurve(st, intervals, fatigueName)
 
   @[
-    shade(fitnessName, ~"the model `fitness` (see `nch ff`)", fitness),
+    shade(fitnessName, ~"the model `fitness` (see `nch models`)", fitness),
     shade(fatigueName, ~"the model `fatigue`", fatigue),
     shade("form", ~"form: fitness less fatigue", makeForm),
   ]

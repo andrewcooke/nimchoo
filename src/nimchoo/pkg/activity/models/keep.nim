@@ -15,7 +15,7 @@ import ./[calc, curve, models]
 
 func commandOf*(T: typedesc[Named]): string =
   ## What the user types after `nch` for them.
-  when T is Impulse: "impulses" else: "ff"
+  when T is Impulse: "impulses" else: "models"
 
 func exactNumber(x: float): string =
   ## As it can be read back, the same: "42", "0.1".

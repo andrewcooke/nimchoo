@@ -88,8 +88,8 @@ func flatReadings(readings: openArray[(UnixTime, int)]): seq[bool] =
       marked = hi
 
 func believedHeart*(readings: openArray[(UnixTime, int)]): BelievedHeart =
-  ## The heart rate without the faults of the sensor, which leave gaps (`ff` counts a gap as nothing): a stretch that
-  ## does not change, then a reading far from the median of those near it (of the readings left).
+  ## The heart rate without the faults of the sensor, which leave gaps (`models` counts a gap as nothing): a stretch
+  ## that does not change, then a reading far from the median of those near it (of the readings left).
   let flat = flatReadings(readings)
   var rest: seq[(UnixTime, int)]
   for k, r in readings:

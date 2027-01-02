@@ -61,7 +61,7 @@ proc clearZones*(st: Store, id: UserId) {.raises: [StoreError].} =
 
 proc setZones*(st: Store, id: UserId, z: Zones) {.raises: [StoreError].} =
   ## The user's zones in place of those they had (inside the caller's write transaction); nothing written if they are
-  ## the same (writing them deletes the user's impulses: `ff`'s triggers).
+  ## the same (writing them deletes the user's impulses: `models`'s triggers).
   if zonesOf(st.db, id) == z:
     return
   clearZones(st, id)

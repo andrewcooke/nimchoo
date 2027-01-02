@@ -4,7 +4,7 @@ import std/[options, sequtils, strutils, unittest]
 import nimchoo/core/[extension, line, tabular]
 import nimchoo/pkg/resource/db/[statement, store]
 import nimchoo/pkg/spine/user/[profile, session, zones]
-import nimchoo/pkg/activity/ff/zonesection
+import nimchoo/pkg/activity/models/zonesection
 import nimchoo/pkg/view/summary/[blocks, sections]
 from nimchoo/registry import allAccess, allFragments, extensions
 import ../../support/[env, pieces, rideworld]

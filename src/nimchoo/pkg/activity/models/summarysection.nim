@@ -92,10 +92,9 @@ proc contribution*(): Contribution =
     SummarySection(
       subject: "activities",
       name: "ff",
-      tables: @[
-        "activity", "tagged", "impulse", "impulse_lump", "ff_model", "ff_model_pattern"
-      ],
-      summary: ~"the ride's impulse, and what it did to each model (see `nch ff`)",
+      tables:
+        @["activity", "tagged", "impulse", "impulse_lump", "model", "model_pattern"],
+      summary: ~"the ride's impulse, and what it did to each model (see `nch models`)",
       read: read,
     ),
   )

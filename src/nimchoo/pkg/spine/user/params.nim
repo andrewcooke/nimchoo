@@ -139,7 +139,7 @@ func userSpec*(): Spec[Raw] =
         Raw,
         ["--zones"],
         "PCT,PCT...",
-        ~"the upper limits of the user's heart-rate zones, all but the last, as percentages of their threshold heart rate: {minEdges} to {maxEdges} of them, so {minEdges + 1} to {maxEdges + 1} zones (default {showZones(defaultZones)}: British Cycling's six).  Training impulse is worked out from them (`nch ff`: a model's `zero` and `one` are zones).",
+        ~"the upper limits of the user's heart-rate zones, all but the last, as percentages of their threshold heart rate: {minEdges} to {maxEdges} of them, so {minEdges + 1} to {maxEdges + 1} zones (default {showZones(defaultZones)}: British Cycling's six).  Training impulse is worked out from them (`nch models`: a model's `zero` and `one` are zones).",
         body = (
           block:
             p.zones = parseZones(value)

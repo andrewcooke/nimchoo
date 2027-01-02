@@ -1,6 +1,7 @@
 ## Bringing the climbs up to date: for every activity not yet looked at, in the order of their start times (all users
-## together, so that the catalogue does not depend on whose rides came first), find the climbs in it, and make each that
-## is not a stored sector again a sector.  Done when a command wants the climbs (as `ff` does for impulses), and kept.
+## together, so that the catalogue does not depend on whose rides came first), find the climbs in it, and make each
+## that is not a stored sector again a sector.  Done when a command wants the climbs (as `models` does for impulses),
+## and kept.
 ##
 ## The rides are matched to the sectors first (`sectors`, the task `efforts`), so a ride's efforts say which stored
 ## sectors it went over: a climb found on one of them is that sector again.  A new sector is matched, as it is made,

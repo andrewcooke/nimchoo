@@ -11,11 +11,11 @@
 ##   `Session` converts to a `Store`, so only code that needs the user says `Session`.
 ## * `nch users` is a command of this package: make, rename, set the FTHR and zones of users, choose the default,
 ##   delete.  A user's name is the key for `--user`, and users are never made by accident (`--add`).  Changing an FTHR
-##   or the zones makes `ff` work its impulses out again, by a trigger of its own.
+##   or the zones makes `models` work its impulses out again, by a trigger of its own.
 ## * The extension point `user/has`: the packages whose data hangs off a user contribute a count with its name
 ##   (`importer`: the activities).  `nch users` shows each as a column and says them when it asks before a delete.
 ## * The extension point `user/made`: the packages that keep something for each user contribute what a new user starts
-##   with (`ff`: an impulse and two models).  Every user is made by `made.makeUser`, which sets it up.
+##   with (`models`: an impulse and two models).  Every user is made by `made.makeUser`, which sets it up.
 
 import ../../../core/manifest
 import ./[command, has, made]
