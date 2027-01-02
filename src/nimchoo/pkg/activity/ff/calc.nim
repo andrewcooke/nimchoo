@@ -10,7 +10,7 @@
 ## `readStretches`) is the integral of that over the time the readings cover, kept as one lump at its centre (the time
 ## weighted by the impulse).  Fitness and fatigue are then exact sums of decaying lumps: measured against an impulse
 ## worked out by the minute, the largest difference in a day-end's fatigue over the author's history is 0.1.  The unit
-## is the Python original's: the impulse "per 10 seconds" (an effort at the model's `one` for 10 seconds is 1: the top
+## is the Python original's: the impulse "per 10 seconds" (an effort at the impulse's `one` for 10 seconds is 1: the top
 ## of six zones, by default).  The original works on a 10-second grid for the sake of pandas; this integrates exactly,
 ## so an irregular recording interval has no effect.
 
@@ -20,7 +20,6 @@ import ../../library/ride/stretch
 import ../../library/time/time
 import ../../library/ui/about
 import ../../spine/user/zones
-import ../tags/tag
 
 {.push raises: [].}
 
@@ -35,15 +34,11 @@ type
     ## readings of the heart rate (beats per minute) with no pause or gap within a run (made by `runsOf`): in each, the
     ## time goes up, by `maxGapS` at most
 
-  Model* = object
-    id*: ModelId
+  Impulse* = object ## a way to work out the impulse: its name, and its variables
+    id*: ImpulseId
     name*: string
+    selected*: bool
     gamma*, zero*, one*: float
-    fitnessDecayD*, fatigueDecayD*: float
-    fitnessScale*, fatigueScale*: float
-      ## the weights of the curves in form: `fitnessScale * fitness - fatigueScale * fatigue`
-    patterns*: seq[TagPattern]
-      ## the activities that count: those with a tag matching every one (none: all of them)
 
   Stretch* = tuple[startT, endT: int64]
     ## a stretch of riding: its first and last second (Unix seconds, plain: arithmetic)
@@ -51,33 +46,20 @@ type
   Lump* = tuple[t: int64, value: float]
     ## an impulse counted at one instant (Unix seconds)
 
-func defaultModel*(): Model =
-  ## The program's model, `default`: the values the original uses.  Made at a rebuild, and selected for a new user.
-  Model(
-    name: "default",
-    gamma: 2,
-    zero: 1,
-    one: 6,
-    fitnessDecayD: 42,
-    fatigueDecayD: 7,
-    fitnessScale: 1,
-    fatigueScale: 5,
-  )
+func startingImpulse*(): Impulse =
+  ## The impulse a new user is given: the values the original uses.
+  Impulse(name: "default", selected: true, gamma: 2, zero: 1, one: 6)
 
-func sameImpulse*(a, b: Model): bool =
-  ## Whether the two give the same impulses (the decays, the scales and the patterns do not change them).
+func sameValues*(a, b: Impulse): bool =
+  ## Whether the two give the same lumps.
   a.gamma == b.gamma and a.zero == b.zero and a.one == b.one
 
-func problem*(m: Model): Option[string] =
-  ## Why a model cannot be used (none if it can).
-  if not (m.gamma > 0):
+func problem*(i: Impulse): Option[string] =
+  ## Why an impulse cannot be used (none if it can).
+  if not (i.gamma > 0):
     return some("gamma must be above 0")
-  if not (m.zero < m.one):
+  if not (i.zero < i.one):
     return some("zero must be less than one")
-  if not (m.fitnessDecayD > 0 and m.fatigueDecayD > 0):
-    return some("the decay times must be above 0")
-  if not (m.fitnessScale > 0 and m.fatigueScale > 0):
-    return some("the scales must be above 0")
 
 func runsOf*(readings: openArray[(UnixTime, int)], breaks: openArray[Break]): Runs =
   ## The readings, in time order, cut where the timer was stopped (the breaks of `stretch.timeBreaks`, in time order: as
@@ -167,7 +149,7 @@ func inZones*(runs: Runs, h: Heart): InZones =
   if figures.isSome:
     (result.average, result.highest) = figures.get
 
-func level*(zone: float, m: Model): float =
+func level*(zone: float, m: Impulse): float =
   ## Where a zone lies between `zero` (0) and `one` (1); below zero it is negative.
   (zone - m.zero) / (m.one - m.zero)
 
@@ -189,7 +171,7 @@ func powIntegral*(u0, u1, dt, g: float): float =
   length * (pow(b, g + 1) - pow(a, g + 1)) / ((g + 1) * (b - a))
 
 func stretchImpulse*(
-    runs: Runs, stretches: openArray[Stretch], h: Heart, m: Model
+    runs: Runs, stretches: openArray[Stretch], h: Heart, m: Impulse
 ): seq[Lump] =
   ## The impulse of each stretch (in time order), at its centre: one lump a stretch, in the same order.  The heart rate
   ## between two stretches goes to the nearer, the cut being half way through the gap; before the first and after the

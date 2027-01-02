@@ -4,7 +4,7 @@
 ## package.
 
 import std/[options, sequtils, strutils]
-import ../../../core/[line, markup, optdoc, tabular]
+import ../../../core/[line, markup, modes, optdoc, tabular]
 import ../args/args
 import ../ui/vocabulary
 
@@ -28,7 +28,7 @@ type
     ## An attribute: its option, how it is copied from the values given, and its column.
     opt*: Opt[Raw[T, X]]
     copy*: proc(dst: var T, src: T) {.nimcall, noSideEffect, raises: [].}
-    heading*: string ## its name ("fitness decay"; the cells have the unit: "42d")
+    heading*: string ## its name ("decay"; the cells have the unit: "42d")
     show*: proc(t: T): Line {.nimcall, noSideEffect, raises: [].}
 
   Kind*[T, X] = object ## An editable type, declared once.
@@ -126,6 +126,7 @@ func one[T, X](
 
 func options*[T, X](kind: Kind[T, X]): seq[Opt[Raw[T, X]]] =
   ## The options of the type's command, in the order of its usage: the names to list, the actions, then the attributes.
+  let aThing = article(kind.one) & kind.one
   result = @[
     listOption[Raw[T, X]](
       ["--names"],
@@ -138,7 +139,7 @@ func options*[T, X](kind: Kind[T, X]): seq[Opt[Raw[T, X]]] =
       ["--add"],
       takeAdd[T, X],
       some("NAME"),
-      ~"make a {kind.one} called NAME, with the values given (`VALUES`)",
+      ~"make {aThing} called NAME, with the values given (`VALUES`)",
     ),
   ]
   if kind.bases:
@@ -183,10 +184,11 @@ template valueAttr*(
     parseValue: untyped,
     showValue: untyped,
     unitText = none(string),
+    offers = Completion(),
 ): Attr[T, X] =
   ## An attribute with one value: `parseValue(name, value, x: var F): Problem` reads it into `x` (the field's type), and
   ## `showValue(x)` writes it in the table (text, or a `Amount`: its units in `unit`).  `unitText`: what a bare number
-  ## is taken to have, after asking (none: the value has no unit).
+  ## is taken to have, after asking (none: the value has no unit).  `offers`: what completes it.
   Attr[T, X](
     opt: Opt[Raw[T, X]](
       names: @[optName],
@@ -207,6 +209,7 @@ template valueAttr*(
         proc(u: string): WantsUnit =
           WantsUnit(unit: u, add: plainAddUnit)
       ),
+      completion: offers,
     ),
     copy: proc(dst: var T, src: T) {.nimcall, noSideEffect, raises: [].} =
       dst.field = src.field,
@@ -256,14 +259,15 @@ template listAttr*(
 func changeMode*[T, X](kind: Kind[T, X], asked: ActionKind): Mode =
   ## The mode of `--add` or `--edit` (`core/modes`), for the type's command to put beside those that list and delete;
   ## `VALUES` is `valuesPiece`.  `--edit` changes something: a new name or a value.
+  let aThing = article(kind.one) & kind.one
   case asked
   of akAdd:
     if kind.bases:
-      mode("--add NAME [--base NAME] [VALUES]", ~"make a {kind.one}")
+      mode("--add NAME [--base NAME] [VALUES]", ~"make {aThing}")
     else:
-      mode("--add NAME [VALUES]", ~"make a {kind.one}")
+      mode("--add NAME [VALUES]", ~"make {aThing}")
   of akEdit:
-    mode("--edit NAME ([--rename NEW] [VALUES])", ~"change a {kind.one}")
+    mode("--edit NAME ([--rename NEW] [VALUES])", ~"change {aThing}")
   of akList, akDelete:
     raiseAssert "the type's command has its own modes to list and delete"
 
@@ -339,18 +343,27 @@ func edited*[T, X](kind: Kind[T, X], a: Action[T], old: T): T =
 
 # The table.
 
+type Column* = tuple[heading: string, cells: seq[Line]]
+  ## a column of the table that is no attribute: a cell for each thing
+
 func table*[T, X](
-    kind: Kind[T, X], things: seq[T], selected: seq[bool], room: Room
+    kind: Kind[T, X],
+    things: seq[T],
+    selected: seq[bool],
+    room: Room,
+    more: seq[Column] = @[],
 ): Ruled =
-  ## The things as a table (`core/tabular`, unlined: a result listed): the name, then each attribute.  A selected one is
-  ## a band in the selection's style.  No lines if there are none.
+  ## The things as a table (`core/tabular`, unlined: a result listed): the name, then each attribute, then the columns
+  ## of `more`.  A selected one is a band in the selection's style.  No lines if there are none.
   if things.len == 0:
     return
-  var table = grid(@[kind.one] & kind.attrs.mapIt(it.heading))
+  var table = grid(@[kind.one] & kind.attrs.mapIt(it.heading) & more.mapIt(it.heading))
   for k, t in things:
     var cells = @[plain(kind.nameOf(t))]
     for a in kind.attrs:
       cells.add a.show(t)
+    for c in more:
+      cells.add c.cells[k]
     table.rows.add row(cells, selectedIf(selected[k]))
   ruledRows(table, room)
 

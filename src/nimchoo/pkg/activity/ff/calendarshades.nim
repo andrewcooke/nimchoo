@@ -1,53 +1,61 @@
-## The shades of the models on a calendar (`calendar/shades`): the fitness, fatigue and form of the first selected model
-## (by name), each at the end of every interval the calendar asks for (three a day), scaled as the model says (`curve`).
-## The impulses that are lacking are worked out first (the task `impulses`, which writes `impulse`: `upkeep/tasks`).
+## The shades of the models on a calendar (`calendar/shades`): the user's models called `fitness` and `fatigue` (every
+## user starts with them), and form, which is the one less the other; each at the end of every interval the calendar
+## asks for (three a day).  What is lacking is worked out first (the task `impulses`, which writes `impulse_lump`:
+## `upkeep/tasks`).
 
-import std/[options, strformat]
+import std/[options, sequtils]
 import ../../../core/[errors, extension, line, markup]
 import ../../spine/user/session
 import ../../view/calendar/frames
-import ./[calc, curve, impulses]
+import ./[curve, impulses, models]
 
 {.push raises: [].}
 
-proc makeShade(
-    st: Session, intervals: seq[Interval], which: Which
+proc makeCurve(
+    st: Session, intervals: seq[Interval], name: string
 ): ShadeData {.raises: [StoreError].} =
-  let got = firstModel(st, $which)
-  result.warnings = got.warnings
-  if got.model.isNone:
+  ## The model called `name`; a warning if there is none.
+  let m = find(st.db, st.userId, Model, name)
+  if m.isNone:
+    result.warnings =
+      @[~"there is no model called {name}, so it cannot be shown (see `nch ff --all`)"]
     return
-  let m = got.model.get
-  let lumps = userLumps(st.db, st.userId, m)
-  var ends: seq[int64]
-  for i in intervals:
-    ends.add i.t1
-  result.label = fmt"{which} of {m.name}"
-  result.values = scaledCurve(m, lumps, which, ends)
+  result.label = name
+  result.values = curveAt(lumpsOf(st.db, m.get), m.get.decayD, intervals.mapIt(it.t1))
 
-func shade(name: string, summary: Line, which: Which): Contribution =
-  contribute(
-    calendarShadePoint,
-    CalendarShade(
-      name: name,
-      summary: summary,
-      kind: skCurve,
-      tables: impulseTables,
-      make: proc(
-          st: Session, intervals: seq[Interval]
-      ): ShadeData {.raises: [StoreError].} =
-        makeShade(st, intervals, which),
-    ),
-  )
+proc makeForm(
+    st: Session, intervals: seq[Interval]
+): ShadeData {.raises: [StoreError].} =
+  let fitness = makeCurve(st, intervals, fitnessName)
+  let fatigue = makeCurve(st, intervals, fatigueName)
+  result.warnings = fitness.warnings & fatigue.warnings
+  if result.warnings.len == 0:
+    result.label = "form"
+    for k, x in fitness.values:
+      result.values.add x - fatigue.values[k]
 
 proc contributions*(): seq[Contribution] =
   ## The shades of the models, offered to the calendar.
+  func shade(name: string, summary: Line, make: auto): Contribution =
+    contribute(
+      calendarShadePoint,
+      CalendarShade(
+        name: name, summary: summary, kind: skCurve, tables: modelTables, make: make
+      ),
+    )
+
+  proc fitness(
+      st: Session, intervals: seq[Interval]
+  ): ShadeData {.raises: [StoreError].} =
+    makeCurve(st, intervals, fitnessName)
+
+  proc fatigue(
+      st: Session, intervals: seq[Interval]
+  ): ShadeData {.raises: [StoreError].} =
+    makeCurve(st, intervals, fatigueName)
+
   @[
-    shade("fitness", ~"the fitness of the first selected model, scaled", wFitness),
-    shade("fatigue", ~"the fatigue of the first selected model, scaled", wFatigue),
-    shade(
-      "form",
-      ~"the form of the first selected model: scaled fitness minus scaled fatigue",
-      wForm,
-    ),
+    shade(fitnessName, ~"the model `fitness` (see `nch ff`)", fitness),
+    shade(fatigueName, ~"the model `fatigue`", fatigue),
+    shade("form", ~"form: fitness less fatigue", makeForm),
   ]

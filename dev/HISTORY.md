@@ -5,6 +5,27 @@ became open work only).  **Not current guidance**: names of commands, files and 
 time, and the "Conventions" below were superseded by CLAUDE.md.  Read it for *why* something was decided.  The reviews and plans it cites (REVIEW.md, `dev/review-4/` to
 `review-6/`, `dev/display-arch/`) were deleted on 2026-12-09, when their open items went into TODO.md: git has them.
 
+## An impulse, and the models made from it, each user's own (2027-01-01)
+
+A model was an impulse (gamma, zero, one) and two curves from it, fitness and fatigue, with their weights in form.  It is
+now **one curve with one decay time** (the author), so that any number can be made and compared with measures of fitness.
+And so two things, which were one: **an impulse** is a fact about a ride, and needs no decay (measured in November: a lump a
+stretch is as good as a fine integration); **a model** is how the rides add up.  `nch impulses` and `nch ff`, each a small
+command, from the same code.
+
+* **Each user's own**, where models belonged to nobody: nothing but the one that came with the program needed that.  A new
+  user is given the impulse `default` and the models `fitness` (42 days) and `fatigue` (7).
+* **Considered**: one command, with the lumps shared underneath by the models whose numbers agreed, and deleted with the last
+  of them.  But then another gamma is an edit of every model, and "the impulse of a ride" has to be said as some model's.
+* **A curve is an average, the impulse a day**, not a sum: the sum of 42 days is six times that of 7 for the same riding,
+  which the scales were there to hide.  They are gone.  Fitness is what it was over 42; fatigue, over 35 (its scale was 5).
+* **The calendar's shades stay** (the author: presentation is for later): fitness and fatigue are the models of those names,
+  and form the one less the other.  It was fitness less five times fatigue, as sums, which is 5/6 of fatigue as averages.
+* **The impulse of a ride** in the listing and the calendar is by the first selected impulse, whatever its tags: tags are a
+  model's, and say which rides add up.
+* **Measured** on the author's rides: an impulse is 5 ms a ride (5 s for all 1,010 that have one: once, then stored); a
+  curve is 0.04 ms for a point a day over eleven years, so a decay time can be changed at will.
+
 ## The rides can be played, the lists searched, the zoom put back (2026-12-31)
 
 * **Played along the time only**: along the distance the discs would go side by side, and what is wanted is who was where at

@@ -3,132 +3,113 @@ import nimchoo/core/line
 import nimchoo/pkg/library/args/args
 import nimchoo/pkg/library/editable/editable
 import nimchoo/pkg/registry/subject/steps
-import nimchoo/pkg/activity/ff/[calc, params]
+import nimchoo/pkg/activity/ff/[calc, curve, models, params]
 import nimchoo/pkg/activity/tags/tag
 
-proc action(args: varargs[string]): Action[Model] =
-  let p = parseArgs(@args)
+proc action(T: typedesc[Named], args: varargs[string]): Action[T] =
+  let p = parseArgs(T, @args)
   doAssert p.kind == pkOk, p.problem
   p.params.action
 
-suite "model: the command line":
+proc ofModels(args: varargs[string]): Parsed[Params[Model]] =
+  parseArgs(Model, @args)
+
+proc ofImpulses(args: varargs[string]): Parsed[Params[Impulse]] =
+  parseArgs(Impulse, @args)
+
+suite "nch ff and nch impulses: the command line":
   test "no arguments: the selection; --names and --all are the criteria, with the steps":
-    check action().kind == akList and action().names.len == 0
-    let p = parseArgs(@["--names", "cycling:*", "run", "--within", "--select"]).params
+    check action(Model).kind == akList and action(Impulse).names.len == 0
+    let p = ofModels("--names", "cycling:*", "run", "--within", "--select").params
     check p.action.kind == akList and p.action.names == @["cycling:*", "run"] and
       p.search == Search(kind: seFound, select: true, among: amSelection)
-    check parseArgs(@["--all", "--select"]).params.search ==
+    check ofImpulses("--all", "--select").params.search ==
       Search(kind: seAll, select: true)
-    check parseArgs(@[]).params.search.kind == seSelection
-  test "--add with the values given, on default or a base":
-    let a = action("--add", "flat", "--base", "default")
-    check a.kind == akAdd and a.name == "flat" and a.base == some("default") and
-      a.given.len == 0
-    let q = action(
-      "--add", "x", "--base", "flat", "--gamma", "1.5", "--zero", "1", "--one", "5",
-      "--fitness-decay", "50d", "--fatigue-decay", "9d", "--fitness-scale", "2",
-      "--fatigue-scale", "4", "--tags", "sport:cycling*", "bike:*",
+    check ofModels().params.search.kind == seSelection
+  test "--add with every value, or a base and the values that differ":
+    let a = action(Model, "--add", "slow", "--impulse", "default", "--decay", "60d")
+    check a.kind == akAdd and a.name == "slow" and a.base.isNone
+    let m = made(kindOf(Model), a, Model())
+    check m.name == "slow" and m.impulse == "default" and m.decayD == 60 and
+      m.patterns.len == 0
+    let b = made(
+      kindOf(Model),
+      action(
+        Model, "--add", "x", "--base", "slow", "--tags", "sport:cycling*", "bike:*"
+      ),
+      m,
     )
-    check q.base == some("flat")
-    var base = defaultModel()
-    base.gamma = 7
-    base.fitnessScale = 3
-    let m = made(modelKind(), q, base)
-    check m.name == "x" and m.gamma == 1.5 and m.one == 5 and m.fitnessDecayD == 50 and
-      m.fatigueDecayD == 9 and m.fitnessScale == 2 and m.fatigueScale == 4 and
-      m.patterns.len == 2
-    let r = made(modelKind(), action("--add", "y", "--base", "b", "--zero", "2"), base)
-    check r.gamma == 7 and r.fitnessScale == 3 and r.zero == 2 # (the rest from the base)
+    check b.decayD == 60 and b.patterns.len == 2 # (the rest from the base)
+    let i = made(
+      kindOf(Impulse),
+      action(Impulse, "--add", "y", "--base", "default", "--gamma", "1.5"),
+      startingImpulse(),
+    )
+    check i.name == "y" and i.gamma == 1.5 and i.one == 6
   test "--edit changes only what is given; --tags alone clears the patterns":
-    var old = defaultModel()
-    old.name = "mine"
+    var old = startingModels()[0]
     old.patterns = @[parsePattern("x").pattern.get]
-    let m = edited(modelKind(), action("--edit", "mine", "--gamma", "3", "--tags"), old)
-    check m.gamma == 3 and m.zero == old.zero and m.patterns.len == 0 and
-      m.name == "mine"
-    check edited(modelKind(), action("--edit", "mine", "--rename", "new"), old).name ==
-      "new"
-  test "durations have their units: 36h is 1.5 days":
-    let m = made(
-      modelKind(),
-      action("--add", "x", "--base", "default", "--fitness-decay", "36h"),
-      defaultModel(),
+    let m = edited(
+      kindOf(Model), action(Model, "--edit", "fitness", "--decay", "36h", "--tags"), old
     )
-    check m.fitnessDecayD == 1.5
+    check m.decayD == 1.5 and m.impulse == old.impulse and m.patterns.len == 0 and
+      m.name == old.name
+    check edited(
+      kindOf(Model), action(Model, "--edit", "fitness", "--rename", "new"), old
+    ).name == "new"
   test "a duration with no unit is the question, the default unit added":
-    let q = parseArgs(
-      @["--add", "x", "--base", "b", "--fitness-decay", "50", "--fatigue-decay=9"]
-    )
+    let q = ofModels("--add", "x", "--base", "b", "--decay", "50")
     check q.kind == pkUnit
-    check q.fix.args ==
-      @["--add", "x", "--base", "b", "--fitness-decay", "50d", "--fatigue-decay=9d"]
+    check q.fix.args == @["--add", "x", "--base", "b", "--decay", "50d"]
   test "--add needs --base or every value but the patterns, and says which are missing":
-    let all = @[
-      "--gamma", "2", "--zero", "1", "--one", "6", "--fitness-decay", "42d",
-      "--fatigue-decay", "7d", "--fitness-scale", "1", "--fatigue-scale", "5",
-    ]
-    check parseArgs(@["--add", "x"] & all).problem == ""
-    check parseArgs(@["--add", "x", "--base", "y"]).problem == ""
-    check parseArgs(@["--add", "x"] & all[2 ..^ 1]).problem ==
-      "`--add` needs `--base MODEL` (`--base default`: the program's), or every value (missing `--gamma`)"
-    check parseArgs(@["--add", "x"]).problem.contains(
-      "`--gamma`, `--zero`, `--one`, `--fitness-decay`, `--fatigue-decay`, `--fitness-scale`, `--fatigue-scale`)"
-    )
-  test "a name is written as a tag is":
-    check parseArgs(@["--add", "cycling:hard", "--base", "default"]).problem == ""
-    check parseArgs(@["--add", "a b"]).problem.contains("holds only")
-    check parseArgs(@["--add", "x", "--names", "a"]).problem ==
+    check ofModels("--add", "x", "--impulse", "i", "--decay", "1d").problem == ""
+    check ofModels("--add", "x", "--base", "y").problem == ""
+    check ofModels("--add", "x", "--decay", "1d").problem ==
+      "`--add` needs `--base NAME` (the model to copy), or every value (missing `--impulse`)"
+    check ofImpulses("--add", "x").problem ==
+      "`--add` needs `--base NAME` (the impulse to copy), or every value (missing `--gamma`, `--zero`, `--one`)"
+  test "a name is written as a tag is, an impulse's too":
+    check ofModels("--add", "cycling:hard", "--base", "fitness").problem == ""
+    check ofModels("--add", "a b").problem.contains("holds only")
+    check ofModels("--edit", "x", "--impulse", "a b").problem.contains("holds only")
+    check ofModels("--add", "x", "--names", "a").problem ==
       "`--names` and `--add` cannot be used together"
-    check parseArgs(@["--names", "a b"]).problem.contains("holds only")
+    check ofModels("--names", "a b").problem.contains("holds only")
   test "the values only with --add or --edit; one action at a time":
-    check parseArgs(@["--gamma", "3"]).problem ==
+    check ofImpulses("--gamma", "3").problem ==
       "`--gamma` goes with `--add NAME` or `--edit NAME`"
-    check parseArgs(@["--add", "x", "--edit", "y"]).problem ==
+    check ofModels("--add", "x", "--edit", "y").problem ==
       "`--add` and `--edit` cannot be used together"
-    check parseArgs(@["--base", "x"]).problem == "`--base` goes with `--add NAME`"
-    check parseArgs(@["--rename", "x"]).problem == "`--rename` goes with `--edit NAME`"
-    check parseArgs(@["--edit", "x"]).problem.startsWith(
+    check ofModels("--base", "x").problem == "`--base` goes with `--add NAME`"
+    check ofModels("--rename", "x").problem == "`--rename` goes with `--edit NAME`"
+    check ofModels("--edit", "x").problem.startsWith(
       "`--edit` needs one of `--rename NEW`"
     )
-    check parseArgs(@["--edit", "x", "--gamma", "2", "--within"]).problem ==
+    check ofModels("--edit", "x", "--decay", "2d", "--within").problem ==
       "`--within` does not go with `--edit`"
-    check parseArgs(@["--select"]).problem ==
+    check ofModels("--select").problem ==
       "`--select` goes with `--names PATTERN...` or `--all`"
-    check parseArgs(@["--names", "x", "--delete", "--also"]).problem ==
+    check ofModels("--names", "x", "--delete", "--also").problem ==
       "`--also` does not go with `--delete`"
-    check parseArgs(@["--within"]).problem == "`--within` goes with `--names PATTERN...`"
+    check ofModels("--within").problem == "`--within` goes with `--names PATTERN...`"
   test "problems":
-    check parseArgs(@["--add"]).problem.contains("needs a value")
-    check parseArgs(@["--add", "x", "--gamma", "a"]).problem.contains("is a number")
-    check parseArgs(@["--add", "x", "--gamma", "nan"]).problem.contains("is a number")
-    check parseArgs(@["--add", "x", "--max-gap", "30s"]).problem.contains("--max-gap")
-    check parseArgs(@["--add", "x", "--fitness-decay", "9x"]).problem.contains(
+    check ofModels("--add").problem.contains("needs a value")
+    check ofImpulses("--add", "x", "--gamma", "a").problem.contains("is a number")
+    check ofImpulses("--add", "x", "--gamma", "nan").problem.contains("is a number")
+    check ofModels("--add", "x", "--decay", "9x").problem.contains(
       "a duration with its unit"
     )
-    check parseArgs(@["--add", "x", "--zones", "68,83,94,105,121"]).problem.contains(
-      "unexpected option"
-    ) # (the zones are the user's: `nch users --edit NAME --zones`)
-    check parseArgs(@["--add", "x", "--tags", "a b"]).problem.contains("holds only")
-    check parseArgs(@["bob"]).problem == "unexpected argument bob"
-    check parseArgs(@["-x"]).problem.contains("unexpected option")
-  test "what is checked of the whole model, once it is made":
-    check problem(
-      made(
-        modelKind(),
-        action("--add", "x", "--base", "default", "--zero", "7"),
-        defaultModel(),
-      )
-    ).get
-      .contains("zero must be less")
+    check ofModels("--add", "x", "--gamma", "2").problem.contains("unexpected option")
+      # (the impulse's)
+    check ofModels("--add", "x", "--tags", "a b").problem.contains("holds only")
+    check ofModels("bob").problem == "unexpected argument bob"
+    check ofImpulses("-x").problem.contains("unexpected option")
   test "help":
-    check parseArgs(@["-h"]).help
-    check parseArgs(@["--add", "x", "--gamma", "q", "-h"]).problem != ""
+    check ofModels("-h").help and ofImpulses("-h").help
+    check ofModels("--add", "x", "--decay", "q", "-h").problem != ""
       # (the first problem stops it)
-
-suite "model: one name for each attribute":
-  test "the heading is the option's name in words, with its unit after a slash":
-    for a in modelKind().attrs:
-      let stem = a.opt.names[0][2 .. ^1].replace("-", " ")
-      checkpoint a.heading
-      check a.heading == stem or
-        a.heading.startsWith(stem & "/") and a.heading[stem.len + 1 .. ^1] in ["s", "d"]
+  test "the heading of a column is its option's name in words":
+    for a in kindOf(Model).attrs:
+      check a.heading == a.opt.names[0][2 .. ^1].replace("-", " ")
+    for a in kindOf(Impulse).attrs:
+      check a.heading == a.opt.names[0][2 .. ^1].replace("-", " ")

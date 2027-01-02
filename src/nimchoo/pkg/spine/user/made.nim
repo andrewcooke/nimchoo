@@ -1,6 +1,6 @@
 ## What a new user starts with: an extension point of this package, to which the packages that keep something for each
-## user contribute what to set up when one is made (`ff`: the models selected).  Both ways a user is made, `nch users
-## --add` and the first user of a new database, go through `makeUser`, so neither can miss them.
+## user contribute what to set up when one is made (`ff`: an impulse and two models).  Both ways a user is made, `nch
+## users --add` and the first user of a new database, go through `makeUser`, so neither can miss them.
 
 import ../../../core/[errors, extension, ids]
 import ../../resource/db/[statement, store]

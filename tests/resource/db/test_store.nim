@@ -49,8 +49,8 @@ suite "database: opening and bringing the schema up to date":
     for t in [
       "user", "file", "activity_all", "series", "ride_break", "route", "seen_file",
       "sector", "effort", "efforts_done", "climbs_done", "landmark", "ff_model",
-      "impulse", "country", "coverage", "feature", "activity_selection", "user_profile",
-      "fragment",
+      "impulse", "impulse_lump", "country", "coverage", "feature", "activity_selection",
+      "user_profile", "fragment",
     ]:
       checkpoint t
       check s.db.scalar(
@@ -87,12 +87,11 @@ suite "database: opening and bringing the schema up to date":
       ["_m", "_s", "_epoch", "_pct", "_d", "_per_10s", "_deg", "_bytes", "_bpm"]
       ## what a measurement ends in: metres, seconds, an instant, a percentage, days, an impulse's rate, degrees, bytes,
       ## beats per minute
-    const unitless = ["gamma", "zero", "one", "fitness_scale", "fatigue_scale"]
-      ## reals with no unit: a model's numbers (powers, weights)
+    const unitless = ["gamma", "zero", "one"] ## reals with no unit: an impulse's numbers
     const counted = [
-      "id", "manual", "retired", "is_default", "which", "cell", "cell_lon", "cell_lat",
-      "n", "name_n", "n_heights", "n_readings", "n_rides", "features", "population",
-      "highest", "session", "part", "target",
+      "id", "manual", "retired", "selected", "is_default", "which", "cell", "cell_lon",
+      "cell_lat", "n", "name_n", "n_heights", "n_readings", "n_rides", "features",
+      "population", "highest", "session", "part", "target",
     ]
       ## integers that measure nothing: (besides the ids) flags, cells of the grid, counts, numbers given in order, a
       ## kind by its number (an enum's `ord`)

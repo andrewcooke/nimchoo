@@ -19,7 +19,7 @@
 ## * `db <pkg/resource/db/package.html>`_ - The database: opening it, its schema as fragments, and the statements that touch it.
 ## * `download <pkg/resource/download/package.html>`_ - Fetching what the program needs from the network, the only place it does so.
 ## * `editable <pkg/library/editable/package.html>`_ - Editable objects: one shared piece for the named things made by hand (models; landmarks, users).
-## * `ff <pkg/activity/ff/package.html>`_ - Fitness and fatigue: the models, their impulses, the models selection and its curves.
+## * `ff <pkg/activity/ff/package.html>`_ - Fitness and fatigue: a user's impulses, what they give for each ride, and the models made from them.
 ## * `fit <pkg/format/fit/package.html>`_ - FIT files: the decoder, and the profile that says what the fields mean.
 ## * `fold <pkg/library/fold/package.html>`_ - Comparing text without regard to case or accents.
 ## * `geo <pkg/library/geo/package.html>`_ - Flat geometry for rides, in metres.

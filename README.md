@@ -15,8 +15,8 @@ it up with standard tools and see what is inside)
 
 * **automatic naming** of activities, climbs and segments
 
-* heart rate based **fitness / fatigue** models, with user-adjustable
-  parameters
+* heart rate based **fitness / fatigue** models: make as many as you
+  like, with your own decay times and measure of effort
 
 * open source, hackable, extensible
 

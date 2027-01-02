@@ -2,15 +2,14 @@
 ## heart rate and the highest are worked out from the readings as the zones are (`impulses.heartRuns`: while the ride
 ## was active, the faults of the sensor ignored), by the SQL functions `heart_rate_bpm(activity_id)` and
 ## `max_heart_rate_bpm(activity_id)` (`db/functions`: remembered while the connection is open, not stored).  The impulse
-## is the first selected model's (as the calendar's shade), from the impulses stored
-## (`impulses.countedSql`), which the task `impulses` works out first (it writes `impulse`, which the value reads); none
-## if no model is selected or it does not count the ride.
+## is by the first selected impulse (`impulses.rideImpulseSql`), from the lumps stored, which the task `impulses` works
+## out first (it writes `impulse_lump`, which the value reads).
 
 import std/options
 import ../../../core/[errors, extension, ids, markup]
 import ../../resource/db/[functions, sqltext, statement]
 import ../../registry/subject/values
-import ./[calc, impulses, models]
+import ./[calc, impulses]
 
 {.push raises: [].}
 
@@ -69,24 +68,15 @@ func impulseValue(): Value =
   Value(
     subject: "activities",
     name: "impulse",
-    tables: @[
-      "activity", "file", "impulse", "ff_model", "ff_model_pattern", "model_selection",
-      "tagged",
-    ],
+    tables: @["activity", "file", "impulse", "impulse_lump"],
     quantity: quCount,
     descending: true,
-    help: ~"the impulse, by the first selected model (see `nch ff`)",
+    help: ~"the impulse, by the first selected (see `nch impulses`)",
     first: ~"the greatest first",
     total: toSum,
     shown: false,
-    sql: sqlOf(
-      "(select sum(i.value_per_10s) from " &
-        countedSql(
-          "(select m.id from ff_model m join model_selection s on s.model_id = m.id " &
-            "where s.user_id = (select user_id from file where id = a.file_id)" & order &
-            " limit 1)"
-        ) & " and ia.id = a.id)"
-    ),
+    sql:
+      sqlOf(rideImpulseSql("(select user_id from file where id = a.file_id)", "a.id")),
   )
 
 proc contributions*(): seq[Contribution] =

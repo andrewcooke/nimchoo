@@ -139,7 +139,7 @@ every command follows:
 
 * **a type in the database has a plural command** managing the
   collection (`activities`, `climbs`, `segments`, `users`, `ff`,
-  `landmarks`, `tags`): `TYPE [which ones] [action]`; a named type takes a NAME,
+  `impulses`, `landmarks`, `tags`): `TYPE [which ones] [action]`; a named type takes a NAME,
   activities take criteria or the selection.  **commands about
   anything else are singular** (`map`, `calendar`,
   `fit`, `log`, `cache`, `db`, `import`).  **`nch` alone is the

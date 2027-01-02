@@ -1,30 +1,106 @@
-## The models (sets of variables) in the database: the one the program carries, reading them, adding, changing and
-## deleting the others, finding them by patterns of names, and the models selection of a user.
+## The impulses and the models of a user in the database: what a new user is given, reading them, adding, changing and
+## deleting them, and which are selected.  The two are alike (a name, that is the user's own; selected or not), so each
+## proc here is for either.
 
-import std/[json, options, sequtils, strformat]
+import std/[json, options, sequtils]
 import ../../../core/[errors, ids]
 import ../../library/fold/fold
-import ../../library/hashing/hashing
 import ../../resource/db/[sqltext, statement, store]
 import ../../registry/subject/steps
 import ../tags/tag
-import ./calc
+import ./[calc, curve]
 
 {.push raises: [].}
 
-const columns =
-  "m.id, m.name, m.gamma, m.zero, m.one, " &
-  "m.fitness_decay_d, m.fatigue_decay_d, m.fitness_scale, m.fatigue_scale"
+type Named* = Impulse | Model ## what has a name, and belongs to a user
 
-func describe*(m: Model): string =
-  ## Every value, as text: what `seedVersion` is made from.
-  result = fmt"{m.name} {m.gamma} {m.zero} {m.one}"
-  result.add fmt" {m.fitnessDecayD} {m.fatigueDecayD} {m.fitnessScale} {m.fatigueScale}"
-  for p in m.patterns:
-    result.add fmt" {p}"
+func tableOf(T: typedesc[Named]): string =
+  when T is Impulse: "impulse" else: "ff_model"
 
-const seedVersion* = sha256Hex(describe(defaultModel()))
-  ## Names the values of the default model, so that a database made with others is noticed.
+# Which ones: a condition on the table, as `t`.
+
+func everyOne*(): Sql =
+  ## All the user's.
+  sqlOf("1")
+
+func selectedOnes*(): Sql =
+  ## Those selected.
+  sqlOf("t.selected")
+
+func called(name: string): Sql =
+  sqlOf("t.folded = :folded").with("folded", foldText(name))
+
+func foundBy*(patterns: seq[TagPattern], among: Among, also: bool): Sql =
+  ## Those whose names match any of the patterns (all of them, if there are none), among every one or only those
+  ## selected, with the selected added if `also`.  The steps of a search (`subject/steps`).
+  result = everyOne()
+  if patterns.len > 0:
+    result = sqlOf(
+        "exists (select 1 from json_each(:patterns) p where t.folded glob p.value)"
+      )
+      .with("patterns", $(%patterns.mapIt($it)))
+  if among == amSelection:
+    result = sqlOf("(") & result & sqlOf(" and t.selected)")
+  if also:
+    result = sqlOf("(") & result & sqlOf(" or t.selected)")
+
+const byName* = " order by t.folded"
+  ## the order they are shown in (and the first is the first of)
+
+proc load*(
+    db: DbConn, user: UserId, T: typedesc[Impulse], which = everyOne()
+): seq[Impulse] {.raises: [StoreError].} =
+  ## The user's impulses, by name.
+  let q =
+    sqlOf(
+      "select t.id, t.name, t.selected, t.gamma, t.zero, t.one from impulse t where t.user_id = :user and "
+    )
+    .with("user", user) & which & sqlOf(byName)
+  for (id, name, selected, gamma, zero, one) in db.query(
+    (ImpulseId, string, int, float, float, float), q
+  ):
+    result.add Impulse(
+      id: id, name: name, selected: selected != 0, gamma: gamma, zero: zero, one: one
+    )
+
+proc load*(
+    db: DbConn, user: UserId, T: typedesc[Model], which = everyOne()
+): seq[Model] {.raises: [StoreError].} =
+  ## The user's models, by name.
+  let q =
+    sqlOf(
+      "select t.id, t.name, t.selected, i.name, t.decay_d from ff_model t join impulse i on i.id = t.impulse_id where t.user_id = :user and "
+    )
+    .with("user", user) & which & sqlOf(byName)
+  for (id, name, selected, impulse, decayD) in db.query(
+    (ModelId, string, int, string, float), q
+  ):
+    var m = Model(
+      id: id, name: name, selected: selected != 0, impulse: impulse, decayD: decayD
+    )
+    for p in db.query(
+      string,
+      "select pattern from ff_model_pattern where model_id = :id order by pattern",
+      id = id,
+    ):
+      m.patterns.add TagPattern(p) # (checked when it was written)
+    result.add m
+
+proc find*[T: Named](
+    db: DbConn, user: UserId, _: typedesc[T], name: string
+): Option[T] {.raises: [StoreError].} =
+  ## The user's one called `name` (case and accents aside), if there is one.
+  let found = load(db, user, T, called(name))
+  if found.len > 0:
+    some(found[0])
+  else:
+    none(T)
+
+proc modelsOf*(
+    db: DbConn, user: UserId, impulses: seq[Impulse]
+): seq[Model] {.raises: [StoreError].} =
+  ## The models made from any of the impulses, by name.
+  load(db, user, Model).filterIt(it.impulse in impulses.mapIt(it.name))
 
 proc writePatterns(
     db: DbConn, id: ModelId, patterns: seq[TagPattern]
@@ -37,170 +113,84 @@ proc writePatterns(
       pattern = $p,
     )
 
-proc insertModel*(db: DbConn, m: Model): ModelId {.raises: [StoreError].} =
-  ## Add a model (its id is ignored); its new id.  Raises StoreError if the name is taken or a value is bad.
+proc insert*(db: DbConn, user: UserId, i: Impulse) {.raises: [StoreError].} =
+  ## Add an impulse (its id is ignored).  Raises StoreError if the name is taken or a value is bad.
   db.execute(
-    """insert into ff_model(name, folded, gamma, zero, one,
-        fitness_decay_d, fatigue_decay_d, fitness_scale, fatigue_scale)
-      values (:name, :folded, :gamma, :zero, :one,
-        :fitnessDecayD, :fatigueDecayD, :fitnessScale, :fatigueScale)""",
-    name = m.name,
-    folded = foldText(m.name),
-    gamma = m.gamma,
-    zero = m.zero,
-    one = m.one,
-    fitnessDecayD = m.fitnessDecayD,
-    fatigueDecayD = m.fatigueDecayD,
-    fitnessScale = m.fitnessScale,
-    fatigueScale = m.fatigueScale,
-  )
-  result = ModelId(db.scalar(int64, "select last_insert_rowid()"))
-  writePatterns(db, result, m.patterns)
-
-proc updateModel*(db: DbConn, old, m: Model) {.raises: [StoreError].} =
-  ## Change the model `old` (by its id) to `m`.  If the impulses it gives change, those worked out with it are deleted,
-  ## to be worked out again when they are wanted.
-  doAssert old.id == m.id
-  db.execute(
-    """update ff_model set name = :name, folded = :folded, gamma = :gamma, zero = :zero, one = :one,
-        fitness_decay_d = :fitnessDecayD,
-        fatigue_decay_d = :fatigueDecayD, fitness_scale = :fitnessScale,
-        fatigue_scale = :fatigueScale
-      where id = :id""",
-    id = m.id,
-    name = m.name,
-    folded = foldText(m.name),
-    gamma = m.gamma,
-    zero = m.zero,
-    one = m.one,
-    fitnessDecayD = m.fitnessDecayD,
-    fatigueDecayD = m.fatigueDecayD,
-    fitnessScale = m.fitnessScale,
-    fatigueScale = m.fatigueScale,
-  )
-  writePatterns(db, m.id, m.patterns)
-  if not sameImpulse(old, m):
-    db.execute("delete from impulse where model_id = :id", id = m.id)
-
-proc deleteModels*(db: DbConn, ids: seq[ModelId]) {.raises: [StoreError].} =
-  ## Delete the models (with their impulses, patterns and places in selections).
-  for id in ids:
-    db.execute("delete from ff_model where id = :id", id = id)
-
-proc seedDefaultModel*(db: DbConn) {.raises: [StoreError].} =
-  ## The seed of the first fragment: the program's model, selected for the users there are (a user made later is given
-  ## it by `selectForNewUser`).
-  let id = insertModel(db, defaultModel())
-  db.execute(
-    "insert into model_selection(user_id, model_id) select id, :id from user", id = id
-  )
-
-type ModelRow =
-  tuple[
-    id: ModelId,
-    name: string,
-    gamma, zero, one: float,
-    fitnessDecayD, fatigueDecayD, fitnessScale, fatigueScale: float,
-  ]
-
-proc modelsOf(db: DbConn, rows: seq[ModelRow]): seq[Model] {.raises: [StoreError].} =
-  for r in rows:
-    var m = Model(
-      id: r.id,
-      name: r.name,
-      gamma: r.gamma,
-      zero: r.zero,
-      one: r.one,
-      fitnessDecayD: r.fitnessDecayD,
-      fatigueDecayD: r.fatigueDecayD,
-      fitnessScale: r.fitnessScale,
-      fatigueScale: r.fatigueScale,
-    )
-    for p in db.query(
-      string,
-      "select pattern from ff_model_pattern where model_id = :id order by pattern",
-      id = r.id,
-    ):
-      m.patterns.add TagPattern(p) # (checked when it was written)
-    result.add m
-
-const order* = " order by m.folded, m.id" ## the models' order (of `ff_model m`): by name
-
-proc loadModels*(db: DbConn): seq[Model] {.raises: [StoreError].} =
-  ## All the models, by name.
-  modelsOf(db, db.query(ModelRow, "select " & columns & " from ff_model m" & order))
-
-proc findModel*(db: DbConn, name: string): Option[Model] {.raises: [StoreError].} =
-  ## The model called `name` (case and accents aside), if there is one.
-  let found = modelsOf(
-    db,
-    db.query(
-      ModelRow,
-      "select " & columns & " from ff_model m where m.folded = :folded",
-      folded = foldText(name),
-    ),
-  )
-  if found.len > 0:
-    some(found[0])
-  else:
-    none(Model)
-
-proc selectForNewUser*(db: DbConn, user: UserId) {.nimcall, raises: [StoreError].} =
-  ## A new user starts with the program's model selected (`defaultModel`, found by its name), made again if it was
-  ## deleted.
-  let found = findModel(db, defaultModel().name)
-  let id = (if found.isSome: found.get.id
-  else: insertModel(db, defaultModel()))
-  db.execute(
-    "insert into model_selection(user_id, model_id) values (:user, :id)",
+    """insert into impulse(user_id, name, folded, selected, gamma, zero, one)
+      values (:user, :name, :folded, :selected, :gamma, :zero, :one)""",
     user = user,
-    id = id,
+    name = i.name,
+    folded = foldText(i.name),
+    selected = ord(i.selected),
+    gamma = i.gamma,
+    zero = i.zero,
+    one = i.one,
   )
 
-const inSelection =
-  "m.id in (select model_id from model_selection where user_id = :user)"
+const itsImpulse =
+  "(select id from impulse where user_id = :user and folded = :impulse)"
 
-proc selectedModels*(db: DbConn, user: UserId): seq[Model] {.raises: [StoreError].} =
-  ## The user's models selection, by name.
-  modelsOf(
-    db,
-    db.query(
-      ModelRow,
-      "select " & columns & " from ff_model m where " & inSelection & order,
-      user = user,
-    ),
+proc insert*(db: DbConn, user: UserId, m: Model) {.raises: [StoreError].} =
+  ## Add a model (its id is ignored).  Raises StoreError if the name is taken, a value is bad, or the user has no
+  ## impulse of that name.
+  db.execute(
+    "insert into ff_model(user_id, name, folded, selected, impulse_id, decay_d) values (:user, :name, :folded, :selected, " &
+      itsImpulse & ", :decay)",
+    user = user,
+    name = m.name,
+    folded = foldText(m.name),
+    selected = ord(m.selected),
+    impulse = foldText(m.impulse),
+    decay = m.decayD,
   )
+  writePatterns(db, ModelId(db.scalar(int64, "select last_insert_rowid()")), m.patterns)
 
-proc searchModels*(
-    db: DbConn, user: UserId, patterns: seq[TagPattern], among: Among, also: bool
-): seq[Model] {.raises: [StoreError].} =
-  ## The models whose names match any of the patterns (all of them, if there are none), among every model or only the
-  ## user's selection, with the selection added if `also`; by name.  The steps of a search (`subject/steps`).
-  var found = sqlOf("1")
-  if patterns.len > 0:
-    found = sqlOf(
-        "exists (select 1 from json_each(:patterns) p where m.folded glob p.value)"
-      )
-      .with("patterns", $(%patterns.mapIt($it)))
-  if among == amSelection:
-    found = sqlOf("(") & found & sqlOf(" and " & inSelection & ")")
-  if also:
-    found = sqlOf("(") & found & sqlOf(" or " & inSelection & ")")
-  let q = sqlOf("select " & columns & " from ff_model m where ") & found & sqlOf(order)
-  modelsOf(
-    db,
-    db.query(ModelRow, (if among == amSelection or also: q.with("user", user)
-      else: q)),
+proc update*(db: DbConn, user: UserId, old, i: Impulse) {.raises: [StoreError].} =
+  ## Change the impulse `old` (by its id) to `i`.  If what it gives changes, its lumps are deleted, to be worked out
+  ## again when they are wanted.
+  db.execute(
+    "update impulse set name = :name, folded = :folded, gamma = :gamma, zero = :zero, one = :one where id = :id",
+    id = old.id,
+    name = i.name,
+    folded = foldText(i.name),
+    gamma = i.gamma,
+    zero = i.zero,
+    one = i.one,
   )
+  if not sameValues(old, i):
+    db.execute("delete from impulse_lump where impulse_id = :id", id = old.id)
 
-proc replaceModelSelection*(
-    db: DbConn, user: UserId, ids: seq[ModelId]
+proc update*(db: DbConn, user: UserId, old, m: Model) {.raises: [StoreError].} =
+  ## Change the model `old` (by its id) to `m`.
+  db.execute(
+    "update ff_model set name = :name, folded = :folded, impulse_id = " & itsImpulse &
+      ", decay_d = :decay where id = :id",
+    id = old.id,
+    user = user,
+    name = m.name,
+    folded = foldText(m.name),
+    impulse = foldText(m.impulse),
+    decay = m.decayD,
+  )
+  writePatterns(db, old.id, m.patterns)
+
+proc delete*[T: Named](db: DbConn, things: seq[T]) {.raises: [StoreError].} =
+  ## Delete them (an impulse with its lumps and its models).
+  for t in things:
+    db.execute("delete from " & tableOf(T) & " where id = :id", id = t.id)
+
+proc selectOnly*[T: Named](
+    db: DbConn, user: UserId, things: seq[T]
 ) {.raises: [StoreError].} =
-  ## Make the models `ids` the user's models selection, in place of the one there was.
-  db.execute("delete from model_selection where user_id = :user", user = user)
-  for id in ids:
-    db.execute(
-      "insert into model_selection(user_id, model_id) values (:user, :id)",
-      user = user,
-      id = id,
-    )
+  ## Make them the user's selection, in place of the one there was.
+  db.execute(
+    "update " & tableOf(T) & " set selected = 0 where user_id = :user", user = user
+  )
+  for t in things:
+    db.execute("update " & tableOf(T) & " set selected = 1 where id = :id", id = t.id)
+
+proc startUser*(db: DbConn, user: UserId) {.nimcall, raises: [StoreError].} =
+  ## Give a new user the impulse and the models that everyone starts with.
+  db.insert(user, startingImpulse())
+  for m in startingModels():
+    db.insert(user, m)

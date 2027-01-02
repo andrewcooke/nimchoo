@@ -3,7 +3,7 @@
 ## frame (`calendar/frames`: for the activities, the days a selected activity started on), and the calendar marks those
 ## days.  It takes no criteria, like `map`: to see a calendar of some activities, select them first (see
 ## `nch activities --select`).  `--shade NAME` colours the background by a value over time (`calendar/shades`: fitness,
-## fatigue and form of the first selected model, the impulse of the selected activities), scaled from the lowest shown
+## fatigue and form, the impulse of the selected activities), scaled from the lowest shown
 ## to the highest; `--detail N` says which months.
 
 import std/[options, sequtils, tables, times]

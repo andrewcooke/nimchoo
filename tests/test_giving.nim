@@ -31,7 +31,12 @@ proc given(db: string): seq[string] =
     "select name || ' ' || coalesce(fthr_bpm, '') from user left join user_profile on user_id = id"
   )
   result.add all("select name || ' ' || radius_m from landmark")
-  result.add all("select name || ' ' || gamma from ff_model order by name")
+  result.add all(
+    "select u.name || ' impulse ' || i.name || ' ' || gamma from impulse i join user u on u.id = i.user_id order by 1"
+  )
+  result.add all(
+    "select u.name || ' model ' || m.name || ' ' || i.name || ' ' || decay_d from ff_model m join impulse i on i.id = m.impulse_id join user u on u.id = m.user_id order by 1"
+  )
   result.add all(
     "select f.name || ' ' || a.retired from activity_all a join file f on f.id = a.file_id order by 1"
   )
@@ -49,12 +54,26 @@ suite "what was given by hand":
     check nch(db, "users", "--edit", "default", "--fthr", "154") == exitOk
     check nch(db, "landmarks", "--add", "Here", "--at", "-33.4,-70.6", "--size", "2km") ==
       exitOk
-    check nch(db, "ff", "--add", "mine", "--base", "default", "--gamma", "2.5") == exitOk
+    check nch(db, "ff", "--edit", "fitness", "--decay", "50d") == exitOk
+    check nch(db, "ff", "--add", "mine", "--base", "fitness", "--tags", "sport:*") ==
+      exitOk
+    check nch(db, "ff", "--names", "fatigue", "--delete", "-y") == exitOk
     check nch(db, "activities", "--paths", "twin.fit", "--retire") == exitOk
     check nch(db, "tags", "--all", "--add", "hard", "wet") == exitOk
     check nch(db, "tags", "--names", "sport:*", "--delete", "-y") == exitOk
     check nch(db, "tags", "--names", "wet", "--rename", "rain") == exitOk
+    check nch(db, "impulses", "--edit", "default", "--rename", "hard", "--gamma", "2.5") ==
+      exitOk # (what every user starts with, and the models made from it follow)
+    check nch(db, "users", "--add", "bob") == exitOk
+    check nch(db, "--user", "bob", "ff", "--add", "week", "--base", "fatigue") == exitOk
     let before = given(db)
+    check before.filterIt(" impulse " in it or " model " in it) ==
+      @[
+        "bob impulse default 2.0", "default impulse hard 2.5",
+        "bob model fatigue default 7.0", "bob model fitness default 42.0",
+        "bob model week default 7.0", "default model fitness hard 50.0",
+        "default model mine hard 50.0",
+      ]
     check "twin.fit 1" in before and "ride.fit 0" in before
     check "hard" in before and "rain" in before and "wet" notin before
     let script = readFile(scriptPath(db))
@@ -72,8 +91,9 @@ suite "what was given by hand":
     check nch(db, "activities", "--retired", "--unretire") == exitOk
     check nch(db, "tags", "--all", "--add", "hard") == exitOk
     check nch(db, "tags", "--names", "hard", "--delete", "-y") == exitOk
-    check nch(db, "ff", "--add", "mine", "--base", "default") == exitOk
-    check nch(db, "ff", "--names", "mine", "--delete", "-y") == exitOk
+    check nch(db, "impulses", "--add", "mine", "--base", "default") == exitOk
+    check nch(db, "ff", "--add", "mine", "--impulse", "mine", "--decay", "9d") == exitOk
+    check nch(db, "impulses", "--names", "mine", "--delete", "-y") == exitOk
     check nch(db, "landmarks", "--add", "Here", "--at", "-33.4,-70.6") == exitOk
     check nch(db, "landmarks", "--names", "here", "--delete", "-y") == exitOk
     check commandsOf(db).len == 0

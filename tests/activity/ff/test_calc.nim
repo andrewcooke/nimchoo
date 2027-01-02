@@ -3,12 +3,11 @@ import nimchoo/pkg/library/ride/stretch
 import nimchoo/pkg/library/time/time
 import nimchoo/pkg/spine/user/zones
 import nimchoo/pkg/activity/ff/calc
-import nimchoo/pkg/activity/tags/tag
 
 proc near(a, b: float, eps = 1e-9): bool =
   abs(a - b) <= eps
 
-let m = defaultModel() # gamma 2, zero 1, one 6, 60 s
+let m = startingImpulse() # gamma 2, zero 1, one 6, 60 s
 
 func heart(fthr: int, zones = defaultZones): Heart =
   ## (the default zones: edges 68 83 94 105 121 %)
@@ -180,28 +179,20 @@ suite "model: the impulse of the readings":
 
 suite "model: variables":
   test "the defaults are the original's and are acceptable":
-    check problem(defaultModel()).isNone
+    check problem(startingImpulse()).isNone
   test "unacceptable ones are described":
-    var x = defaultModel()
+    var x = startingImpulse()
     x.zero = 6
     check problem(x).isSome
-    x = defaultModel()
+    x = startingImpulse()
     x.gamma = 0
     check problem(x).isSome
-    x = defaultModel()
-    x.fatigueDecayD = -1
-    check problem(x).isSome
-    x = defaultModel()
-    x.fatigueScale = 0
-    check problem(x).isSome
-  test "what changes the impulses: not the decays, the scales or the patterns":
-    var x = defaultModel()
-    x.fitnessDecayD = 10
-    x.fatigueScale = 2
-    x.patterns = @[TagPattern("sport:cycling*")]
-    check sameImpulse(defaultModel(), x)
+  test "the name is not one of the values":
+    var x = startingImpulse()
+    x.name = "other"
+    check sameValues(startingImpulse(), x)
     x.gamma = 3
-    check not sameImpulse(defaultModel(), x)
+    check not sameValues(startingImpulse(), x)
 
 suite "model: the time in each zone":
   test "a reading's band is a whole number: a limit is in the zone above it, from the last is 6":

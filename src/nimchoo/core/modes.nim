@@ -466,7 +466,8 @@ func spelled(g: Grammar, s: OptSet): string =
     names.add g.written[o].split(' ')[0]
   names.join(" ")
 
-func article(word: string): string =
+func article*(word: string): string =
+  ## What goes before the word: "an " or "a ".
   if word.len > 0 and word[0] in {'a', 'e', 'i', 'o', 'u'}: "an " else: "a "
 
 func said(n: Need, have: OptSet): Line =

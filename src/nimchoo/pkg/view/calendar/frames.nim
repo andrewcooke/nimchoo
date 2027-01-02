@@ -54,9 +54,9 @@ type
 
   ShadeData* = object ## What a shade made.
     values*: seq[float] ## one for each interval asked for, in the same order
-    label*: string ## what the values are, for the legend: "fitness of default"
+    label*: string ## what the values are, for the legend: "fitness"
     warnings*: seq[Line]
-      ## said to the user ("no model is selected"); then there are no values
+      ## said to the user ("no impulse is selected"); then there are no values
 
   CalendarShade* = object
     name*: string

@@ -55,7 +55,7 @@ suite "the schema, whatever the order":
     check baseline.anyIt(it.startsWith("table|activity_all|"))
     check baseline.anyIt(it.startsWith("view|activity|"))
     check baseline.anyIt(it.startsWith("table|effort|"))
-    check baseline.anyIt(it.startsWith("table|impulse|"))
+    check baseline.anyIt(it.startsWith("table|impulse_lump|"))
 
   test "other valid orders of the packages give the same schema":
     for seed in 1 .. 6:

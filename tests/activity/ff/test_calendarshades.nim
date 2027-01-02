@@ -41,7 +41,7 @@ suite "calendar shades":
 suite "the shades and frames of one model: what they need":
   teardown:
     useTestCache()
-  test "with no FTHR, a warning that the impulses wait; with no model selected, a warning, the same for each":
+  test "with no FTHR, a warning that the impulses wait; with none of what it shows, a warning":
     let w = world("needs", fthr = false)
     let s = openSession(
       w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
@@ -51,16 +51,39 @@ suite "the shades and frames of one model: what they need":
     let ivs: seq[Interval] = @[(1535300000'i64, 1535400000'i64)]
     for sh in extensions.get(calendarShadePoint):
       check prepared(sh, s).mapIt(it.plainText).anyIt("wait for an FTHR" in it)
-    s.db.execute("delete from model_selection")
+    s.db.execute("delete from ff_model")
+    s.db.execute("update impulse set selected = 0")
     for sh in extensions.get(calendarShadePoint):
-      check prepared(sh, s).len == 0
       let got = sh.make(s, ivs)
       check got.values.len == 0
-      check got.warnings.mapIt(it.plainText) ==
-        @[
-          "no model is selected, so there is no " & sh.name &
-            " to show (see `nch ff --select`)"
-        ]
+      let said = got.warnings.mapIt(it.plainText)
+      case sh.name
+      of "impulse":
+        check said ==
+          @[
+            "no impulse is selected, so there is none to show (see `nch impulses --select`)"
+          ]
+      of "form": # (the one less the other)
+        check said.len == 2
+      else:
+        check said ==
+          @[
+            "there is no model called " & sh.name &
+              ", so it cannot be shown (see `nch ff --all`)"
+          ]
+  test "form is fitness less fatigue":
+    let w = world("form")
+    let s = openSession(
+      w.db, allFragments, access = newAllAccess(amEnforce), extensions = extensions
+    )
+    defer:
+      s.close()
+    let ivs: seq[Interval] = @[(1535370000'i64, 1535400000'i64)]
+    var values: seq[float]
+    for sh in extensions.get(calendarShadePoint)[0 .. 2]:
+      discard prepared(sh, s)
+      values.add sh.make(s, ivs).values
+    check values[2] == values[0] - values[1] and values[2] < 0
   test "each shows impulses, so each works them out first: its `make` only reads":
     for sh in extensions.get(calendarShadePoint):
       check "impulses" in tasksReading(testGlobals("x.db"), sh.tables)
